@@ -140,39 +140,44 @@ we do and what the client gets.
 - Layout: full container width. Label, h2 and lead, then a bar of four step tabs, then the figure, then the panel for
   the selected step, then the button.
 - h2: How an engagement runs
-- Lead: Follow an example team's week through it. Pick a step to see what we do there and what you get.
+- Lead: Here is one example team's week, task by task. Pick a step to see what we do and what you keep.
 - Step tabs: `01 Discover`, `02 Prioritise`, `03 Train and build`, `04 Sustain`. They drive the machine. Arrow keys
   move between them. The selected tab has a 2 px `--ink` rule under it. While nobody has touched them, the tour moves
-  to the next step every 6 s; a click or key stops the tour.
+  to the next step every 6 s; a click or key stops the tour, and pointer or focus inside the panel pauses it.
 - Panel for the selected step, two columns: WHAT WE DO and WHAT YOU GET (mono labels), and for steps 01 and 02 the
   example table under them.
   - 01 Discover. What we do: We talk to each team, look at the tools they already have, and list the work they
-    repeat every week with the hours it takes. What you get: A map of your team's week, task by task.
-    Table: Task, Hours a week.
-  - 02 Prioritise. What we do: For each task we work out how much AI can take over, which tool fits, and how hard it
-    is to set up. What you get: A ranked list, biggest saving first. Table: Task, Hours saved a week, Tool.
-  - 03 Train and build. What we do: Hands-on sessions for each role, on the tasks at the top of the list, using your
-    own documents. Where a task is the same every week, we build an automation for it. What you get: People who use
-    the tools on their real work, and automations for the repeat jobs.
-  - 04 Sustain. What we do: We track who uses the tools and how much time comes back, coach your champions, and fix
-    what isn't working. What you get: A running count of adoption and hours returned.
-- Under the panel, in `--ink-3`: An example team of 25. The numbers are illustrative.
+    repeat every week with the hours it takes. What you get: A task list for each team, with the hours each task
+    takes. Table: Task, Hours a week.
+  - 02 Prioritise. What we do: For each task we work out how much AI can draft or automate, which tool fits, and
+    what it takes to set up. What you get: A ranked list of tasks, each with its tool and its setup.
+    Table: Rank, Task, Hours saved a week, Tool, Setup.
+  - 03 Train and build. What we do: We run hands-on sessions for each role on the top tasks, using your own files.
+    For tasks that repeat the same way every week, we build an automation and hand it over. What you get: Sessions
+    run on your own files, the prompts from them to reuse, and automations with handover notes.
+  - 04 Sustain. What we do: We track how many people use the tools and the hours saved, coach your internal
+    champions, and change the sessions where use drops. What you get: A regular report on use and hours saved, team
+    by team.
+- Under the panel, in `--ink-3`: Example: a 25-person finance and operations team. The numbers are illustrative;
+  step 01 finds yours.
 - Main button: "Get a plan for your team".
 - Mobile: the tabs scroll sideways; the figure shows only the selected station, in its own framing from the same
   build; the panel's tables stay tables.
 
 The example team (`workline.model.ts`, the single source for every number in the figure, the panel and the readout):
 
-| Task | Hours a week now | After | Tool |
-|---|---|---|---|
-| Weekly sales report | 8 | 2 | Copilot in Excel |
-| Meeting notes and actions | 12 | 4 | Copilot in Teams |
-| Customer email replies | 15 | 7 | Copilot in Outlook |
-| Invoice data entry | 10 | 3 | Power Automate |
-| First drafts of proposals | 9 | 4 | ChatGPT or Claude |
-| Policy and contract lookups | 6 | 2 | Copilot in Word |
+| Rank | Task | Hours a week now | After | Saved | Tool | Setup |
+|---|---|---|---|---|---|---|
+| 1 | Vendor and customer email replies | 30 | 18 | 12 | Copilot in Outlook | Quick win |
+| 2 | Invoice entry into the ERP | 24 | 13 | 11 | Power Automate with AI Builder | IT build |
+| 3 | Weekly MIS report | 20 | 11 | 9 | Copilot in Excel | Quick win |
+| 4 | Meeting notes and action items | 18 | 10 | 8 | Copilot in Teams | Quick win |
+| 5 | Summaries and drafts for leadership | 14 | 8 | 6 | ChatGPT | Quick win |
+| 6 | Policy and contract lookups | 10 | 6 | 4 | Microsoft 365 Copilot Chat | Quick win |
 
-Total 60 hours a week now, 22 after, 38 back.
+Total 116 hours a week now, 66 after, 50 saved: 2 hours per person per week, the same as the Savings calculator's
+default (25 people × 2 h). Cuts of 40 to 46 %, which leave time for people to check the work. One term everywhere on
+the page: "hours saved" (the calculator's readout label becomes HOURS SAVED EACH YEAR).
 
 **FIG. 5  THE WORK LINE** (anatomy skill, Hero size, 120 to 160 parts, light theme, azimuth about 35° to show the
 long side, elevation 30°, full width, about 2:1 on desktop). A machine on a bench that does WogNext's job. Each
@@ -181,18 +186,20 @@ station is a real mechanism, and every number it shows comes from the model abov
   with `WOGNEXT` engraved (the figure's one word), and a ruler strip along the front edge with ticks.
 - Belt: a conveyor with end drums on bearing blocks, a tensioner, belt seams, and a small drive motor with a
   knurled knob at the left end.
-- Six work trays, one per task, each carrying a real object for that task: a stapled report stack (sheets with rule
-  lines), a banded bundle of envelopes, a spreadsheet board with its grid, a spiral notepad, a clipboard with an
-  invoice, a folder with a tab. Each tray has a slot for a tag. The height of each object is its hours a week, so
-  the work is visible as thickness.
+- Six work trays, one per task, each carrying a stack of paper for that task, so every one can visibly shrink: a
+  banded bundle of envelopes (email), a stack of invoices on a clip board, a stack of printed spreadsheet sheets with
+  their grid (MIS), a pad of torn notepad sheets (meetings), a stapled stack of draft pages (leadership summaries), a
+  stack of policy sheets in an open folder (lookups). Each tray has a slot for a tag. Stack height is hours a week,
+  on an exaggerated scale (about 2 world units per hour) so 10 h and 30 h read apart at a glance.
 - Station 1, Discover: an arch gantry over the belt with a scan bar (it echoes the hero's X-ray). As a tray passes,
   the bar sweeps over it, a dial gauge on the arch reads that task's hours a week, and a tag plate drops into the
   tray's slot. Lit part: the scan bar.
-- Station 2, Prioritise: a ranking rack, a ladder of shelves beside the belt. A lift arm sets each tray on the shelf
-  for its rank (biggest saving at the top), then releases them back to the belt top first. Lit part: the lift arm.
-- Station 3, Train and build: a magazine of five AI cartridges (told apart by their notch profiles, not by text) and
-  a press that seats the matching cartridge into each tray. As it seats, the object on the tray drops to its "after"
-  height. Lit part: the cartridge being seated.
+- Station 2, Prioritise: a ranking rack, a ladder of six shelves beside the belt, the shelves marked 1 to 6 by
+  engraved tick groups. A lift arm sets each tray on the shelf for its rank by hours saved, then releases them back
+  to the belt in rank order, so after this station the belt carries them ranked. Lit part: the lift arm.
+- Station 3, Train and build: a magazine of six AI cartridges, one per tool in the table, told apart by notch
+  profile; the readout names the tool. A press seats the matching cartridge into each tray, and the stack on the
+  tray presses down to its "after" height. Lit part: the cartridge being seated.
 - Station 4, Sustain: the hour counter (the same geometry module as FIG. 6, imported, not redrawn) counting the hours
   that come back as each fitted tray passes, and a small adoption gauge whose needle rises tray by tray. Lit part:
   the counter drums.
@@ -201,16 +208,18 @@ station is a real mechanism, and every number it shows comes from the model abov
 - Motion: the belt runs calmly; a tray spends about 2.5 s at a station; the whole loop is about 16 s. Picking a step
   plays that station's action on the next tray. Reduced motion: a still pose per step.
 - Card per the skill: `Fig. 5` top left, `The work line` top right, hint bottom left (Pick a step, or let it run),
-  readout bottom right for the tray in the lit station (`Weekly sales report  8 h → 2 h`).
-- Services reuse it: `FIG. 2` is station 3 framed on its own, `FIG. 3` is station 1, `FIG. 4` is the end of the
-  line where fitted trays stack on an output rack. Same build, own framing, small idle motion only.
+  readout bottom right, for the tray in the lit station, saying only what that station knows: 01 `Email replies
+  30 h a week`, 02 `Rank 1  saves 12 h`, 03 `Copilot in Outlook  30 h → 18 h`, 04 `+12 h saved a week`.
+- Services reuse it as tight close-ups, so they hint at the machine without giving it away: `FIG. 2` the press
+  seating a cartridge, `FIG. 3` the scan arch's dial gauge and tag, `FIG. 4` the output rack where fitted trays
+  stack. Same build, own framing, small idle motion only.
 
 **Savings** (controls and readout in columns 1 to 5, the counter figure in 6 to 12)
 - h2: Work out what AI could save you
 - Lead: Rough numbers for now. In a call we replace them with yours.
 - Sliders: People who will use AI (5 to 500, step 5, start 25). Hours saved per person each week (1 to 6, step
   0.5, start 2). Cost of a working hour in ₹ (200 to 3,000, step 50, start 600).
-- Readout, big mono numbers: HOURS FREED EACH YEAR, VALUE EACH YEAR (₹). Small under them: Based on 46 working
+- Readout, big mono numbers: HOURS SAVED EACH YEAR, VALUE EACH YEAR (₹). Small under them: Based on 46 working
   weeks.
 - Main button: "Get a plan with these numbers". It scrolls to Contact and writes the three slider values and the
   result into the message field (the visitor can edit it).
