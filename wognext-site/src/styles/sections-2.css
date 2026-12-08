@@ -145,17 +145,24 @@
   transform: rotate(90deg);
 }
 
-/* The answer opens on two beats */
+/* The answer opens on two beats. Its box is its own formatting context (flow-root), so no margin collapses
+   through it mid-animation; the pull up to 12 px under the question is the box's own margin, animated with its
+   height. (A negative margin on the answer leaked out while the box clipped, so closing overshot by 8 px and then
+   snapped back.) */
 .faq-item::details-content {
+  display: flow-root;
   block-size: 0;
+  margin-top: 0;
   overflow: clip;
   transition:
     block-size var(--dur-grow) var(--ease-in-out),
+    margin-top var(--dur-grow) var(--ease-in-out),
     content-visibility var(--dur-grow) allow-discrete;
 }
 
 .faq-item[open]::details-content {
   block-size: auto;
+  margin-top: calc(var(--group-inner) - var(--faq-row-pad)); /* 12 px under the question */
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -168,7 +175,7 @@
 
 .faq-a {
   max-width: var(--answer-measure);
-  margin-top: calc(var(--group-inner) - var(--faq-row-pad)); /* 12 px under the question */
+  margin-top: 0;
   padding-bottom: var(--faq-row-pad);
   color: var(--ink-2);
   text-wrap: pretty;
