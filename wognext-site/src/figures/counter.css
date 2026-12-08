@@ -164,3 +164,22 @@
 .hc .hc-barrel .iso-line {
   stroke: var(--hairline-hi);
 }
+
+/* V2: the part being set answers (HourCounter.tsx sets data-adjust while a slider moves). The rate: the
+   dial's rim and ticks step up to ink and the needle's tip turns red. People or hours: the drums'
+   digits tick up a weight. */
+.hc[data-adjust="rate"] [data-part="dial"] .iso-line {
+  stroke: var(--hairline-hi);
+}
+
+.hc[data-adjust="rate"] [data-part="dial"] .hc-needle-tip {
+  stroke: var(--signal);
+}
+
+.hc[data-adjust="drums"] .hc-digits {
+  font-weight: var(--h2-weight);
+}
+
+.motion .hc [data-part="dial"] .iso-line {
+  transition: stroke var(--dur) var(--ease);
+}

@@ -7,6 +7,8 @@
 // (about 1 unit per px; x, y on the bench, z up; the window faces +y) is placed with its base centre
 // at `origin` in the caller's world and scaled by `scale`. `id` keeps clip and gradient ids unique.
 // Live parts: [data-drum="i"] (translate(0 -q*PITCH) in the face plane) and [data-part="needle"]
+// (a group: the needle and its tip, .hc-needle-tip). [data-part="dial"] and [data-part="knob"] wrap
+// the rate dial and the reset knob, for the page's highlights and the knob's press.
 // (rotate(deg), from rateTurn). The drums are the one lit part.
 //
 // What it is: a cast housing bolted down by two foot brackets. Six number drums ride one shaft along
@@ -402,7 +404,7 @@ export function counterParts(Pcaller, { origin = [0, 0, 0], scale = 1, id = "hc"
     out.push(box(LEVER.x - 1.6, LEVER.x + 1.6, LEVER.y, LEVER.y + LEVER.len, TOP + 2.4, TOP + 4, { tone: "mid" }, 0.6, 0.2));
     out.push(S(k.cylinder(LEVER.x, LEVER.y + LEVER.len, 2.6, TOP + 2.4, 3.6, P, 20, 0.4), { tone: "mid" }));
     out.push(D([at([LEVER.x, LEVER.y, TOP + 4])], { size: 0.55, tone: "mid" }));
-    return out.join("");
+    return `<g data-part="knob">${out.join("")}</g>`;
   }
 
   function dial() {
@@ -416,10 +418,15 @@ export function counterParts(Pcaller, { origin = [0, 0, 0], scale = 1, id = "hc"
     const ticks = k.radialTicks(x, y, r - 2.6, 28, 7, DIAL_TOP, [1.4, 3], P, from, span);
     out.push(L(ticks.minor, { tone: "lo" }), L(ticks.major, { tone: "mid" }));
     out.push(k.faceTextSvg(k.topMatrix([x - 5, y + 8], DIAL_TOP, P, "x"), "₹/H", { size: 3, tone: "lo" }));
-    out.push(`<g transform="${k.topMatrix([x, y], DIAL_TOP + 0.2, P, "x")}"><path data-part="needle" class="iso-line" data-tone="hi" data-free="start" d="M0 3V${-(r - 4)}" transform="rotate(${f1(rateTurn(rate) * 360)})" style="stroke-width:1.1"/></g>`);
+    // The needle turns as one group; its last 3 units are the tip, which lights while the rate is moved.
+    out.push(
+      `<g transform="${k.topMatrix([x, y], DIAL_TOP + 0.2, P, "x")}"><g data-part="needle" transform="rotate(${f1(rateTurn(rate) * 360)})">` +
+        `<path class="iso-line" data-tone="hi" data-free="start" d="M0 3V${-(r - 4)}" style="stroke-width:1.1"/>` +
+        `<path class="iso-line hc-needle-tip" data-tone="hi" data-free="end" d="M0 ${-(r - 7)}V${-(r - 4)}" style="stroke-width:1.1"/></g></g>`,
+    );
     out.push(L(k.ring(x, y, 1.6, DIAL_TOP + 0.2, P, 16), { tone: "mid" }));
     out.push(D([at([x, y, DIAL_TOP + 0.2])], { size: 0.6, tone: "hi" }));
-    return out.join("");
+    return `<g data-part="dial">${out.join("")}</g>`;
   }
 
   // The housing's walls and the bench, as fixed ground for the audit.

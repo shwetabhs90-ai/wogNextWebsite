@@ -3,6 +3,7 @@ import { RollingNumber } from "../components/RollingNumber";
 import { formatRupees, hoursPerYear, valuePerYear, type Inputs } from "../model";
 import type { Arrival } from "../useArrival";
 import { COUNTER } from "./counter-meta";
+import { BEAT } from "../motion";
 import "./counter.css";
 
 type Props = {
@@ -29,6 +30,10 @@ const turnOf = (rate: number) => {
  * FIG. 6, the hour counter. Six drums show the working hours freed each year, from the same model
  * as the readout (46 x people x hours). Each drum rolls the short way to its digit on a spring.
  * The rate dial's needle shows the cost of an hour. It rests off screen and under reduced motion.
+ *
+ * V2: the part being set answers. While the rate is moved the dial lights (its rim and ticks step up
+ * to ink, the needle's tip turns red); while people or hours are moved the drums' digits tick up a
+ * weight. Each holds 6 beats after the last change.
  */
 export function HourCounter({ inputs, arrival, spring, fig, title, hint }: Props) {
   const host = useRef<HTMLDivElement>(null);
@@ -180,6 +185,22 @@ export function HourCounter({ inputs, arrival, spring, fig, title, hint }: Props
     run();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hours, inputs.rate]);
+
+  // V2: which control is being moved, from what changed.
+  const before = useRef(inputs);
+  const settle = useRef(0);
+  useEffect(() => {
+    const root = host.current;
+    const was = before.current;
+    before.current = inputs;
+    if (!root || was === inputs) return;
+    const part = inputs.rate !== was.rate ? "rate" : inputs.people !== was.people || inputs.hours !== was.hours ? "drums" : "";
+    if (!part) return;
+    root.dataset.adjust = part;
+    window.clearTimeout(settle.current);
+    settle.current = window.setTimeout(() => delete root.dataset.adjust, 6 * BEAT);
+  }, [inputs]);
+  useEffect(() => () => window.clearTimeout(settle.current), []);
 
   return (
     <figure ref={card} className="plate figure-card" aria-label={`Fig. ${fig}, ${title}: ${hours} hours a year`}>
