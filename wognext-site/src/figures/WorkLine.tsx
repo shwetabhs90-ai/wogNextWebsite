@@ -1,4 +1,4 @@
-import { TASKS, trayReadout } from "../workline.model";
+import { READOUT, STATIONS, TASKS } from "../workline.model";
 
 type Props = { step: number; fig: number; title: string; hint: string };
 
@@ -15,7 +15,7 @@ export function WorkLine({ step, fig, title, hint }: Props) {
       <div className="figure-corners">
         <span className="label">{hint}</span>
         <span className="number figure-value" aria-live="polite">
-          {trayReadout(tray)}
+          {READOUT[STATIONS[step % STATIONS.length]](tray)}
         </span>
       </div>
     </figure>
