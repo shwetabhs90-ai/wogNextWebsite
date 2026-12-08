@@ -288,10 +288,8 @@ The 404 was checked on a build served by wrangler: / 200, unknown paths 404 with
 - The example team in How it works uses illustrative numbers. Real ones from a client would be stronger.
 - Adam's engraving still uses straight lines on the live page; the form-following version is briefed (EDIT-1, item 1).
 - The hero film is not rendered yet. It's re-rigged, the stills are with the owner, and the render waits for their OK.
-- Phones load the full-size engraving textures until Hero.tsx picks the half-size ones under 640 px (97 KB less).
 - Cloudflare adds 27 KB of its own scripts to every page (bot detection and analytics), a setting in the account.
-- The live film may not seek: Cloudflare served it whole to a range request, so contact landed late (to check after
-  each deploy).
+- The film now answers range requests (206) live, but no one has played the hero in real Safari yet (iPhone or Mac).
 
 ## Shipped · 2026-W50
 - The new site is live at https://wognext.unlocalhosted.com (2026-12-09, HEAD 1cf5734). It has the visitor-driven
