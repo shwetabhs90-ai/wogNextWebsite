@@ -13,9 +13,10 @@ text for contrast.
 ## 1. The idea
 
 **The lightbox.** Doctors read X-rays on a lightbox: dark film on a bright page. WogNext looks inside how a company
-works and shows where AI pays, so the page is the bright sheet and the hero is the film: an X-ray of two hands
-reaching for each other, the way Michelangelo painted them in the Creation of Adam. One is an ancient Greek marble
-hand, the other a robot hand. Two kinds of craft, 2,500 years apart, nearly touching. (Owner's idea, 2026-12-08.)
+works and shows where AI pays, so the page is the bright sheet and the hero is the film. Michelangelo's painted hand
+of Adam, cut from the Sistine Chapel fresco, lies on the paper. Inside the dark film, an X-rayed robot hand reaches
+for it, the way God's hand does in the Creation of Adam. The fingertips nearly touch across the film's edge: people
+on the page, AI in the film, and the gap between them is what WogNext closes. (Owner's idea, 2026-12-08.)
 The film is the only dark thing on the page. Everything else is paper, ink, and isometric line drawings that sit on
 paper the way an engineer's sheet does. Red is the signal. It runs through the film, it fills the main button, and
 it lights the one moving part of the counter drawing. Nothing else is red.
@@ -108,28 +109,29 @@ buttons, note, then the film.) At 1440 × 900 the h1, the buttons and the two fi
 - Buttons: "Get a plan for your team" (main), "How it works" (second).
 - Under the buttons, in `--ink-3`: Online or on site. Half‑day workshops to multi‑week programmes. (Non-breaking
   hyphens, U+2011.) Under 480 px both buttons are full width.
-- The film: a 2:1 `--film` plate, radius 3, no border, full container width. Under 640 px it becomes a 4:5 plate
-  showing the tall crop centred on the gap between the fingertips. One mono caption under it in `--ink-3`:
-  `FIG. 1  TWO HANDS, X-RAY`. Muted, looping, `playsinline`, poster first, paused off screen. Until the new film
-  exists, show the empty dark plate.
+- Row 2, the hands: Adam's hand (`public/media/adam-hand.webp`, 666 × 344, cut from the public-domain fresco) sits
+  on the paper in columns 1 to 4, its forearm running off the left edge of the viewport. The film plate (`--film`,
+  2:1, radius 3, no border) fills columns 5 to 12. Adam's index fingertip stops a small gap short of the plate's left
+  edge (about 1.5 % of the plate's width), level with the robot's fingertip just inside it. The two tips line up at
+  every width: place the image from the fingertip's position in the image (x 98 %, y 52 % of the PNG), not by eye.
+- Under 640 px: the same side by side. Adam's hand takes about 38 % of the width and bleeds off the left edge, and the
+  plate takes the rest as a 3:4 crop showing the robot hand reaching left.
+- One mono caption row under the plate in `--ink-3`: `FIG. 1  ADAM'S HAND, MICHELANGELO, ABOUT 1512 · A ROBOT HAND,
+  X-RAY` on the left; the note on the right. Alt text: Michelangelo's painted hand of Adam reaching toward an X-ray of
+  a robot hand. The video is muted, looping, `playsinline`, poster first, paused off screen. Until the new film
+  exists, show the empty dark plate with Adam's hand beside it.
 
 The shot (the film's script):
-- Composition after the Creation of Adam. On the left, the robot hand in Adam's pose: the arm comes in from the left
-  edge, the wrist relaxed, the index finger loosely extended, a little below the other hand. On the right, the
-  Greek marble hand in the pose of the giving hand: the arm comes in from the right edge, level and reaching, the
-  index finger straight. The fingertips are about 1.5 cm apart at the centre of the frame and never touch.
-- The marble hand is a real museum scan of a classical hand (licence must allow commercial use), X-rayed as stone:
-  its surface reads as a glowing shell. Inside it the X-ray finds what real scans of antiquities show: a bronze
-  dowel pinning a finger that was once broken and put back, a lead-filled old repair, a few hairline cracks, and the
-  rough break at the wrist where it was parted from its statue.
-- The robot hand is the one already modelled, reposed. No ring on either hand.
-- The moment: the marble hand stays still, as stone does. A faint red glow gathers in the gap. The red signal starts
-  at the robot's index fingertip and runs back along its tendons to the wrist board, and as it arrives the robot's
-  fingers come alive (a small, slow curl and release). Then the red fades, and the loop closes.
-- The camera holds the composition and drifts very slightly (a few degrees of arc and a small push-in and back),
-  returning to its start so the loop has no seam. No orbit, cuts or flashes. 12 s at 30 fps.
-- Delivered as `hero-wide` (2:1, 1920 × 960) and `hero-tall` (the 4:5 crop, 864 × 1080), each as mp4 and webm with
-  a poster. The wide pair is under 4 MB each, the tall pair under 2 MB.
+- The robot hand comes in from the right edge of the frame in the pose of God's hand in the fresco: the arm level and
+  reaching, palm down, the index finger straight, the other fingers loosely curled. Its index tip rests about 4 % of
+  the frame's width in from the left edge, at mid height. Nothing else is in the frame. The human hand is on the page,
+  not in the film.
+- The moment: the red signal leaves the wrist board, runs along the index finger's tendon, and gathers at the tip as
+  a soft red glow inside the frame's left edge. As it arrives, the index finger reaches a couple of millimetres
+  further toward the edge, holds, and settles back. Then the red fades, and the loop closes.
+- The camera holds, with a slight drift and push that returns to its start. No orbit, cuts or flashes. 12 s, 30 fps.
+- Delivered as `hero-wide` (2:1, 1920 × 960) and `hero-tall` (3:4, 810 × 1080, the left part of the frame with the
+  hand), each as mp4 and webm with a poster. The wide pair is under 4 MB each, the tall pair under 2 MB.
 
 **Tools row** (one line between two rules): label `WE TRAIN ON`, then Microsoft 365 Copilot, ChatGPT, Claude,
 Gemini, Power Automate in `--ink-2`, 17 px. Plain text, no logos.
@@ -323,5 +325,5 @@ the art director has done this on the running page:
 - Questions buyers will ask that only WogNext can answer: NDAs and data handling (DPDP), batch sizes, cities for
   on-site sessions, prices.
 - The hero is now the owner's two-hands idea, which also answers the review's worry that a robot hand alone could
-  read as "AI replacing people". The owner approves the marble scan before it is downloaded, and the stills before
-  any render.
+  read as "AI replacing people". The owner approved the fresco download (2026-12-08). The stills still come to the
+  owner before any render.

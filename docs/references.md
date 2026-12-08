@@ -25,3 +25,11 @@
   style". The human hand in the film is a real scan of a classical marble hand.
 - **X-rays and CT scans of ancient statues** (bronze dowels, lead repairs, cracks inside the marble). *Found by us.*
   What the X-ray shows inside the marble hand comes from this.
+- **The anatomy skill's logo** (Adam's hand cut from the fresco, https://skills.wheresryan.sh/anatomy). *Shared by the
+  owner*: "not these but hands like in this anatomy logo". It turned the human hand from a sculpture scan into
+  Michelangelo's own painted hand. We cut ours from the public-domain fresco ourselves, not from the logo.
+- **Michelangelo, Creation of Adam, Wikimedia Commons** (public domain): `Creation of Adam (Michelangelo) Detail.jpg`
+  and `Michelangelo - Creation of Adam (cropped).jpg`. *Found by us*, downloaded with the owner's OK. The hero's
+  painted hand comes from the detail (`art/README.md`).
+- **Smithsonian life cast for Hiram Powers's Greek Slave** (CC0) and three other scan candidates. *Found by us*,
+  not used: the owner chose the painted hand instead.
