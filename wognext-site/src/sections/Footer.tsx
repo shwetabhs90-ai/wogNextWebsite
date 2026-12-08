@@ -1,4 +1,5 @@
 import { EMAIL, FOOTER } from "../content";
+import { Icon } from "../components/Icon";
 
 /**
  * The footer on the page's 12 columns (DIRECTION.md, Rhythm and hierarchy: the end of the page): the
@@ -42,7 +43,8 @@ export function Footer() {
         <p className="label footer-small">
           <span>{FOOTER.copyright}</span>
           <a className="footer-top draw-line" href="#top">
-            {FOOTER.top} <span className="footer-arrow" aria-hidden="true">↑</span>
+            {FOOTER.top}
+            <Icon name="arrow-up" size={12} />
           </a>
         </p>
       </div>

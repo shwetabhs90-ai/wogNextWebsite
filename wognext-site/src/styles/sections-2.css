@@ -100,6 +100,7 @@
 }
 
 .faq-q {
+  color: var(--ink); /* the + glyph takes the question's ink */
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -120,10 +121,8 @@
 }
 
 .plus {
-  position: relative;
-  flex: none;
-  width: var(--thumb);
-  height: var(--thumb);
+  width: var(--s-4);
+  height: var(--s-4);
   transition: transform var(--dur) var(--ease);
 }
 
@@ -142,28 +141,14 @@
   transform: scale(0.9);
 }
 
-.plus::before,
-.plus::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  background: var(--ink);
+/* The + turns into − by rotating its upright bar flat (the glyph's .icon-plus-v) */
+.plus .icon-plus-v {
+  transform-box: fill-box;
+  transform-origin: center;
   transition: transform var(--dur-grow) var(--ease-in-out);
 }
 
-.plus::before {
-  width: 100%;
-  height: var(--hairline);
-}
-
-.plus::after {
-  width: var(--hairline);
-  height: 100%;
-}
-
-/* The + turns into − by rotating its upright bar flat */
-.faq-item[open] .plus::after {
+.faq-item[open] .plus .icon-plus-v {
   transform: rotate(90deg);
 }
 
@@ -191,8 +176,7 @@
   .faq-item,
   .faq-item::details-content,
   .plus,
-  .plus::before,
-  .plus::after {
+  .plus .icon-plus-v {
     transition: none;
   }
 }
@@ -311,12 +295,6 @@
   align-self: center;
   width: var(--s-3);
   height: var(--s-3);
-  overflow: visible;
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 .copy-tick path {
@@ -461,17 +439,17 @@
 }
 
 /* Back to top: its arrow rises 3 px on hover or focus, as the buttons' arrows slide (1 beat) */
-.footer-top > :is(.footer-arrow, .icon) {
+.footer-top > .icon {
   display: inline-block;
   transition: transform var(--dur) var(--ease);
 }
 
-.footer-top:focus-visible > :is(.footer-arrow, .icon) {
+.footer-top:focus-visible > .icon {
   transform: translateY(calc(-1 * var(--nudge)));
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .footer-top:hover > :is(.footer-arrow, .icon) {
+  .footer-top:hover > .icon {
     transform: translateY(calc(-1 * var(--nudge)));
   }
 }
@@ -486,7 +464,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .footer-top > :is(.footer-arrow, .icon),
+  .footer-top > .icon,
   .footer-wordmark {
     transition: none;
   }
@@ -551,6 +529,9 @@
 }
 
 .footer-top {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
   color: var(--ink-3);
   border-radius: var(--radius);
 }
