@@ -38,7 +38,7 @@
 
   --display-size: clamp(40px, 4.6vw, 68px);
   --hero-size: clamp(44px, 6vw, 92px); /* the hero's h1 */
-  --hero-measure: 46ch; /* the hero's lead */
+  --hero-measure: 54ch; /* the hero's lead: three lines at 1440 */
   --display-weight: 560;
   --display-width: 88%;
   --display-tracking: -0.03em;

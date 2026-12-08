@@ -20,7 +20,9 @@ export const HERO = {
   lead: "We train your people to use Copilot, ChatGPT, Claude and Gemini on the reports, emails, spreadsheets and meetings they already deal with. Sessions use your own documents, and we keep coaching after launch.",
   second: { href: "#how", label: "How it works" },
   note: "Online or on site. Half‑day workshops to multi‑week programmes.",
-  caption: { n: 1, name: "Adam’s hand, Michelangelo, about 1512 · A robot hand, X-ray" },
+  promise: "pay off", // marks itself at the spark
+  hours: "+{n} hours a week",
+  hoursCaption: "Example: a 25-person finance and operations team",
   alt: "Michelangelo’s painted hand of Adam reaching toward an X-ray of a robot hand",
 };
 

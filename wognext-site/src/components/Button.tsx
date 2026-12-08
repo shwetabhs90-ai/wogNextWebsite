@@ -1,4 +1,4 @@
-import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, ComponentPropsWithRef, ReactNode } from "react";
 
 type Variant = "main" | "second";
 
@@ -25,7 +25,7 @@ export function ButtonLink({
   children,
   className = "",
   ...rest
-}: Common & AnchorHTMLAttributes<HTMLAnchorElement>) {
+}: Common & ComponentPropsWithRef<"a">) {
   return (
     <a className={classes(variant, className)} {...rest}>
       {children}

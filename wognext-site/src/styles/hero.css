@@ -1,19 +1,16 @@
 /*
- * The hero: one screen in three bands on the page's vertical midline, like the fresco around its gap.
- *   1. the label and h1, centred, in the top third
- *   2. the Creation, full bleed: Adam's hand from the left edge, the X-ray arm from the right, their
- *      fingertips meeting at the centre with a small gap
- *   3. the lead, the two buttons and the note, centred
- * The caption sits small at the bottom-left corner of the screen.
+ * The hero: one composition around the gap (DIRECTION.md, Hero; docs/HERO-STORYBOARD.md).
+ *   the label and h1, centred · the two hands meeting at the centre · the hours they give back ·
+ *   the lead, the buttons and the note
+ * The timeline's durations come from Hero.tsx's configs as custom properties on .hero. Every
+ * starting state is under `.motion`, so reduced motion (and no script) shows the final frame.
  */
 .hero {
-  position: relative;
   display: grid;
-  grid-template-rows: auto auto auto auto;
-  align-content: space-between;
-  row-gap: var(--s-5);
+  align-content: center;
   min-height: calc(100svh - var(--header-h));
-  padding-block: var(--s-4) var(--s-6);
+  padding-block: var(--s-4) var(--s-5);
+  overflow-x: clip;
 }
 
 .hero-head,
@@ -28,7 +25,15 @@
   font-size: var(--hero-size);
 }
 
+/* Each h1 line sits in its own mask, so it can rise out of it */
 .display-line {
+  display: block;
+  overflow: clip;
+  padding-bottom: 0.14em; /* room for descenders inside the mask */
+  margin-bottom: -0.14em;
+}
+
+.display-line > span {
   display: block;
 }
 
@@ -47,49 +52,47 @@
   color: var(--ink-3);
 }
 
-.hero .hero-caption {
-  /* small, in the bottom-left corner of the screen, on the container's left edge */
-  width: min(var(--container), 100% - 2 * var(--side));
-  margin-inline: auto;
-}
-
 /* ---------- The Creation ---------- */
 .creation {
   container-type: inline-size;
-  margin-top: var(--s-5); /* the hand's wrist rises above the band: keep it clear of the headline */
+  margin-block: var(--s-7) var(--s-4); /* 48 px of clear paper under the h1's descenders */
 }
 
 .creation-in {
-  /* Every length here is a share of the band's own width (cqw), so the meeting point is the true
-     centre whatever the scrollbar takes. Tip points are the measured ones; tune them here. */
-  --gap: 1.5cqw; /* between the two fingertips */
-  --hand-tip-x: 0.98; /* Adam's index tip in the image, as a share of its width and height */
+  /* Lengths are shares of the band's own width (cqw), so the meeting point is the true centre. */
+  --gap: clamp(12px, 1.5cqw, 24px); /* between the two fingertips */
+  /* Measured in the sources: the fingertips, and each hand's length from wrist to tip */
+  --hand-tip-x: 0.98; /* Adam's index tip, as a share of his image's width and height */
   --hand-tip-y: 0.52;
-  --hand-ratio: 0.5165; /* the image's height over its width (344 / 666) */
-  --robot-tip-x: 0.0417; /* the robot's index tip in hero-wide, at rest (from the film session) */
+  --hand-ratio: 0.5165; /* his image's height over its width (344 / 666) */
+  --robot-tip-x: 0.0315; /* the robot's index tip in hero-wide (2.5:1), at rest */
   --robot-tip-y: 0.488;
-  --film-ratio: 0.5; /* hero-wide is 2:1 */
-  /* Both pictures are mostly empty paper above and below the hands, so the band is shorter than they
-     are and they overflow it, behind the words. This is what lets the three bands share one screen. */
-  --band-crop: 0.66;
-  /* Adam's tip at the left half's right edge, the robot's at the right half's left edge */
-  --adam-w: calc((50cqw - var(--gap) / 2) / var(--hand-tip-x));
-  --film-w: calc((50cqw - var(--gap) / 2) / (1 - var(--robot-tip-x)));
+  --film-ratio: 0.4; /* hero-wide is 2.5:1 */
+  /* The two scale factors: each hand's wrist-to-tip length as a share of its picture's width */
+  --adam-hand: 0.552;
+  --robot-hand: 0.416;
+  /* Both hands are this long, wrist to tip, so neither reads smaller */
+  --hand-len: 22.75cqw;
+  --adam-w: calc(var(--hand-len) / var(--adam-hand));
+  --film-w: calc(var(--hand-len) / var(--robot-hand));
+  --adam-h: calc(var(--adam-w) * var(--hand-ratio));
+  --film-h: calc(var(--film-w) * var(--film-ratio));
+  /* Visible ink above and below each tip, as a share of its picture's height, where it meets the
+     words; the band holds the larger of each, so no ink reaches the text around it */
+  --adam-above: 0.52; /* to the top of his image: his knuckles reach it */
+  --adam-below: 0.19;
+  --film-above: 0.123;
+  --film-below: 0.335;
+  --above: max(calc(var(--adam-h) * var(--adam-above)), calc(var(--film-h) * var(--film-above)));
+  --below: max(calc(var(--adam-h) * var(--adam-below)), calc(var(--film-h) * var(--film-below)));
   position: relative;
-  height: calc(max(var(--adam-w) * var(--hand-ratio), var(--film-w) * var(--film-ratio)) * var(--band-crop));
-}
-
-.hero-head,
-.hero-foot,
-.hero-caption {
-  position: relative;
-  z-index: 1;
+  height: calc(var(--above) + var(--below));
 }
 
 .creation-adam,
 .creation-film {
   position: absolute;
-  top: 50%;
+  top: var(--above); /* the tip line */
   pointer-events: none;
 }
 
@@ -99,23 +102,37 @@
   transform: translateY(calc(var(--hand-tip-y) * -100%));
 }
 
-.creation-adam img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
 .creation-film {
   left: calc(50cqw + var(--gap) / 2 - var(--film-w) * var(--robot-tip-x));
   width: var(--film-w);
   transform: translateY(calc(var(--robot-tip-y) * -100%));
 }
 
+/* Adam reaches from his wrist: part of the final pose, so the still frame has it too */
+.hand-reach {
+  transform-origin: 43% 30%;
+}
+
+.hero[data-reached] .hand-reach {
+  transform: var(--reach);
+}
+
+.motion .hero .hand-reach {
+  transition: transform var(--reach-ms) var(--reach-ease);
+}
+
+.creation-adam img {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* where his forearm stops short of the page's edge, it fades out instead of ending in a cut */
+  mask-image: linear-gradient(to right, transparent, var(--ink) 22%);
+}
+
 /* The film is a print: ink and red on white, multiplied onto the paper so the white disappears.
    Its box keeps its size while empty, so nothing moves when the files arrive. */
 .film {
-  position: relative;
-  aspect-ratio: 2 / 1;
+  aspect-ratio: 5 / 2;
   overflow: hidden;
 }
 
@@ -126,28 +143,285 @@
   mix-blend-mode: multiply;
 }
 
+/* The horizon: two hairlines from the page's edges toward the gap, before the hands arrive */
+.horizon {
+  position: absolute;
+  top: var(--above);
+  height: var(--hairline);
+  width: calc((50cqw - var(--gap) / 2) * (1 - var(--hz-stop)));
+  background: var(--rule-strong);
+  transform: scaleX(0);
+  opacity: 0;
+}
+
+.horizon-left {
+  left: 0;
+  transform-origin: left;
+}
+
+.horizon-right {
+  right: 0;
+  transform-origin: right;
+}
+
+/* The spark: one fine red ring from the gap */
+.spark {
+  position: absolute;
+  top: var(--above);
+  left: 50cqw;
+  width: calc(2 * var(--s-9));
+  height: calc(2 * var(--s-9));
+  transform: translate(-50%, -50%);
+  overflow: visible;
+  pointer-events: none;
+}
+
+.spark circle {
+  fill: none;
+  stroke: var(--signal);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0);
+  opacity: 0;
+}
+
+/* Reduced motion: the red point in the gap, from the film's poster */
+.spark-point {
+  position: absolute;
+  top: var(--above);
+  left: 50cqw;
+  width: var(--s-2);
+  height: var(--s-2);
+  border-radius: 50%;
+  background: var(--signal);
+  transform: translate(-50%, -50%);
+}
+
+/* The hours the meeting gives back, under the gap */
+.hero-hours {
+  display: grid;
+  justify-items: center;
+  gap: var(--s-1);
+  margin-bottom: var(--s-6);
+  text-align: center;
+}
+
+.hours-value {
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--number-size);
+  font-weight: var(--label-weight);
+  font-variant-numeric: tabular-nums;
+}
+
+.hours-caption {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+}
+
+/* "pay off" marks itself at the spark, in red, then settles to ink */
+.promise {
+  position: relative;
+  white-space: nowrap;
+}
+
+.promise::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.04em;
+  height: var(--track);
+  background: var(--ink);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.hero[data-marked] .promise::after {
+  transform: none;
+}
+
+/* ---------- The timeline (motion on) ---------- */
+.motion .hero .horizon {
+  transition:
+    transform var(--hz-grow) var(--ease-out),
+    opacity var(--hz-fade) var(--ease-in-out) var(--hz-fade-at);
+}
+
+.motion .hero[data-horizon] .horizon {
+  transform: none;
+  opacity: 1;
+  transition:
+    transform var(--hz-grow) var(--ease-out),
+    opacity var(--dur) var(--ease-out);
+}
+
+.motion .hero[data-hands] .horizon {
+  opacity: 0;
+  transition:
+    transform var(--hz-grow) var(--ease-out),
+    opacity var(--hz-fade) var(--ease-in-out) var(--hz-fade-at);
+}
+
+.motion .hero .hero-label {
+  opacity: 0;
+  transition: opacity var(--dur-grow) var(--ease-out);
+}
+
+.motion .hero[data-label] .hero-label {
+  opacity: 1;
+}
+
+.motion .hero .display-line > span {
+  transform: translateY(105%);
+  transition: transform var(--hl-rise) var(--ease-out);
+}
+
+.motion .hero .display-line + .display-line > span {
+  transition-delay: var(--hl-stagger);
+}
+
+.motion .hero[data-headline] .display-line > span {
+  transform: none;
+}
+
+.motion .hero .hero-foot > * {
+  opacity: 0;
+  transform: translateY(var(--call-y));
+  transition:
+    opacity var(--call-ms) var(--ease-out),
+    transform var(--call-ms) var(--ease-out);
+}
+
+.motion .hero .hero-foot > :nth-child(2) {
+  transition-delay: var(--call-stagger);
+}
+
+.motion .hero .hero-foot > :nth-child(3) {
+  transition-delay: calc(2 * var(--call-stagger));
+}
+
+.motion .hero[data-call] .hero-foot > * {
+  opacity: 1;
+  transform: none;
+}
+
+/* The hands arrive: Adam is cut in from the wrist side while sliding in; the X-ray develops */
+.motion .hero .creation-adam .hand-enter {
+  transform: translateX(calc(-1 * var(--hands-slide)));
+  clip-path: inset(-10% 100% -10% -10%);
+  transition:
+    transform var(--hands-ms) var(--ease-out),
+    clip-path var(--hands-ms) var(--ease-out);
+}
+
+.motion .hero .creation-film .hand-enter {
+  transform: translateX(var(--hands-slide));
+  opacity: 0;
+  transition:
+    transform var(--hands-ms) var(--ease-out),
+    opacity var(--develop-ms) var(--ease-in-out);
+}
+
+.motion .hero[data-hands] .hand-enter {
+  transform: none;
+  opacity: 1;
+  clip-path: inset(-10% -10% -10% -10%);
+}
+
+.motion .hero .hero-hours {
+  opacity: 0;
+  transition: opacity var(--dur-grow) var(--ease-out);
+}
+
+.motion .hero[data-hours] .hero-hours {
+  opacity: 1;
+}
+
+.motion .hero .promise::after {
+  background: var(--signal);
+  transition:
+    transform var(--promise-ms) var(--ease-out),
+    background-color var(--promise-ink-ms) var(--ease-in-out);
+}
+
+.motion .hero[data-settled] .promise::after {
+  background: var(--ink);
+}
+
+/* Anything the visitor does before the settle: everything goes to its final state at once */
+.motion .hero[data-skipped] :is(.horizon, .hero-label, .display-line > span, .hero-foot > *, .hand-enter, .hand-reach, .hero-hours) {
+  transition-duration: var(--dur-grow);
+  transition-delay: 0s;
+}
+
+.motion .hero[data-skipped] .promise::after {
+  transition-duration: var(--dur-grow);
+  transition-delay: 0s;
+}
+
+/* After: scrolling away parts the hands */
+@keyframes part-left {
+  to {
+    translate: calc(-1 * var(--part)) 0;
+  }
+}
+
+@keyframes part-right {
+  to {
+    translate: var(--part) 0;
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .motion .creation-adam .hand-scroll {
+    animation: part-left var(--ease-scroll) both;
+    animation-timeline: scroll(root);
+    animation-range: 0 100svh;
+  }
+
+  .motion .creation-film .hand-scroll {
+    animation: part-right var(--ease-scroll) both;
+    animation-timeline: scroll(root);
+    animation-range: 0 100svh;
+  }
+}
+
+/* Development only (?replay) */
+.hero-replay {
+  position: fixed;
+  right: var(--s-4);
+  bottom: var(--s-4);
+  z-index: var(--z-header);
+  padding: var(--s-2) var(--s-3);
+  background: var(--plate);
+  border: var(--hairline) solid var(--rule-strong);
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+}
+
 /* ---------- Phones: each hand about 62 % of the width, running off its own edge ---------- */
 @media (max-width: 640px) {
   .hero {
-    row-gap: var(--s-5);
+    min-height: 0;
     padding-top: var(--s-5);
   }
 
-  .creation-in {
-    --robot-tip-x: 0.0494; /* hero-tall */
-    --film-ratio: 1.3333; /* hero-tall is 3:4 */
-    --adam-w: 62cqw;
-    --film-w: 62cqw;
+  .creation {
+    margin-block: var(--s-6) var(--s-4);
   }
 
-  .film {
-    aspect-ratio: 3 / 4;
+  .creation-in {
+    --hand-len: 34.2cqw; /* Adam's picture at 62 % of the width */
+    --adam-below: 0.48; /* his whole forearm is below the tip here */
   }
 
   .hero-actions {
     align-self: stretch;
     flex-direction: column;
   }
-
-
 }
