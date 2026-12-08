@@ -204,6 +204,10 @@ export const CLOSE = {
   // FIG. 7's corners: the hint and readout while it closes, then what the touch gives back.
   hint: "Scroll to close",
   closedHint: "Closed",
+  // Once shut, the caliper replays its snap on a tap: the hint says so with a fine pointer, and this
+  // is its name while it can be pressed.
+  closedTap: "Closed · tap to close again",
+  closedName: "Caliper, closed. Press to close it again.",
   gap: "GAP {n} h",
   back: "+{n} h back",
   // The payoff over the caliper at the touch: the number rolls up on the hero's drums.

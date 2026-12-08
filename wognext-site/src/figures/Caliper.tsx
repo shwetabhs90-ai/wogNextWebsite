@@ -81,6 +81,8 @@ export function Caliper({ hours, onClose }: { hours: number; onClose?: () => voi
   // Shut and ready to be tapped: the caliper takes focus and a tap replays the snap.
   const [tap, setTap] = useState(false);
   const resnapRef = useRef<(() => void) | null>(null);
+  // A fine pointer reads the tap in the hint; on touch the hint stays short.
+  const [fine] = useState(() => typeof window !== "undefined" && window.matchMedia("(hover: hover) and (pointer: fine)").matches);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
 
@@ -254,12 +256,12 @@ export function Caliper({ hours, onClose }: { hours: number; onClose?: () => voi
           e.preventDefault();
           resnapRef.current?.();
         }}
-        role="img"
-        aria-label={`A vernier caliper on its stand. As the card comes into view its slider closes the gap between its jaws from ${hours} hours to none; at the touch the jaws light red and the readout shows ${hours} hours back.`}
+        role={tap ? "button" : "img"}
+        aria-label={tap ? CLOSE.closedName : `A vernier caliper on its stand. As the card comes into view its slider closes the gap between its jaws from ${hours} hours to none; at the touch the jaws light red and the readout shows ${hours} hours back.`}
         dangerouslySetInnerHTML={html}
       />
       <div className="figure-corners" aria-hidden="true">
-        <span className="label">{reward ? CLOSE.closedHint : CLOSE.hint}</span>
+        <span className="label">{reward ? (tap && fine ? CLOSE.closedTap : CLOSE.closedHint) : CLOSE.hint}</span>
         <span className="number figure-value">
           {reward ? (
             <>
