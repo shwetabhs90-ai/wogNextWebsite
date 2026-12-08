@@ -20,6 +20,9 @@ import "./workline.css";
  *   the hint becomes "Closed", and the band underlines "Training closes it." (onClose).
  * Scrolling back pulls the slider open again smoothly, fades the payoff out and restores the readout
  * and hint quietly; the next close rolls the payoff again.
+ * Once shut, a tap or Space (or Enter) on the caliper plays the snap again: the slider opens 10 h along
+ * the beam (2 beats, --ease-out), with the faces plain, the payoff gone and the readout at 10 h, then is
+ * pulled shut (1.5 beats, the pull's curve) and the touch lands as before: recoil, bloom and payoff.
  *
  * CSS moves the slider with a view timeline on the card (close.css); where the browser has none, this
  * script moves it from the scroll instead. Under reduced motion (no `motion` class) it shows the closed,
@@ -54,6 +57,8 @@ const RECOIL = (() => {
 const DENT = 1.75;
 /** How far the flash blooms past the jaw faces, in the drawing's units (about 8 CSS px at 1440). */
 const BLOOM = 9;
+/** The replayed snap: how far a tap opens the jaws, in hours, and how long it takes to open. */
+const RESNAP = { hours: 10, beats: 2 };
 
 /**
  * The payoff's drums roll over --dur-reveal (6 beats, the drums' token) on a spring set through
@@ -73,6 +78,9 @@ export function Caliper({ hours, onClose }: { hours: number; onClose?: () => voi
   // The reward: 0 none; 1 shown at "+0"; 2 rolled up to the hours. `jump` lands it without rolling.
   const [reward, setReward] = useState(() => (still() ? 2 : 0));
   const [jump, setJump] = useState(false);
+  // Shut and ready to be tapped: the caliper takes focus and a tap replays the snap.
+  const [tap, setTap] = useState(false);
+  const resnapRef = useRef<(() => void) | null>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
 
@@ -106,6 +114,7 @@ export function Caliper({ hours, onClose }: { hours: number; onClose?: () => voi
     let frame = 0;
     let shut = false;
     let pulls: Animation[] = [];
+    let snap: Animation[] = [];
 
     const touch = () => {
       const recoil = RECOIL.map((u) => ({ transform: along(u * DENT) }));
@@ -119,6 +128,7 @@ export function Caliper({ hours, onClose }: { hours: number; onClose?: () => voi
     };
     const reward = (instant: boolean) => {
       el.dataset.shut = "";
+      setTap(true);
       setGap(0);
       setJump(instant);
       setReward(1);
@@ -140,6 +150,9 @@ export function Caliper({ hours, onClose }: { hours: number; onClose?: () => voi
     // Reopen: the pull runs back, smoothly; the readout and hint go back quietly.
     const open = () => {
       shut = false;
+      for (const a of snap) a.cancel();
+      snap = [];
+      setTap(false);
       for (const a of pulls) {
         a.onfinish = () => a.cancel();
         a.reverse();
@@ -149,6 +162,35 @@ export function Caliper({ hours, onClose }: { hours: number; onClose?: () => voi
       setReward(0);
       setJump(false);
     };
+
+    // A tap on the shut caliper: open 10 h, pull shut, and the touch lands again. Added on top of the
+    // pull, so the scroll can still take over (open() cancels it).
+    const resnap = () => {
+      if (!shut || snap.length) return;
+      const wide = RESNAP.hours * 2;
+      const opening = RESNAP.beats / (RESNAP.beats + PULL.beats);
+      delete el.dataset.shut;
+      setReward(0);
+      setJump(false);
+      setGap(RESNAP.hours);
+      snap = sliders.map((g) =>
+        g.animate(
+          [
+            { transform: along(0), easing: curve("--ease-out") },
+            { transform: along(wide), offset: opening, easing: PULL.easing },
+            { transform: along(0) },
+          ],
+          { duration: (RESNAP.beats + PULL.beats) * beat(), composite: "add" },
+        ),
+      );
+      snap[0].onfinish = () => {
+        snap = [];
+        if (!shut) return;
+        touch();
+        reward(false);
+      };
+    };
+    resnapRef.current = resnap;
 
     const set = (first = false) => {
       frame = 0;
@@ -176,6 +218,8 @@ export function Caliper({ hours, onClose }: { hours: number; onClose?: () => voi
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
       for (const a of pulls) a.cancel();
+      for (const a of snap) a.cancel();
+      resnapRef.current = null;
     };
   }, [art, hours]);
 
@@ -202,6 +246,14 @@ export function Caliper({ hours, onClose }: { hours: number; onClose?: () => voi
         ref={stage}
         className="cl"
         data-shut={still() ? "" : undefined}
+        data-tap={tap || undefined}
+        tabIndex={tap ? 0 : undefined}
+        onClick={() => resnapRef.current?.()}
+        onKeyDown={(e) => {
+          if (e.key !== " " && e.key !== "Enter") return;
+          e.preventDefault();
+          resnapRef.current?.();
+        }}
         role="img"
         aria-label={`A vernier caliper on its stand. As the card comes into view its slider closes the gap between its jaws from ${hours} hours to none; at the touch the jaws light red and the readout shows ${hours} hours back.`}
         dangerouslySetInnerHTML={html}

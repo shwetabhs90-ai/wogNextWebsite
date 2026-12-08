@@ -57,6 +57,16 @@
   aspect-ratio: 1000 / 640;
 }
 
+/* Shut, the caliper can be tapped (or given Space) to play the snap again (Caliper.tsx). */
+.cl[data-tap] {
+  cursor: pointer;
+}
+
+.cl:focus-visible {
+  outline: var(--focus-ring) solid var(--ink);
+  outline-offset: var(--focus-offset);
+}
+
 .cl .iso-svg {
   display: block;
   width: 100%;
