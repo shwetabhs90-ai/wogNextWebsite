@@ -161,14 +161,21 @@ export function Contact({ draft }: Props) {
               </label>
               {fromCalc && <span className="label from-calc">{CONTACT.fromCalculator}</span>}
             </div>
-            <textarea
-              id={ids.message}
-              className="input"
-              rows={5}
-              placeholder={CONTACT.placeholder}
-              value={form.message}
-              onChange={update("message")}
-            />
+            {/* When the calculator fills the message, one red line traces once around the box to confirm it
+                (CSS, 4 beats); keyed by the hand-over, so each one traces again */}
+            <div key={draft?.at ?? 0} className="message-box" data-traced={fromCalc || undefined}>
+              <textarea
+                id={ids.message}
+                className="input"
+                rows={5}
+                placeholder={CONTACT.placeholder}
+                value={form.message}
+                onChange={update("message")}
+              />
+              <svg className="trace" aria-hidden="true">
+                <rect x="0.5" y="0.5" width="100%" height="100%" pathLength="100" />
+              </svg>
+            </div>
           </div>
 
           <div className="contact-send">

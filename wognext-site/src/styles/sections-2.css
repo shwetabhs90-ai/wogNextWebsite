@@ -305,6 +305,62 @@
   color: var(--ink);
 }
 
+/* The calculator's hand-over: one red line traces once around the message box (4 beats), then fades */
+.message-box {
+  position: relative;
+}
+
+.message-box > .input {
+  display: block;
+  width: 100%;
+}
+
+.trace {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.trace rect {
+  width: calc(100% - var(--hairline));
+  height: calc(100% - var(--hairline));
+  rx: var(--radius); /* the box's own corners */
+  fill: none;
+  stroke: var(--signal);
+  stroke-width: var(--hairline);
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  opacity: 0;
+}
+
+@keyframes trace-around {
+  from {
+    stroke-dashoffset: 100;
+    opacity: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes trace-fade {
+  to {
+    opacity: 0;
+  }
+}
+
+.motion .message-box[data-traced] .trace rect {
+  stroke-dashoffset: 0;
+  animation:
+    trace-around calc(4 * var(--beat)) var(--ease-in-out) both,
+    trace-fade var(--dur-grow) var(--ease-out) calc(4 * var(--beat)) forwards;
+}
+
 .contact-send {
   display: flex;
   flex-wrap: wrap;

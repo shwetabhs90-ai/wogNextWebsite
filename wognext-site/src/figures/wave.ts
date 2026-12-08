@@ -3,21 +3,19 @@ import { BEAT } from "../motion";
 /**
  * The meeting's distortion wave (docs/HERO-STORYBOARD.md, v2). At contact it pulls toward the gap for
  * one beat, then leaves it with momentum and reaches the hero's edges in six. As its front passes, the
- * content it crosses is displaced a few px (a ripple that eases to nothing), a thin red tint rides the
- * front, and behind the front the hero is in its after state.
+ * hands canvas is displaced a few px as the front crosses it (a ripple that eases to nothing). The words
+ * never move: a clip circle grows in step with the front, with a red hairline ring, and uncovers the
+ * after state behind it.
  *
- * One module, read by everything that ripples: the engraving and the film (in their shaders, through
- * WAVE_GLSL), the headline (as transforms), the tint and the after-state (as a clip radius).
+ * One module, read by the hands canvas (in its shader, through WAVE_GLSL) and by the hero's reveal.
  */
 export const WAVE = {
   pullMs: 1 * BEAT,
   leaveMs: 6 * BEAT,
   pullPx: 3, // how far content near the gap leans toward it
   pullReach: 240, // px: the lean fades out over this distance
-  amp: 6, // px: the ripple at the front, at its start
+  amp: 5, // px: the ripple at the front as it leaves (3–6 px), easing to nothing
   width: 44, // px: the ripple's half-width
-  tintWidth: 22, // px: the red tint on the front
-  tintAlpha: 0.22,
 };
 
 type State = { t0: number; x: number; y: number; rMax: number };
@@ -53,37 +51,22 @@ export type WaveNow = {
   pull: number; // 0 → 1 → 0 over the pull beat
   r: number; // the front's radius, px (0 before it leaves; huge once the hero is in its after state)
   amp: number; // the ripple's amplitude now, px
-  tint: number; // the tint's alpha now
+  leftAt: number; // when the front left the gap (performance.now()), 0 before
 };
 
 const ease = (s: number) => 1 - Math.pow(1 - s, 2.2); // leaves fast, slows as it spreads: momentum
 
 export function waveNow(now = performance.now()): WaveNow {
-  if (!state) return { active: false, x: 0, y: 0, pull: 0, r: 0, amp: 0, tint: 0 };
+  if (!state) return { active: false, x: 0, y: 0, pull: 0, r: 0, amp: 0, leftAt: 0 };
   const x = state.x - scrollX;
   const y = state.y - scrollY;
   const t = now - state.t0;
-  if (t < 0) return { active: true, x, y, pull: 0, r: 0, amp: 0, tint: 0 };
-  if (t < WAVE.pullMs) return { active: true, x, y, pull: Math.sin((Math.PI * t) / WAVE.pullMs), r: 0, amp: 0, tint: 0 };
+  const leftAt = state.t0 + WAVE.pullMs;
+  if (t < 0) return { active: true, x, y, pull: 0, r: 0, amp: 0, leftAt: 0 };
+  if (t < WAVE.pullMs) return { active: true, x, y, pull: Math.sin((Math.PI * t) / WAVE.pullMs), r: 0, amp: 0, leftAt: 0 };
   const s = (t - WAVE.pullMs) / WAVE.leaveMs;
-  if (s >= 1) return { active: false, x, y, pull: 0, r: 1e6, amp: 0, tint: 0 };
-  return {
-    active: true,
-    x,
-    y,
-    pull: 0,
-    r: state.rMax * ease(s),
-    amp: WAVE.amp * Math.pow(1 - s, 1.5),
-    tint: WAVE.tintAlpha * (1 - s),
-  };
-}
-
-/** The displacement at a distance d from the origin, in px along the radius (positive is outward). */
-export function waveDisplacement(w: WaveNow, d: number) {
-  const lean = -WAVE.pullPx * w.pull * Math.exp(-d / WAVE.pullReach);
-  const u = (d - w.r) / WAVE.width;
-  const ripple = w.amp ? w.amp * -u * Math.exp(-u * u) * 2.33 : 0; // a derivative of a gaussian, peak 1
-  return lean + ripple;
+  if (s >= 1) return { active: false, x, y, pull: 0, r: 1e6, amp: 0, leftAt };
+  return { active: true, x, y, pull: 0, r: state.rMax * ease(s), amp: WAVE.amp * Math.pow(1 - s, 1.5), leftAt };
 }
 
 /** The same in GLSL. uWave: origin (canvas CSS px), radius, amplitude; uWave2: pull, ripple width. */
