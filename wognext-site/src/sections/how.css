@@ -101,6 +101,18 @@
   outline-offset: calc(-1 * var(--focus-ring));
 }
 
+/* A row says it can be picked before it is: a fine pointer over it, or keyboard focus on it, tints it
+   the plate colour. The active row keeps its red bar, so the two still read apart. */
+@media (hover: hover) and (pointer: fine) {
+  .how-body .step-table tbody tr:hover > td {
+    background: var(--plate);
+  }
+}
+
+.how-body .step-table tbody tr:focus-visible > td {
+  background: var(--plate);
+}
+
 /* W3: the tour's progress, a 1 px signal hairline along the bottom of the active tab's underline. The
    script fills it over the tour (How.tsx); it holds while someone reads the panel, and once a tab is
    picked it fades out for good. */
