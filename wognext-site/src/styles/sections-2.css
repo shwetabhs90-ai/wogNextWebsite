@@ -100,7 +100,6 @@
 }
 
 .faq-q {
-  color: var(--ink); /* the + glyph takes the question's ink */
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -121,8 +120,10 @@
 }
 
 .plus {
-  width: var(--s-4);
-  height: var(--s-4);
+  position: relative;
+  flex: none;
+  width: var(--thumb);
+  height: var(--thumb);
   transition: transform var(--dur) var(--ease);
 }
 
@@ -141,14 +142,28 @@
   transform: scale(0.9);
 }
 
-/* The + turns into − by rotating its upright bar flat (the glyph's .icon-plus-v) */
-.plus .icon-plus-v {
-  transform-box: fill-box;
-  transform-origin: center;
+.plus::before,
+.plus::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  background: var(--ink);
   transition: transform var(--dur-grow) var(--ease-in-out);
 }
 
-.faq-item[open] .plus .icon-plus-v {
+.plus::before {
+  width: 100%;
+  height: var(--hairline);
+}
+
+.plus::after {
+  width: var(--hairline);
+  height: 100%;
+}
+
+/* The + turns into − by rotating its upright bar flat */
+.faq-item[open] .plus::after {
   transform: rotate(90deg);
 }
 
@@ -176,7 +191,8 @@
   .faq-item,
   .faq-item::details-content,
   .plus,
-  .plus .icon-plus-v {
+  .plus::before,
+  .plus::after {
     transition: none;
   }
 }
@@ -295,6 +311,12 @@
   align-self: center;
   width: var(--s-3);
   height: var(--s-3);
+  overflow: visible;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .copy-tick path {
@@ -438,6 +460,38 @@
   border-radius: var(--radius);
 }
 
+/* Back to top: its arrow rises 3 px on hover or focus, as the buttons' arrows slide (1 beat) */
+.footer-top > :is(.footer-arrow, .icon) {
+  display: inline-block;
+  transition: transform var(--dur) var(--ease);
+}
+
+.footer-top:focus-visible > :is(.footer-arrow, .icon) {
+  transform: translateY(calc(-1 * var(--nudge)));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .footer-top:hover > :is(.footer-arrow, .icon) {
+    transform: translateY(calc(-1 * var(--nudge)));
+  }
+}
+
+/* The footer's wordmark presses like a button (the header's does too, header.css) */
+.footer-wordmark {
+  transition: transform var(--dur) var(--ease);
+}
+
+.footer-wordmark:active {
+  transform: translateY(var(--press));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footer-top > :is(.footer-arrow, .icon),
+  .footer-wordmark {
+    transition: none;
+  }
+}
+
 .footer-tagline,
 .footer-where {
   color: var(--ink-2);
@@ -497,9 +551,6 @@
 }
 
 .footer-top {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-1);
   color: var(--ink-3);
   border-radius: var(--radius);
 }

@@ -242,6 +242,40 @@ const SCENARIOS = {
       await snap(`reading #${id}`, { ...head, x: 440, width: 1000 });
     }
   },
+  // F1: "Back to top" lifts its arrow on hover; the wordmarks press
+  async f1(page, snap) {
+    await page.evaluate(() => scrollTo(0, 1e6));
+    await page.mouse.move(0, 0);
+    await wait(page, 500);
+    const top = await box(page, ".footer-top", 12);
+    const arrowY = () =>
+      page.evaluate(() => {
+        const a = document.querySelector(".footer-top > :is(.footer-arrow, .icon)") ?? document.querySelector(".footer-top");
+        return Math.round(a.getBoundingClientRect().top * 10) / 10;
+      });
+    await snap(`Back to top: rest (arrow at ${await arrowY()})`, top);
+    await page.hover(".footer-top");
+    await wait(page, 400);
+    await snap(`hover (arrow at ${await arrowY()})`, top);
+    await page.mouse.move(0, 0);
+    const wm = await box(page, ".footer-wordmark", 12);
+    const wmY = (sel) => page.evaluate((sel) => Math.round(document.querySelector(sel).getBoundingClientRect().top * 10) / 10, sel);
+    await snap(`footer wordmark: rest (${await wmY(".footer-wordmark")})`, wm);
+    await page.mouse.move(wm.x + 20, wm.y + wm.height / 2);
+    await page.mouse.down();
+    await wait(page, 400);
+    await snap(`pressed (${await wmY(".footer-wordmark")})`, wm);
+    await page.mouse.move(0, 0); // release off the link: no jump to the top
+    await page.mouse.up();
+    const hw = await box(page, ".header .wordmark", 12);
+    await snap(`header wordmark: rest (${await wmY(".header .wordmark")})`, hw);
+    await page.mouse.move(hw.x + 20, hw.y + hw.height / 2);
+    await page.mouse.down();
+    await wait(page, 400);
+    await snap(`pressed (${await wmY(".header .wordmark")})`, hw);
+    await page.mouse.move(0, 400);
+    await page.mouse.up();
+  },
 };
 
 // The frames are working files; only the sheet is kept (in <out-dir>)

@@ -15,7 +15,8 @@ for r in rows:
         k = min(1, H / im.height, 900 / im.width)
         ims.append((im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS), f["label"]))
     laid.append((r["title"], ims))
-W = max(sum(im.width + PAD for im, _ in ims) + PAD for _, ims in laid)
+col = lambda im, label: max(im.width, round(font.getlength(label)))  # a column fits its label too
+W = max(sum(col(im, l) + PAD for im, l in ims) + PAD for _, ims in laid)
 Ht = sum(HEAD + max(im.height for im, _ in ims) + HEAD + PAD for _, ims in laid)
 sheet = Image.new("RGB", (W, Ht), (255, 255, 255))
 d = ImageDraw.Draw(sheet)
@@ -29,6 +30,6 @@ for title, ims in laid:
         sheet.paste(im, (x, y))
         d.rectangle([x, y, x + im.width - 1, y + im.height - 1], outline=(200, 200, 200))
         d.text((x, y + im.height + 6), label, fill=(60, 60, 60), font=font)
-        x += im.width + PAD
+        x += col(im, label) + PAD
     y += max(im.height for im, _ in ims) + HEAD + PAD
 sheet.save(sys.argv[2])
