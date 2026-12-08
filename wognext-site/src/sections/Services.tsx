@@ -1,5 +1,5 @@
 import { Fig } from "../components/Figure";
-import { Section } from "../components/Section";
+import { Section, SectionHead } from "../components/Section";
 import { SERVICES } from "../content";
 import { StationFigure } from "../figures/stations";
 import { useArrival } from "../useArrival";
@@ -9,13 +9,8 @@ export function Services() {
   // The three MOST ASKED tags light one after another when the list arrives.
   const [list, arrival] = useArrival<HTMLUListElement>(1);
   return (
-    <Section id="services" name={SERVICES.name} labelledBy="services-title">
-      <div className="grid services-head">
-        <h2 id="services-title" className="h2">
-          {SERVICES.title}
-        </h2>
-        <p className="lead">{SERVICES.lead}</p>
-      </div>
+    <Section id="services" labelledBy="services-title">
+      <SectionHead eyebrow={SERVICES.name} title={SERVICES.title} titleId="services-title" lead={SERVICES.lead} />
 
       <div className="plates">
         {SERVICES.plates.map((p) => (

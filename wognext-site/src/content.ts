@@ -221,6 +221,7 @@ export const FOOTER = {
     "Set in Instrument Sans and IBM Plex Mono. Drawings made with the anatomy skill. The X‑ray film made with radiograph‑kit. Adam’s hand from Michelangelo’s Creation of Adam, about 1512, public domain.",
   siteLabel: "On this page",
   contactLabel: "Contact",
+  where: "Online or on site",
   top: "Back to top",
   links: [...NAV, { href: "#contact", label: "Contact" }],
 };

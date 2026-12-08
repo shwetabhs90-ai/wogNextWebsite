@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { ButtonLink } from "../components/Button";
-import { Section } from "../components/Section";
+import { Section, SectionHead } from "../components/Section";
 import { HOW, PLAN_HREF, PLAN_LABEL } from "../content";
 import { WorkLineFrame } from "../figures/workline-frame";
 import { useNear } from "../figures/workline-near";
@@ -180,13 +180,8 @@ export function How() {
   };
 
   return (
-    <Section id="how" name={HOW.name} labelledBy="how-title">
-      <div className="how-head">
-        <h2 id="how-title" className="h2">
-          {HOW.title}
-        </h2>
-        <p className="lead">{HOW.lead}</p>
-      </div>
+    <Section id="how" labelledBy="how-title">
+      <SectionHead eyebrow={HOW.name} title={HOW.title} titleId="how-title" lead={HOW.lead} />
 
       <div className="how-body">
         <div ref={tablist} className="step-tabs" role="tablist" aria-label="Steps">

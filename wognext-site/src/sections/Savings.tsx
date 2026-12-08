@@ -1,5 +1,5 @@
 import { Button } from "../components/Button";
-import { Section } from "../components/Section";
+import { Section, SectionHead } from "../components/Section";
 import { RollingNumber } from "../components/RollingNumber";
 import { Slider } from "../components/Slider";
 import { SAVINGS } from "../content";
@@ -33,15 +33,10 @@ export function Savings({ inputs, onChange, onPlan }: Props) {
   const rest = arrival === "waiting";
   const jump = arrival === "still";
   return (
-    <Section id="savings" name={SAVINGS.name} labelledBy="savings-title">
+    <Section id="savings" labelledBy="savings-title">
       <div className="grid savings" style={{ ["--roll-ease" as string]: ROLL_EASE }}>
         <div className="savings-controls">
-          <div className="savings-head">
-            <h2 id="savings-title" className="h2">
-              {SAVINGS.title}
-            </h2>
-            <p className="lead">{SAVINGS.lead}</p>
-          </div>
+          <SectionHead eyebrow={SAVINGS.name} title={SAVINGS.title} titleId="savings-title" lead={SAVINGS.lead} className="savings-head" />
 
           <div className="sliders">
             <Slider {...SLIDERS.people} value={inputs.people} display={formatNumber(inputs.people)} onChange={set("people")} />
@@ -70,7 +65,7 @@ export function Savings({ inputs, onChange, onPlan }: Props) {
           </div>
         </div>
 
-        <div className="savings-figure">
+        <div className="savings-figure cap-aligned">
           <HourCounter
             inputs={inputs}
             arrival={arrival}

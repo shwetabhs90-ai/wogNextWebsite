@@ -1,18 +1,16 @@
-import { Section } from "../components/Section";
+import { Section, SectionHead } from "../components/Section";
 import { FAQ } from "../content";
 
 export function Faq() {
   return (
-    <Section id="faq" name={FAQ.name} labelledBy="faq-title">
+    <Section id="faq" labelledBy="faq-title">
       <div className="grid">
-        <h2 id="faq-title" className="h2 faq-title">
-          {FAQ.title}
-        </h2>
-        <div className="faq-list">
+        <SectionHead eyebrow={FAQ.name} title={FAQ.title} titleId="faq-title" className="faq-head" />
+        <div className="faq-list cap-aligned">
           {FAQ.items.map((item) => (
             <details key={item.q} className="faq-item">
               <summary className="faq-q">
-                <span className="h3">{item.q}</span>
+                <span className="faq-question">{item.q}</span>
                 <span className="plus" aria-hidden="true" />
               </summary>
               <p className="faq-a">{item.a}</p>

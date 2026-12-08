@@ -46,8 +46,7 @@
   display: flex;
   align-items: baseline;
   gap: var(--s-6);
-  padding-block: var(--s-5);
-  margin-bottom: var(--section-pad);
+  padding-top: var(--s-5); /* the space under it is the section gap */
   border-top: var(--hairline) solid var(--rule);
 }
 
@@ -64,20 +63,6 @@
 }
 
 /* ---------- Services ---------- */
-.services-head {
-  align-items: last baseline;
-  row-gap: var(--s-5);
-  margin-bottom: var(--s-8);
-}
-
-.services-head > .h2 {
-  grid-column: 1 / 7;
-}
-
-.services-head > .lead {
-  grid-column: 8 / -1;
-}
-
 .plates {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -149,13 +134,6 @@
 }
 
 /* ---------- How it works ---------- */
-.how-head {
-  display: grid;
-  gap: var(--s-5);
-  max-width: var(--body-measure);
-  margin-bottom: var(--s-7);
-}
-
 .how-body {
   display: grid;
   gap: var(--s-5);
@@ -282,11 +260,6 @@
 }
 
 @media (max-width: 900px) {
-  .services-head > .h2,
-  .services-head > .lead {
-    grid-column: 1 / -1;
-  }
-
   .plates {
     grid-template-columns: minmax(0, 1fr);
     max-width: var(--body-measure);

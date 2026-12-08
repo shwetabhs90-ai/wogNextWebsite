@@ -20,17 +20,42 @@
   margin: 0;
 }
 
-/* Section frame */
+/* Section frame (DIRECTION.md, Rhythm and hierarchy): the space between sections, the rule at its end,
+   64 px, then the head. */
 .section {
-  padding-bottom: var(--section-pad);
+  margin-top: var(--section-gap);
+  padding-top: var(--head-from-rule);
+  border-top: var(--hairline) solid var(--rule);
 }
 
-.section-mark {
-  display: flex;
-  align-items: center;
-  border-top: var(--hairline) solid var(--rule);
-  padding-top: var(--s-4);
-  margin-bottom: var(--s-8);
+/* The head: the eyebrow belongs to its h2 (12 px), then the lead (16 px), then the content (48 px) */
+.section-head {
+  display: grid;
+  justify-items: start;
+}
+
+.section-head > .h2 {
+  margin-top: var(--head-eyebrow);
+}
+
+.section-head > .lead {
+  margin-top: var(--head-lead);
+}
+
+.section > .section-head {
+  margin-bottom: var(--head-content);
+}
+
+/* In two-column sections the right column starts level with the top of the h2's capitals: the eyebrow's
+   line, the 12 px, and the h2's own space above its capitals (--h2-cap, measured from the font). */
+.section {
+  --head-cap: calc(var(--label-size) * var(--label-line) + var(--head-eyebrow) + var(--h2-cap) * var(--h2-size));
+}
+
+@media (min-width: 901px) {
+  .cap-aligned {
+    margin-top: var(--head-cap);
+  }
 }
 
 .col-full {

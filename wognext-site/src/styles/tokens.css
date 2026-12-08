@@ -49,6 +49,7 @@
   --h2-width: 92%;
   --h2-tracking: -0.022em;
   --h2-line: 1.06;
+  --h2-cap: 0.168; /* the h2's line box top to its capitals, in em (measured: Instrument Sans at 1.06) */
 
   --h3-size: 19px;
   --h3-weight: 560;
@@ -61,8 +62,15 @@
   --body-width: 100%;
   --body-line: 1.55;
   --body-measure: 60ch;
+  --answer-measure: 62ch; /* FAQ answers */
 
-  --label-size: 12px;
+  /* Small and Fine: the middle steps between body and label (DIRECTION.md, Rhythm and hierarchy) */
+  --small-size: 15px; /* secondary prose: form notes, footer text, list rows */
+  --small-line: 1.5;
+  --fine-size: 13px; /* small print: the colophon */
+  --fine-line: 1.5;
+
+  --label-size: 11px; /* eyebrows and field labels only */
   --label-weight: 500;
   --label-tracking: 0.06em;
   --label-line: 1.2;
@@ -79,6 +87,7 @@
   --caption-size: 11px; /* the mono line under a payoff */
 
   --wordmark-size: 18px;
+  --wordmark-foot-size: 20px; /* the footer's wordmark */
   --wordmark-weight: 640;
 
   --button-size: 15px;
@@ -95,7 +104,23 @@
   --s-8: 64px;
   --s-9: 96px;
 
-  --section-pad: 112px;
+  /* Rhythm (DIRECTION.md, Rhythm and hierarchy): every section and group uses these */
+  --section-gap: 128px; /* from one section's content to the next section's rule; 96 tablet, 72 phone */
+  --head-from-rule: var(--s-8); /* the rule, then the section head */
+  --head-eyebrow: var(--s-3); /* eyebrow to h2: the eyebrow belongs to its heading */
+  --head-lead: var(--s-4); /* h2 to lead */
+  --head-content: var(--s-7); /* the head to the section's content */
+  --group-gap: var(--s-7); /* groups inside a column */
+  --group-inner: var(--s-3); /* a group's label to its content */
+  --row-pad: var(--s-4); /* list rows, a rule between them */
+  --faq-row-pad: 20px; /* FAQ rows */
+  --field-label: var(--s-2); /* a field's label to its input */
+  --field-gap: var(--s-5); /* fields */
+  --fieldset-gap: var(--s-6); /* a fieldset from the field above */
+  --form-actions: var(--s-6); /* the message box to the send buttons */
+  --form-note: var(--s-4); /* the buttons to the note */
+  --footer-band: var(--s-8); /* the footer's columns to its bottom band */
+  --footer-foot: var(--s-6); /* under the bottom band */
 
   /* Grid */
   --container: 1240px;
@@ -138,10 +163,16 @@
   --z-header: 10;
 }
 
+@media (max-width: 900px) {
+  :root {
+    --section-gap: 96px;
+  }
+}
+
 @media (max-width: 640px) {
   :root {
     --body-size: 16px;
     --side: 20px;
-    --section-pad: 72px;
+    --section-gap: 72px;
   }
 }

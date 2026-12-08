@@ -115,6 +115,18 @@ textarea {
   text-wrap: pretty;
 }
 
+/* Small: secondary prose. Fine: small print. */
+.small {
+  font-size: var(--small-size);
+  line-height: var(--small-line);
+}
+
+.fine {
+  color: var(--ink-3);
+  font-size: var(--fine-size);
+  line-height: var(--fine-line);
+}
+
 .label {
   font-family: var(--font-mono);
   font-size: var(--label-size);

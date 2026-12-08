@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { Button, ButtonLink } from "../components/Button";
-import { Section } from "../components/Section";
+import { ButtonLink } from "../components/Button";
+import { Section, SectionHead } from "../components/Section";
 import { CONTACT, EMAIL } from "../content";
 import { useArrival } from "../useArrival";
 
@@ -78,21 +78,16 @@ export function Contact({ draft }: Props) {
     copyState === "copied" ? CONTACT.copied : copyState === "manual" ? (mac ? CONTACT.copyByHandMac : CONTACT.copyByHand) : CONTACT.copy;
 
   return (
-    <Section id="contact" name={CONTACT.name} labelledBy="contact-title">
+    <Section id="contact" labelledBy="contact-title">
       <div className="grid contact">
         <div className="contact-side">
-          <div className="contact-head">
-            <h2 id="contact-title" className="h2">
-              {CONTACT.title}
-            </h2>
-            <p className="lead">{CONTACT.lead}</p>
-          </div>
+          <SectionHead eyebrow={CONTACT.name} title={CONTACT.title} titleId="contact-title" lead={CONTACT.lead} className="contact-head" />
 
           <div className="contact-next">
             <h3 className="label">{CONTACT.nextLabel}</h3>
             <ol ref={nextList} className="next-list" data-arrival={nextArrival}>
               {CONTACT.next.map((step, i) => (
-                <li key={step.n} style={{ ["--i" as string]: i }}>
+                <li key={step.n} className="small" style={{ ["--i" as string]: i }}>
                   <span className="number next-n">
                     <span>{step.n}</span>
                   </span>
@@ -104,21 +99,21 @@ export function Contact({ draft }: Props) {
 
           <div className="contact-direct">
             <h3 className="label">{CONTACT.emailLabel}</h3>
-            <a ref={emailRef} className="contact-email draw-line" href={`mailto:${EMAIL}`}>
-              {EMAIL}
-            </a>
-            <div>
-              <Button variant="second" onClick={copy}>
+            <p className="contact-address">
+              <a ref={emailRef} className="contact-email draw-line" href={`mailto:${EMAIL}`}>
+                {EMAIL}
+              </a>
+              <button type="button" className="label copy-link draw-line" onClick={copy}>
                 {copyLabel}
-              </Button>
-            </div>
+              </button>
+            </p>
             <span className="visually-hidden" role="status">
               {copyState === "idle" ? "" : copyLabel}
             </span>
           </div>
         </div>
 
-        <form className="plate contact-form" onSubmit={(e) => e.preventDefault()}>
+        <form className="plate contact-form cap-aligned" onSubmit={(e) => e.preventDefault()}>
           <div className="contact-pair">
             <div className="field">
               <label className="label" htmlFor={ids.name}>
@@ -187,7 +182,7 @@ export function Contact({ draft }: Props) {
               {CONTACT.send.app}
             </ButtonLink>
           </div>
-          <p className="contact-note" role="status" data-sent={sent ? "true" : "false"}>
+          <p className="small contact-note" role="status" data-sent={sent ? "true" : "false"}>
             {sent ? CONTACT.sent[sent] : CONTACT.note}
           </p>
         </form>

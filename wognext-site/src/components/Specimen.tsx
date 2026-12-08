@@ -7,9 +7,9 @@ export function Specimen() {
   const fill = `${((v - 5) / (500 - 5)) * 100}%`;
   return (
     <section className="container section" aria-label="Specimen">
-      <div className="section-mark">
+      <header className="section-head">
         <p className="label">Specimen</p>
-      </div>
+      </header>
       <div className="specimen">
         <div className="specimen-stack">
           <h1 className="display">Your team has the AI tools.</h1>

@@ -14,12 +14,7 @@
   grid-column: 1 / 6;
   display: grid;
   align-content: start;
-  gap: var(--s-7);
-}
-
-.savings-head {
-  display: grid;
-  gap: var(--s-5);
+  gap: var(--group-gap);
 }
 
 .sliders {
@@ -79,8 +74,10 @@
   color: var(--ink-2);
 }
 
-/* ---------- FAQ ---------- */
-.faq-title {
+/* ---------- FAQ ----------
+ * The head on the left (1 to 4); the questions on the right (5 to 12), level with the h2's capitals.
+ */
+.faq-head {
   grid-column: 1 / 5;
   align-self: start;
   position: sticky;
@@ -101,10 +98,15 @@
   justify-content: space-between;
   align-items: center;
   gap: var(--s-5);
-  padding-block: var(--s-5);
+  padding-block: var(--faq-row-pad);
   list-style: none;
   cursor: pointer;
   border-radius: var(--radius);
+}
+
+.faq-question {
+  color: var(--ink);
+  font-weight: var(--h3-weight);
 }
 
 .faq-q::-webkit-details-marker {
@@ -165,35 +167,33 @@
 }
 
 .faq-a {
-  max-width: var(--body-measure);
-  padding-bottom: var(--s-6);
+  max-width: var(--answer-measure);
+  margin-top: calc(var(--group-inner) - var(--faq-row-pad)); /* 12 px under the question */
+  padding-bottom: var(--faq-row-pad);
   color: var(--ink-2);
+  text-wrap: pretty;
 }
 
 /* ---------- Contact ----------
- * The side column (1 to 5): the heading, what happens next, and the address. The form (7 to 12) on a
- * plate. Both columns start on the section's first line.
+ * The side column (1 to 5): the head, then (48) what happens next, then (48) the address. The form
+ * (7 to 12) on a plate, level with the h2's capitals.
  */
 .contact {
-  row-gap: var(--s-7);
+  row-gap: var(--group-gap);
 }
 
 .contact-side {
   grid-column: 1 / 6;
   display: grid;
   align-content: start;
-  gap: var(--s-7);
-}
-
-.contact-head {
-  display: grid;
-  gap: var(--s-5);
+  gap: var(--group-gap);
 }
 
 .contact-next,
 .contact-direct {
   display: grid;
-  gap: var(--s-3);
+  align-content: start;
+  gap: var(--group-inner);
 }
 
 .next-list {
@@ -204,7 +204,7 @@
   display: grid;
   grid-template-columns: var(--s-7) 1fr;
   align-items: baseline;
-  padding-block: var(--s-3);
+  padding-block: var(--row-pad);
   border-top: var(--hairline) solid var(--rule);
   color: var(--ink-2);
   position: relative;
@@ -223,7 +223,7 @@
 .next-list > li:not(:last-child)::before {
   content: "";
   position: absolute;
-  top: calc(var(--s-3) + 0.5lh); /* the number's middle */
+  top: calc(var(--row-pad) + 0.5lh); /* the number's middle */
   left: var(--s-2); /* under the middle of the two mono digits (each 0.6em of 13 px) */
   width: var(--hairline);
   height: 100%; /* to the same point in the next row */
@@ -248,18 +248,57 @@
   transition: transform var(--dur-grow) var(--ease-scroll) calc(var(--i) * var(--dur-grow));
 }
 
+/* The address in Body, and Copy as a small text button beside it */
+.contact-address {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--s-4);
+  row-gap: var(--s-1);
+}
+
+.contact-email {
+  color: var(--ink);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+
+.copy-link {
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+/* The form: label 8, fields 24 apart, the interest fieldset 32, the buttons 32, the note 16 */
 .contact-form {
   grid-column: 7 / -1;
   align-self: start;
   display: grid;
-  gap: var(--s-5);
   padding: var(--s-6);
+}
+
+.contact-form > * + * {
+  margin-top: var(--field-gap);
+}
+
+.contact-form > .choices {
+  margin-top: var(--fieldset-gap);
+}
+
+.contact-form > .contact-send {
+  margin-top: var(--form-actions);
+}
+
+.contact-form > .contact-note {
+  margin-top: var(--form-note);
 }
 
 .contact-pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--s-5);
+  gap: var(--field-gap);
 }
 
 .from-calc {
@@ -270,7 +309,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--s-3);
-  margin-top: var(--s-2);
 }
 
 .contact-note {
@@ -282,80 +320,46 @@
   color: var(--ink);
 }
 
-.contact-email {
-  color: var(--ink);
-  font-size: var(--h3-size);
-  font-weight: var(--h3-weight);
-  letter-spacing: var(--h3-tracking);
-  border-radius: var(--radius);
-  overflow-wrap: anywhere;
-}
-
 /* ---------- Footer ----------
- * Between two rules: the wordmark and what WogNext does, the page's sections, the address; then the
- * small print and a way back to the top.
+ * On the 12 columns, between two rules: the wordmark and tagline (1 to 6), the page's sections (7 to 9),
+ * the address (10 to 12); then 64, then the bottom band: the colophon in Fine (1 to 8) and the small print.
  */
 .footer {
-  padding-top: var(--s-7);
+  margin-top: var(--section-gap);
+  padding-top: var(--head-from-rule);
   border-top: var(--hairline) solid var(--rule);
 }
 
 .footer-main {
-  row-gap: var(--s-6);
-  padding-bottom: var(--s-7);
+  row-gap: var(--group-gap);
 }
 
 .footer-brand {
-  grid-column: 1 / 6;
+  grid-column: 1 / 7;
   display: grid;
   align-content: start;
-  gap: var(--s-3);
+  justify-items: start;
+  gap: var(--s-2);
 }
 
-.footer-mark {
-  display: grid;
-  gap: var(--s-3);
+.footer-wordmark {
+  color: var(--ink);
+  font-size: var(--wordmark-foot-size);
+  font-weight: var(--wordmark-weight);
+  letter-spacing: var(--h3-tracking);
+  line-height: var(--label-line);
+  border-radius: var(--radius);
 }
 
-.footer-colophon {
-  max-width: var(--body-measure);
-  margin-top: var(--s-5);
-  text-wrap: pretty;
+.footer-tagline,
+.footer-where {
+  color: var(--ink-2);
 }
 
-/* On a phone the links come first: the colophon moves to the end, just above the small print */
-@media (max-width: 640px) {
-  .footer-brand {
-    display: contents;
-  }
-
-  .footer-brand > * {
-    grid-column: 1 / -1;
-  }
-
-  .footer-mark {
-    order: 1;
-  }
-
-  .footer-nav {
-    order: 2;
-  }
-
-  .footer-contact {
-    order: 3;
-  }
-
-  .footer-colophon {
-    order: 4;
-    margin-top: 0;
-  }
-}
-
-.footer-nav,
-.footer-contact {
+.footer-group {
   display: grid;
   align-content: start;
-  gap: var(--s-3);
+  gap: var(--group-inner);
 }
 
 .footer-nav {
@@ -366,40 +370,52 @@
   grid-column: 10 / -1;
 }
 
-.footer-links {
+/* Rows in Small, 8 px apart: the lists take Small's line, so no body-size line box pads them */
+.footer-links,
+.footer-address {
   display: grid;
+  justify-items: start;
   gap: var(--s-2);
+  font-size: var(--small-size);
+  line-height: var(--small-line);
 }
 
 .footer-link {
-  color: var(--ink-2);
+  color: var(--ink);
   border-radius: var(--radius);
-  transition: color var(--dur) var(--ease);
+  overflow-wrap: anywhere;
 }
 
 .footer-base {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--s-3);
-  padding-block: var(--s-5);
-  margin-bottom: var(--s-8);
+  align-items: baseline;
+  row-gap: var(--s-4);
+  margin-top: var(--footer-band);
+  padding-top: var(--s-5);
+  padding-bottom: var(--footer-foot);
   border-top: var(--hairline) solid var(--rule);
 }
 
-.footer-text {
-  color: var(--ink-3);
+.footer-colophon {
+  grid-column: 1 / 9;
+  text-wrap: pretty;
 }
 
-.footer-email,
+.footer-small {
+  grid-column: 9 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  column-gap: var(--s-5);
+  row-gap: var(--s-2);
+}
+
 .footer-top {
+  color: var(--ink-3);
   border-radius: var(--radius);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .contact-email:hover,
-  .footer-email:hover,
-  .footer-link:hover,
+  .copy-link:hover,
   .footer-top:hover {
     color: var(--ink);
   }
@@ -409,18 +425,15 @@
 @media (max-width: 900px) {
   .savings-controls,
   .savings-figure,
-  .faq-title,
+  .faq-head,
   .faq-list,
   .contact-side,
-  .contact-form,
-  .footer-brand,
-  .footer-nav,
-  .footer-contact {
+  .contact-form {
     grid-column: 1 / -1;
   }
 
   .savings-figure,
-  .faq-title {
+  .faq-head {
     position: static;
   }
 
@@ -457,8 +470,8 @@
     order: 6;
   }
 
-  .faq-title {
-    margin-bottom: var(--s-6);
+  .faq-head {
+    margin-bottom: var(--head-content);
   }
 
 }
@@ -504,5 +517,23 @@
 
   .contact-pair {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .faq-a {
+    font-size: var(--small-size);
+    line-height: var(--small-line);
+  }
+
+  /* The footer in one column: wordmark and tagline, links, contact, then the colophon and the small print */
+  .footer-brand,
+  .footer-nav,
+  .footer-contact,
+  .footer-colophon,
+  .footer-small {
+    grid-column: 1 / -1;
+  }
+
+  .footer-small {
+    justify-content: flex-start;
   }
 }
