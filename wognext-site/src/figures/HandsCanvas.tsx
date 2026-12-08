@@ -2,6 +2,7 @@ import { useEffect, useRef, type RefObject } from "react";
 import { springFor } from "../motion";
 import { ENGRAVE_GLSL, LIGHT_AT_REST, SDF_RANGE, contourWidth, linePeriod, rings } from "./engrave";
 import { WAVE, WAVE_GLSL, onWave, setWaveUniforms, waveNow } from "./wave";
+import { adamPose, onReach, reachNow } from "./reach";
 
 /**
  * The hands band as ONE WebGL canvas (docs/HERO-STORYBOARD.md, v2 decisions): Adam's engraving, the
@@ -159,7 +160,7 @@ vec3 machine(vec2 css, float behind, float flash) {
   return mix(vec3(1.0), m, inBox);
 }
 
-// The spark between the fingertips: a jagged 1.5 px line, as coverage
+// The spark between the fingertips: a fine jagged 1 px line, as coverage
 float arc(vec2 p, float px1) {
   if (uArcA <= 0.0) return 0.0;
   float d = 1e4;
@@ -169,7 +170,7 @@ float arc(vec2 p, float px1) {
     float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-4), 0.0, 1.0);
     d = min(d, length(pa - ba * h));
   }
-  return clamp((0.75 - d) / px1 + 0.5, 0.0, 1.0) * uArcA;
+  return clamp((0.5 - d) / px1 + 0.5, 0.0, 1.0) * uArcA;
 }
 
 // Paper: fine grain and a faint fibre, in ink at about 3–4 %. It is what lets the wave be seen crossing
@@ -256,6 +257,8 @@ const PAYOFF = {
   leanReach: 360, // px: the cursor's horizontal reach from the gap
   sparkReach: 40, // px: the cursor in the gap
   sparkFadeMs: 2 * 125,
+  crackleGap: 24, // px: before contact, the spark starts crackling as the gap closes past this (v3.1)
+  afterDragMs: 300, // after a drag ends, the cursor waits this long before it leans or sparks
 };
 
 type Clock = { prog: number; from: number; to: number; at: number; ms: number };
@@ -486,21 +489,22 @@ export function HandsCanvas({ adam, film, video, tone, flow, toneSize, tip, wris
       el.height = Math.round(ch * dpr);
       go();
     };
+    // Adam is mapped through his pose at the reach now (reach.ts): one number, no transform read back
     const adamMap = (c: DOMRect) => {
-      const reach = adam.current?.parentElement; // .hand-reach
-      const box = reach?.parentElement; // .hand-scroll: his box before the reach
-      if (!reach || !box) return null;
+      const box = adam.current?.parentElement?.parentElement; // .hand-scroll: his box at the contact pose
+      const bandEl = box?.parentElement?.parentElement; // .creation-in
+      if (!box || !bandEl) return null;
       const r = box.getBoundingClientRect();
-      const st = getComputedStyle(reach);
-      const [ox, oy] = st.transformOrigin.split(" ").map(parseFloat);
-      const inv = new DOMMatrix(st.transform === "none" ? undefined : st.transform).inverse();
+      const ox = 0.746 * r.width; // his wrist: .hand-reach's transform origin in hero.css
+      const oy = 0.17 * r.height;
+      const fwd = adamPose(reachNow(), bandEl.clientWidth);
+      const inv = fwd.inverse();
       // local = o + inv · (css + c − r − o)
       const sx = c.left - r.left - ox;
       const sy = c.top - r.top - oy;
       const tx = inv.a * sx + inv.c * sy + inv.e + ox;
       const ty = inv.b * sx + inv.d * sy + inv.f + oy;
-      // and his fingertip, carried forward through the reach, in canvas px
-      const fwd = new DOMMatrix(st.transform === "none" ? undefined : st.transform);
+      // and his fingertip, carried through the pose, in canvas px
       const tp = fwd.transformPoint(new DOMPoint(tip.x * r.width - ox, tip.y * r.height - oy));
       return {
         m: [inv.a, inv.b, 0, inv.c, inv.d, 0, tx, ty, 1],
@@ -512,7 +516,7 @@ export function HandsCanvas({ adam, film, video, tone, flow, toneSize, tip, wris
     // The robot's fingertip, in canvas px: at its reach once the film plays, at rest before
     const robotTip = (c: DOMRect, f: DOMRect) => {
       const v = video.current;
-      const playing = Boolean(v && !v.paused);
+      const playing = Boolean(v && (!v.paused || v.currentTime > 1)); // answered: playing, or held near the tip
       const k = (n: string) => parseFloat(css.getPropertyValue(n));
       return {
         x: f.left - c.left + k(playing ? "--robot-reach-x" : "--robot-tip-x") * f.width,
@@ -525,7 +529,7 @@ export function HandsCanvas({ adam, film, video, tone, flow, toneSize, tip, wris
     const light = { x: 0, y: 0, vx: 0, vy: 0, gx: 0, gy: 0, last: 0, init: false };
     // The cursor as the bridge: it leans the hands toward the gap (on the page spring) and, in the gap,
     // sparks between the fingertips
-    const pointer = { x: -1e4, y: -1e4, on: false };
+    const pointer = { x: -1e4, y: -1e4, on: false, holdUntil: 0 };
     const lean = { x: 0, v: 0 };
     const spark = { a: 0, frame: 0, pts: new Float32Array(20) };
     let frame = 0;
@@ -587,7 +591,11 @@ export function HandsCanvas({ adam, film, video, tone, flow, toneSize, tip, wris
       if (map && f) tips = { a: map.tip, r: robotTip(c, f) };
       let leanGoal = 0;
       let inGap = false;
-      if (tips && live.current && pointer.on) {
+      // before contact, the spark crackles once the closing gap is under 24 px, brighter as it shrinks
+      const met = wv0.firedAt > 0 || wv0.r >= 1e5;
+      const gapNow = tips ? Math.hypot(tips.r.x - tips.a.x, tips.r.y - tips.a.y) : 1e4;
+      const crackle = !met && tips ? Math.max(0, 1 - gapNow / PAYOFF.crackleGap) : 0;
+      if (tips && live.current && pointer.on && now > pointer.holdUntil) {
         const gx = (tips.a.x + tips.r.x) / 2;
         const gy = (tips.a.y + tips.r.y) / 2;
         const px = pointer.x - c.left;
@@ -602,18 +610,18 @@ export function HandsCanvas({ adam, film, video, tone, flow, toneSize, tip, wris
         lean.x += lean.v * (dt / 4);
       }
       gl.uniform1f(U.lean, lean.x);
-      spark.a = inGap ? 1 : Math.max(0, spark.a - dt / (PAYOFF.sparkFadeMs / 1000));
-      if (tips && spark.a > 0 && spark.frame++ % 2 === 0) {
-        // a jagged line between the leaning fingertips, redrawn every 2 frames
-        // from just inside one fingertip to just inside the other (the robot's at rest through its loop,
-        // moved by the lean as the shader moves it there: 0.9 of it at the tip)
-        const rest = f ? { x: f.left - c.left + parseFloat(css.getPropertyValue("--robot-tip-x")) * f.width, y: tips.r.y } : tips.r;
+      spark.a = inGap ? 1 : Math.max(crackle * 0.8, spark.a - dt / (PAYOFF.sparkFadeMs / 1000));
+      if (tips && spark.a > 0 && spark.frame++ % 4 === 0) {
+        // a fine jagged line between the fingertips, redrawn every 4 frames (slow: copperplate, not a
+        // Tesla coil), from just inside one fingertip to just inside the other. After contact the robot's
+        // is at rest through its loop, moved by the lean as the shader moves it there (0.9 of it at the tip)
+        const rest = met && f ? { x: f.left - c.left + parseFloat(css.getPropertyValue("--robot-tip-x")) * f.width, y: tips.r.y } : tips.r;
         const ax = tips.a.x + lean.x - 2, ay = tips.a.y, bx = rest.x - lean.x * 0.9 + 3, by = rest.y;
         const nx = -(by - ay), ny = bx - ax, nl = Math.hypot(nx, ny) || 1;
-        const bow = (Math.random() - 0.5) * 12; // the spark arcs one way or the other each time it is redrawn
+        const bow = (Math.random() - 0.5) * 7; // the spark arcs one way or the other each time it is redrawn
         for (let i = 0; i < 10; i++) {
           const t = i / 9;
-          const j = i === 0 || i === 9 ? 0 : Math.sin(Math.PI * t) * bow + (Math.random() - 0.5) * 5;
+          const j = i === 0 || i === 9 ? 0 : Math.sin(Math.PI * t) * bow + (Math.random() - 0.5) * 2.5;
           spark.pts[i * 2] = ax + (bx - ax) * t + (nx / nl) * j;
           spark.pts[i * 2 + 1] = ay + (by - ay) * t + (ny / nl) * j;
         }
@@ -664,9 +672,16 @@ export function HandsCanvas({ adam, film, video, tone, flow, toneSize, tip, wris
       }
       go();
     };
+    // a drag on Adam's hand has just ended: the cursor is in the gap, but it waits before leaning or sparking
+    const onUp = () => {
+      pointer.holdUntil = performance.now() + PAYOFF.afterDragMs;
+      window.setTimeout(go, PAYOFF.afterDragMs + 16);
+    };
     hero.addEventListener("pointermove", onMove as EventListener);
     hero.addEventListener("pointerleave", onLeave);
+    hero.addEventListener("pointerup", onUp);
     const offWave = onWave(go);
+    const offReach = onReach(go);
     const v = video.current;
     v?.addEventListener("play", go);
     v?.addEventListener("seeked", go);
@@ -677,8 +692,10 @@ export function HandsCanvas({ adam, film, video, tone, flow, toneSize, tip, wris
       ro.disconnect();
       io.disconnect();
       offWave();
+      offReach();
       hero.removeEventListener("pointermove", onMove as EventListener);
       hero.removeEventListener("pointerleave", onLeave);
+      hero.removeEventListener("pointerup", onUp);
       v?.removeEventListener("play", go);
       v?.removeEventListener("seeked", go);
       v?.removeEventListener("loadeddata", go);

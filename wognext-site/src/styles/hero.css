@@ -12,8 +12,25 @@
   display: grid;
   align-content: center;
   min-height: calc(100svh - var(--header-h));
-  padding-block: var(--s-4) var(--s-5);
+  padding-block: var(--s-2) var(--s-3); /* v3: the whole hero fits under the header at 1440 x 900, so it can pin */
   overflow-x: clip;
+}
+
+/* v3.1: the runway. On desktop, when the hero fits under the header, it pins while 60 % of the viewport's
+   height scrolls by: the first 45 % is the reach, the rest a short hold (Hero.tsx, RUNWAY). Phones and
+   reduced motion don't pin. The canvas stays the size of the pinned frame, not the runway. */
+.hero-runway[data-pin] > .hero {
+  position: sticky;
+  top: var(--header-h);
+}
+
+.hero-spacer {
+  display: none;
+}
+
+.hero-runway[data-pin] > .hero-spacer {
+  display: block;
+  height: 60svh;
 }
 
 .hero-head,
@@ -86,8 +103,16 @@
   --film-below: 0.428;
   --above: max(calc(var(--adam-h) * var(--adam-above)), calc(var(--film-h) * var(--film-above)));
   --below: max(calc(var(--adam-h) * var(--adam-below)), calc(var(--film-h) * var(--film-below)));
+  /* v3: how far Adam starts back from the contact pose (reach.ts, REACH.travel) */
+  --travel: 8.75cqw;
   position: relative;
   height: calc(var(--above) + var(--below));
+}
+
+/* The figure itself (the hands' boxes), over the whole band, so the controls beside it aren't inside an image */
+.creation-figure {
+  position: absolute;
+  inset: 0;
 }
 
 .creation-adam,
@@ -131,12 +156,9 @@
   transform-origin: 74.6% 17%; /* his wrist */
 }
 
-.hero[data-reached] .hand-reach {
+/* In motion the canvas poses him from the reach (reach.ts); still, his box shows the lifted index */
+.hero[data-still] .hand-reach {
   transform: var(--reach);
-}
-
-.motion .hero .hand-reach {
-  transition: transform var(--reach-ms) var(--reach-ease);
 }
 
 /* Adam's box: in motion the canvas engraves into it; when still it shows the engraving baked at rest */
@@ -206,13 +228,51 @@
   transform: translate(-50%, -50%);
 }
 
-/* The hours the meeting gives back, under the gap */
+/* Under the gap, one place: the line that tells the story while the gap closes, then, at contact, the hours
+   the meeting gives back (uncovered by the wave) */
+.hero-payoff {
+  display: grid;
+  margin-top: var(--s-3); /* at least 24 px of paper under the robot's lowest fingertips */
+  margin-bottom: var(--s-4); /* the drums made the payoff taller: the hero still fits under the header at 1440 x 900 */
+}
+
+.hero-payoff > * {
+  grid-area: 1 / 1;
+}
+
+.hero-steps {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--s-2);
+  text-align: center;
+  transition: opacity var(--dur) var(--ease-out);
+}
+
+.hero-step {
+  color: var(--ink-2);
+}
+
+.hero-hint {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: var(--caption-size);
+  opacity: 0;
+  transition: opacity var(--dur-reveal) var(--ease-out);
+}
+
+.hero-hint[data-on]:not([data-gone]) {
+  opacity: 1;
+}
+
+.hero:is([data-stage="contact"], [data-stage="settle"]) .hero-steps {
+  opacity: 0;
+}
+
 .hero-hours {
   display: grid;
   justify-items: center;
   gap: var(--s-1);
-  margin-top: var(--s-3); /* at least 24 px of paper under the robot's lowest fingertips */
-  margin-bottom: var(--s-5); /* the drums made the payoff taller: the hero still fits 1440 x 900 */
   text-align: center;
 }
 
@@ -263,9 +323,9 @@
 }
 
 /* ---------- The meeting (motion on) ----------
- * Words never animate and are never displaced. At contact the wave (src/figures/wave.ts) ripples the
- * canvas behind them (the grain and both hands) and draws its red crest line there; a clip circle grows
- * from the gap in step with it and uncovers the after state: "pay off" underlined and the hours present.
+ * Words never animate and are never displaced. At contact the wave (src/figures/wave.ts) refracts the
+ * canvas behind them (the grain and both hands); its own circle clips the words, so its band uncovers the
+ * after state: "pay off" underlined and the hours present.
  * Without motion (or script) the after state simply shows.
  */
 
@@ -274,31 +334,114 @@
   clip-path: circle(var(--wave-r, 0px) at var(--wave-x, 50%) var(--wave-y, 50%));
 }
 
-/* After: scrolling away parts the hands */
-@keyframes part-left {
+/* ---------- v3: the visitor closes the gap ---------- */
+/* The machine is ready: its tip glows and breathes once a second (a small element, so the WebGL loop can
+   stop while nothing else moves) */
+.creation-film .hand-scroll {
+  position: relative;
+}
+
+.tip-glow {
+  position: absolute;
+  left: calc(var(--robot-reach-x) * 100%);
+  top: calc(var(--robot-reach-y) * 100%);
+  width: var(--s-5);
+  height: var(--s-5);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--signal) 55%, transparent), transparent);
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hero[data-ready] .tip-glow {
+  animation: tip-breathe var(--dur-settle) var(--ease-in-out) infinite alternate; /* in, then out: about once a second */
+}
+
+@keyframes tip-breathe {
+  from {
+    opacity: 0.35;
+    transform: translate(-50%, -50%) scale(0.8);
+  }
   to {
-    translate: calc(-1 * var(--part)) 0;
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(1.1);
   }
 }
 
-@keyframes part-right {
-  to {
-    translate: var(--part) 0;
+/* The rail his fingertip travels, from where it starts to the gap (fine pointers) */
+.reach-rail {
+  position: absolute;
+  top: var(--above);
+  left: calc(50cqw - var(--gap) / 2 - var(--travel));
+  width: var(--travel);
+  height: var(--hairline);
+  background: var(--rule-strong);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-reveal) var(--ease-out);
+}
+
+/* His hand, to drag: from where it starts to the gap, around the tip line */
+.reach-grab {
+  position: absolute;
+  top: calc(var(--above) - var(--s-8));
+  left: calc(50cqw - var(--gap) / 2 - var(--travel) - var(--hand-len) * var(--adam-scale));
+  width: calc(var(--travel) + var(--hand-len) * var(--adam-scale));
+  height: calc(var(--s-8) + var(--s-7));
+  display: none;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.reach-grab[data-dragging] {
+  cursor: grabbing;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hero[data-ready] .reach-rail {
+    opacity: 1;
+  }
+
+  .hero[data-ready] .reach-grab {
+    display: block;
   }
 }
 
-@supports (animation-timeline: scroll()) {
-  .motion .creation-adam .hand-scroll {
-    animation: part-left var(--ease-scroll) both;
-    animation-timeline: scroll(root);
-    animation-range: 0 100svh;
-  }
+/* The button in the gap: Enter, Space or → bridges it; on touch a tap. A hairline ring marks it while the
+   machine waits; after contact a press rings the spark. */
+.gap-bridge {
+  position: absolute;
+  top: var(--above);
+  left: 50cqw;
+  width: var(--control-h);
+  height: var(--control-h);
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
 
-  .motion .creation-film .hand-scroll {
-    animation: part-right var(--ease-scroll) both;
-    animation-timeline: scroll(root);
-    animation-range: 0 100svh;
-  }
+.gap-bridge::before {
+  content: "";
+  position: absolute;
+  inset: calc(50% - var(--s-2));
+  border: var(--hairline) solid var(--ink-3);
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity var(--dur-reveal) var(--ease-out);
+}
+
+.hero[data-ready] .gap-bridge::before {
+  opacity: 1;
+}
+
+.gap-bridge:focus-visible {
+  outline: var(--focus-ring) solid var(--ink);
+  outline-offset: 0;
 }
 
 /* Development only (?replay) */
@@ -329,6 +472,7 @@
   .creation-in {
     --hand-len: 34.2cqw; /* Adam's picture at 62 % of the width */
     --adam-below: 0.193; /* everything of him on screen here: from the forearm to the tip */
+    --travel: 14.4cqw; /* reach.ts, REACH.travelPhone */
     --robot-tip-x: 0.0317; /* hero-wide-sm's own fingertip, on its encoded frame 0 */
     --robot-tip-y: 0.4875;
   }
