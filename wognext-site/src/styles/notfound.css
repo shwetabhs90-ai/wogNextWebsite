@@ -1,7 +1,8 @@
 /*
- * The 404 page (404.html; docs/EGGS.md, A3): a missing plate in the catalogue. The site's paper, tokens and
- * type, the header's wordmark, an empty plate with registration marks at its corners, one line, one red
- * button home. No script.
+ * The 404 page (404.html; docs/EGGS.md, A3): FIG. 404, the plan chest, whose middle drawer stands open and
+ * empty while the other five are links back to the site's sections; then one line and one red button home.
+ * The site's paper, tokens and type, and no script: the figure is drawn by figure/plan-chest/build.mjs into
+ * the page, and moves by CSS alone.
  */
 @import "@fontsource-variable/instrument-sans/standard.css";
 @import "@fontsource/ibm-plex-mono/latin-400.css";
@@ -13,6 +14,7 @@
 @import "./controls.css";
 @import "./header.css";
 @import "./sections.css";
+@import "../figures/iso.css";
 
 .nf {
   display: grid;
@@ -22,56 +24,148 @@
   text-align: center;
 }
 
-.nf-plate {
+/* The card, as the site's figures have it (sections-2.css), the drawing about 640 px wide at 1440 */
+.nf-card {
   justify-self: stretch;
-  max-width: var(--hero-measure);
+  width: 100%;
+  max-width: calc(11 * var(--s-8));
   margin-inline: auto;
   margin-bottom: var(--s-5);
   text-align: start;
 }
 
-/* The empty sheet: only the registration marks where its corners would be */
-.nf-sheet {
-  position: relative;
-  aspect-ratio: 5 / 3;
-  margin: var(--s-5);
+.nf .figure-card {
+  display: grid;
+  gap: var(--s-4);
+  padding: var(--s-5);
 }
 
-.nf-mark {
-  position: absolute;
-  width: var(--s-5);
-  height: var(--s-5);
-  border-color: var(--rule-strong);
-  border-style: solid;
-  border-width: 0;
+.nf .figure-corners {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s-4);
 }
 
-.nf-mark:nth-child(1) {
-  top: 0;
-  left: 0;
-  border-top-width: var(--hairline);
-  border-left-width: var(--hairline);
+.nf .figure-value {
+  color: var(--ink-2);
 }
 
-.nf-mark:nth-child(2) {
-  top: 0;
-  right: 0;
-  border-top-width: var(--hairline);
-  border-right-width: var(--hairline);
+/* ---------- FIG. 404, the plan chest ---------- */
+
+/* The arrival's spring: the build sets the real curve inline on .pc (a linear() of a spring that runs
+   past a little); this is its stand-in until then. */
+.pc {
+  --pc-spring: var(--ease-out);
 }
 
-.nf-mark:nth-child(3) {
-  bottom: 0;
-  left: 0;
-  border-bottom-width: var(--hairline);
-  border-left-width: var(--hairline);
+/* Each drawer's card is white in its brass holder; the empty drawer's pull is the one red part. */
+.pc .pc-card {
+  fill: var(--paper);
+  stroke: none;
 }
 
-.nf-mark:nth-child(4) {
-  right: 0;
-  bottom: 0;
-  border-right-width: var(--hairline);
-  border-bottom-width: var(--hairline);
+.pc .pc-signal > :is(.iso-fill, .iso-top) {
+  fill: var(--signal);
+}
+
+.pc .pc-signal > .iso-shade {
+  fill: var(--signal-hover);
+}
+
+.pc .pc-signal > .iso-edge {
+  stroke: var(--signal-hover);
+}
+
+/* The links: a drawer front's outline each, unseen until keyboard focus rings it in ink (the ring follows
+   the drawer; in forced colours the browser's own outline stays). */
+.pc-hit {
+  cursor: pointer;
+}
+
+@media (forced-colors: none) {
+  .pc-hit:focus-visible {
+    outline: none;
+  }
+}
+
+.pc-hit path {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: var(--focus-ring);
+}
+
+.pc-hit:focus-visible path {
+  stroke: var(--ink);
+}
+
+/* A drawer pointed at or focused: its card's label in ink. */
+.pc:has([data-drawer="services"]:focus-visible) [data-part="pc-services"] .pc-label,
+.pc:has([data-drawer="how"]:focus-visible) [data-part="pc-how"] .pc-label,
+.pc:has([data-drawer="savings"]:focus-visible) [data-part="pc-savings"] .pc-label,
+.pc:has([data-drawer="faq"]:focus-visible) [data-part="pc-faq"] .pc-label,
+.pc:has([data-drawer="contact"]:focus-visible) [data-part="pc-contact"] .pc-label {
+  fill: var(--ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pc:has([data-drawer="services"]:hover) [data-part="pc-services"] .pc-label,
+  .pc:has([data-drawer="how"]:hover) [data-part="pc-how"] .pc-label,
+  .pc:has([data-drawer="savings"]:hover) [data-part="pc-savings"] .pc-label,
+  .pc:has([data-drawer="faq"]:hover) [data-part="pc-faq"] .pc-label,
+  .pc:has([data-drawer="contact"]:hover) [data-part="pc-contact"] .pc-label {
+    fill: var(--ink);
+  }
+}
+
+/* The motion. The empty drawer slides out as the page arrives (5 beats, on a spring that runs past a
+   little: --pc-spring, from the build); a drawer pointed at or focused slides out about 6 px, and a
+   press settles it back. The build sets the distances on screen (--pc-shut-*, --pc-out-*). Under
+   reduced motion everything rests, the empty drawer open. */
+@media (prefers-reduced-motion: no-preference) {
+  .pc [data-part="pc-404"] {
+    animation: pc-arrive var(--dur-settle) var(--pc-spring) var(--dur-grow) both;
+  }
+
+  .pc [data-part]:not([data-part="pc-404"]) {
+    transition: transform var(--dur-grow) var(--ease-out);
+  }
+
+  .pc .pc-label {
+    transition: fill var(--dur) var(--ease);
+  }
+
+  .pc:has([data-drawer="services"]:focus-visible) [data-part="pc-services"],
+  .pc:has([data-drawer="how"]:focus-visible) [data-part="pc-how"],
+  .pc:has([data-drawer="savings"]:focus-visible) [data-part="pc-savings"],
+  .pc:has([data-drawer="faq"]:focus-visible) [data-part="pc-faq"],
+  .pc:has([data-drawer="contact"]:focus-visible) [data-part="pc-contact"] {
+    transform: translate(var(--pc-out-x), var(--pc-out-y));
+  }
+
+  .pc:has([data-drawer="services"]:active) [data-part="pc-services"],
+  .pc:has([data-drawer="how"]:active) [data-part="pc-how"],
+  .pc:has([data-drawer="savings"]:active) [data-part="pc-savings"],
+  .pc:has([data-drawer="faq"]:active) [data-part="pc-faq"],
+  .pc:has([data-drawer="contact"]:active) [data-part="pc-contact"] {
+    transform: translate(calc(var(--pc-out-x) / 4), calc(var(--pc-out-y) / 4));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .pc:has([data-drawer="services"]:hover:not(:active)) [data-part="pc-services"],
+  .pc:has([data-drawer="how"]:hover:not(:active)) [data-part="pc-how"],
+  .pc:has([data-drawer="savings"]:hover:not(:active)) [data-part="pc-savings"],
+  .pc:has([data-drawer="faq"]:hover:not(:active)) [data-part="pc-faq"],
+  .pc:has([data-drawer="contact"]:hover:not(:active)) [data-part="pc-contact"] {
+    transform: translate(var(--pc-out-x), var(--pc-out-y));
+  }
+}
+
+@keyframes pc-arrive {
+  from {
+    transform: translate(var(--pc-shut-x), var(--pc-shut-y));
+  }
 }
 
 .nf > .h2 {

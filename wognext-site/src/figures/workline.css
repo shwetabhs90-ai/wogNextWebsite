@@ -4,138 +4,15 @@
  * cartridges, tags), mid = structure, lo = grooves and minor ticks, faint = what recedes.
  * One part is lit at a time: the station of the selected step, in --signal.
  */
+@import "./iso.css";
+
 .wl {
   position: relative;
-}
-
-:is(.wl, .sv, .cl) .iso-svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  overflow: visible;
-}
-
-:is(.wl, .sv, .cl) .iso-svg path,
-:is(.wl, .sv, .cl) .iso-svg circle {
-  vector-effect: non-scaling-stroke;
-}
-
-:is(.wl, .sv, .cl) .iso-fill {
-  fill: var(--plate);
-  stroke: none;
-}
-
-:is(.wl, .sv, .cl) .iso-shade,
-:is(.wl, .sv, .cl) .iso-top {
-  stroke: none;
-}
-
-:is(.wl, .sv, .cl) .iso-top {
-  fill: var(--plate);
-}
-
-:is(.wl, .sv, .cl) .iso-shade[data-shade="0"] {
-  fill: var(--figure-shade-0);
-}
-
-:is(.wl, .sv, .cl) .iso-shade[data-shade="1"] {
-  fill: var(--figure-shade-1);
-}
-
-:is(.wl, .sv, .cl) .iso-shade[data-shade="2"] {
-  fill: var(--figure-shade-2);
-}
-
-:is(.wl, .sv, .cl) .iso-shade[data-shade="3"] {
-  fill: var(--figure-shade-3);
-}
-
-:is(.wl, .sv, .cl) .iso-solid[data-seamless] > .iso-shade,
-:is(.wl, .sv, .cl) .iso-solid[data-seamless] > .iso-top {
-  stroke-width: 0.4;
-  stroke-linejoin: round;
-}
-
-:is(.wl, .sv, .cl) .iso-solid[data-seamless] > .iso-shade[data-shade="0"] {
-  stroke: var(--figure-shade-0);
-}
-
-:is(.wl, .sv, .cl) .iso-solid[data-seamless] > .iso-shade[data-shade="1"] {
-  stroke: var(--figure-shade-1);
-}
-
-:is(.wl, .sv, .cl) .iso-solid[data-seamless] > .iso-shade[data-shade="2"] {
-  stroke: var(--figure-shade-2);
-}
-
-:is(.wl, .sv, .cl) .iso-solid[data-seamless] > .iso-shade[data-shade="3"] {
-  stroke: var(--figure-shade-3);
-}
-
-:is(.wl, .sv, .cl) .iso-solid[data-seamless] > .iso-top {
-  stroke: var(--plate);
-}
-
-:is(.wl, .sv, .cl) .iso-halo {
-  fill: var(--figure-halo);
-  stroke: none;
-  filter: blur(9px);
-  transform: translateY(3px);
 }
 
 .wl .wl-tray-halo {
   filter: blur(4px);
   transform: translateY(1px);
-}
-
-:is(.wl, .sv, .cl) .iso-line {
-  fill: none;
-  stroke: var(--hairline-mid);
-  stroke-width: calc(var(--hairline-stroke) * 1px);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-:is(.wl, .sv, .cl) .iso-line[data-tone="hi"] {
-  stroke: var(--hairline-hi);
-}
-
-:is(.wl, .sv, .cl) .iso-line[data-tone="mid"] {
-  stroke: var(--hairline-edge);
-}
-
-:is(.wl, .sv, .cl) .iso-line[data-tone="lo"] {
-  stroke: var(--hairline-mid);
-}
-
-:is(.wl, .sv, .cl) .iso-line[data-tone="faint"] {
-  stroke: var(--hairline-lo);
-}
-
-:is(.wl, .sv, .cl) .iso-dots circle {
-  fill: var(--hairline-edge);
-  stroke: none;
-  opacity: 0.4;
-}
-
-:is(.wl, .sv, .cl) .iso-dots[data-tone="hi"] circle {
-  fill: var(--hairline-hi);
-  opacity: 1;
-}
-
-:is(.wl, .sv, .cl) .iso-dots[data-tone="mid"] circle {
-  opacity: 0.7;
-}
-
-:is(.wl, .sv, .cl) .iso-dots[data-tone="lo"] circle {
-  opacity: 0.3;
-}
-
-:is(.wl, .sv, .cl) .iso-face-text {
-  fill: var(--hairline-edge);
-  font-family: var(--font-mono);
-  font-weight: var(--label-weight);
-  letter-spacing: var(--label-tracking);
 }
 
 /* The lit part: only the one whose station is the selected step. */
