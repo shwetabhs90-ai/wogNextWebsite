@@ -200,14 +200,25 @@ white specks until its noise filter is switched off. HEVC is smaller still at fi
 gets more bits and serves only as Safari's fallback. Trimming the fonts to the glyphs used saves 22 KB, but it breaks
 the first time the copy gains an accented letter, and keeping Latin-1 saves only 4 KB, so the fonts stay.
 
-**The fix:** the film comes in four widths (640, 800, 1600 and 2160) and the page picks the smallest that covers the
-box at up to 2x. Each is AV1 (152 to 696 KB), with HEVC for Safari without an AV1 decoder and one 800 px H.264 for
-older browsers. The services drawings load on the first scroll instead of with the film. Hashed files are cached for
-a year. The cut-outs the engraving bakes from moved out of the public folder, and images nothing used are gone.
+**The fix:** the film comes in two widths, 1280 for phones and 2160 for everything else, as AV1 (133 and 427 KB),
+with HEVC for Safari without an AV1 decoder and one 1280 px H.264 for older browsers. The services drawings load on
+the first scroll instead of with the film. Hashed files are cached for a year. The cut-outs the engraving bakes from
+moved out of the public folder, and images nothing used are gone. The hero's mask is stored at half size (49 KB to
+13 KB, a 3 of 255 difference once the shader smooths it), and phones get the engraving textures at half size (199 KB
+to 97 KB).
 
-**Proof:** live at 1440, the first screen is now 1,081 KB and the whole page 1,305 KB (from 2,121 and 2,270). The
-site's folder went from 11 MB to 6.7 MB. Side by side at 100%, the metal, the specks and the red tendon match the old
-film.
+**What we got wrong first:** the first version picked the smallest file that covered the film on screen: 640 px on a
+phone, 1600 on a 1440 laptop. Those files lost the red. Video keeps colour at half its width, and the signal wires
+are a pixel or two wide, so the 640 kept 61 % of the wires' red (the old phone file kept 87 %). We found it only by
+zooming into the wires of each candidate beside the uncompressed frame; the first side-by-side looked fine and we
+put the thinner red down to the two pauses landing a few frames apart. The rule now: a file about twice as wide as
+the film is drawn, and a larger file at a lower quality rather than a small one at a high quality.
+
+**Proof:** with the 13edf92 files live, 1440 already fell to 1,081 KB on the first screen (from 2,121). With the
+two-width film, the mask and the phone textures, a local build measures 849 KB at 1440 and 448 KB on a 390 phone,
+plus Cloudflare's own 27 KB live; the whole page is about 1.06 MB and 0.66 MB. On the wires the red is 93 % on the
+phone (old file 87 %) and 90 % at 1440 (old 94 %). The one visible trade: at 1440 the tiny white specks in the motors
+are thinner than in the old 1.4 MB file.
 
 ### Media hooks
 - The 100% comparison sheets, old film beside new at 1440 and on a phone; the before/after download table.
@@ -249,9 +260,7 @@ so it undid that work for one commit; 44d3b91 put it back.
 - The example team in How it works uses illustrative numbers. Real ones from a client would be stronger.
 - Adam's engraving still uses straight lines on the live page; the form-following version is briefed (EDIT-1, item 1).
 - The hero film is not rendered yet. It's re-rigged, the stills are with the owner, and the render waits for their OK.
-- A phone still downloads about 760 KB on its first screen, against a goal of 600. The hero's two engraving textures
-  are 320 KB of it: lossless WebP copies (identical pixels, 145 KB less) are in public/media, waiting for Hero.tsx to
-  point at them. Phone-sized textures would save about 100 KB more.
+- Phones load the full-size engraving textures until Hero.tsx picks the half-size ones under 640 px (97 KB less).
 - Cloudflare adds 27 KB of its own scripts to every page (bot detection and analytics), a setting in the account.
 - The live film may not seek: Cloudflare served it whole to a range request, so contact landed late (to check after
   each deploy).
@@ -262,6 +271,6 @@ so it undid that work for one commit; 44d3b91 put it back.
   ([The end of the page answers your hand](#the-end-of-the-page-answers-your-hand-2026-12-09)).
 - A shared link to the site shows the hands meeting: a poster picture and a 7-second clip of the hero
   ([The link preview shows the meeting](#the-link-preview-shows-the-meeting-2026-12-09)).
-- The page downloads half as much: the film in four sizes as AV1, so a 1440 screen gets 1,081 KB on its first screen
-  instead of 2,121 ([The page gets lighter](#the-page-gets-lighter-2026-12-09)).
+- The page downloads well under half as much: the film as AV1 at two widths, so a 1440 screen gets about 880 KB on its
+  first screen instead of 2,121, and a phone about 480 KB instead of 1,110 ([The page gets lighter](#the-page-gets-lighter-2026-12-09)).
 - (nothing shipped yet; the new site runs locally at http://localhost:5481)
