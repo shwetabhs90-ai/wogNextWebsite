@@ -371,7 +371,8 @@
     display: contents;
   }
 
-  .contact > * {
+  .contact > *,
+  .contact-side > * {
     grid-column: 1 / -1;
   }
 
