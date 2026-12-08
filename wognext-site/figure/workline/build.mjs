@@ -82,7 +82,7 @@ function bench() {
   put("stand.bench", [B.x + B.w / 2, B.y + B.d / 2, z0], S(k.slabOf(B, z0, W.BENCH_H, P, 10, 1.6), { tone: "mid", inner: L(seam, { tone: "faint" }) }) + top.join(""), [slab], { bias: -5000 });
 
   // The ruler strip along the front edge, ticked every 4 with a major every 5th.
-  const strip = plan(226, 1040, B.y + B.d - 17, B.y + B.d - 9, 1);
+  const strip = plan(226, 880, B.y + B.d - 17, B.y + B.d - 9, 1);
   const ticks = k.topTicks(strip.x + 4, strip.x + strip.w - 4, 4, 5, strip.y + 0.8, 0.7, [2, 3.8], P);
   box("bench.ruler", strip, 0, 0.7, { tone: "lo", crease: "none" }, { bevel: 0, extra: L(ticks.minor, { tone: "lo" }) + L(ticks.major, { tone: "mid" }) + D([at([strip.x + 2, strip.y + 4, 0.7]), at([strip.x + strip.w - 2, strip.y + 4, 0.7])], { size: 0.45 }), bias: -4000 });
 
@@ -112,34 +112,35 @@ function conveyor() {
   for (const fy of [F.back, F.front]) {
     for (const lx of LEGS_X) {
       const leg = plan(lx - 6, lx + 6, fy - 1, fy + F.t + 1, 0.6);
-      box(`frame.leg.${fy}.${lx}`, leg, 1.4, F.z0 - 1.4, { tone: "mid" }, { bevel: 0.3 });
+      box(`frame.leg.${fy}.${lx}`, leg, 1.4, F.z0 - 1.4, { tone: "mid" }, { bevel: 0.3, layer: "conveyor" });
       const pad = plan(lx - 10, lx + 10, fy - 4, fy + F.t + 4, 1);
-      box(`frame.pad.${fy}.${lx}`, pad, 0, 1.4, { tone: "lo", crease: "none" }, { bevel: 0, extra: D([at([lx - 7.5, fy + F.t / 2, 1.4]), at([lx + 7.5, fy + F.t / 2, 1.4])], { size: 0.45 }) });
+      box(`frame.pad.${fy}.${lx}`, pad, 0, 1.4, { tone: "lo", crease: "none" }, { bevel: 0, layer: "conveyor", extra: D([at([lx - 7.5, fy + F.t / 2, 1.4]), at([lx + 7.5, fy + F.t / 2, 1.4])], { size: 0.45 }) });
     }
     const side = plan(x0 - 16, x1 + 16, fy, fy + F.t, 1);
     const holes = [];
     for (let x = x0 + 30; x < x1 - 20; x += 60) holes.push([x, fy + F.t, (F.z0 + F.z1) / 2]);
     const face = fy === F.front ? D(holes.map((p) => at(p)), { size: 0.5, tone: "lo" }) : "";
-    box(`frame.side.${fy}`, side, F.z0, F.z1 - F.z0, { tone: "mid" }, { bevel: 0.6, extra: face, inner: L(k.sideSeam(side, F.z0 + 4, P, 3), { tone: "faint" }) });
+    box(`frame.side.${fy}`, side, F.z0, F.z1 - F.z0, { tone: "mid" }, { bevel: 0.6, layer: "conveyor", extra: face, inner: L(k.sideSeam(side, F.z0 + 4, P, 3), { tone: "faint" }) });
   }
   // The belt: its top run between the drums, and the drums at each end.
   const beltPlan = plan(x0, x1, y0, y1, 0.4);
-  box("belt.top", beltPlan, BT - 2, 2, { tone: "lo", crease: "faint" }, { steps: 2, bevel: 0 });
+  box("belt.top", beltPlan, BT - 2, 2, { tone: "lo", crease: "faint" }, { steps: 2, bevel: 0, layer: "conveyor" });
   for (const [name, x] of [["drum.near", x0], ["drum.far", x1]]) {
     const Fd = ALONG_Y(x, F.back + F.t, W.DRUM_Z);
     const len = F.front - F.back - F.t;
-    turned(name, Fd, [[0, W.DRUM_R], [len, W.DRUM_R]], { tone: "mid" }, { inner: L(G.arcOf(Fd, 4, W.DRUM_R, P) + G.arcOf(Fd, len - 4, W.DRUM_R, P), { tone: "faint" }) });
+    turned(name, Fd, [[0, W.DRUM_R], [len, W.DRUM_R]], { tone: "mid" }, { layer: "conveyor", inner: L(G.arcOf(Fd, 4, W.DRUM_R, P) + G.arcOf(Fd, len - 4, W.DRUM_R, P), { tone: "faint" }) });
     // Bearing blocks bolted to the outside of both frames, the drum's shaft running in them.
     for (const [side, by] of [["back", F.back - 10], ["front", F.front + F.t]]) {
       const block = plan(x - 9, x + 9, by, by + 10, 1.2);
       box(`${name}.bearing.${side}`, block, 1.4, W.DRUM_Z + 7 - 1.4, { tone: "mid" }, {
         bevel: 0.6,
+        layer: "conveyor",
         extra:
           L(k.ring(x, by + 5, 3.6, W.DRUM_Z + 7, P, 16), { tone: "lo" }) +
           D([at([x, by + 5, W.DRUM_Z + 7])], { size: 0.7, tone: "mid" }) +
           D([at([x - 6, by + 5, W.DRUM_Z + 7]), at([x + 6, by + 5, W.DRUM_Z + 7])], { size: 0.5 }),
       });
-      box(`${name}.bearing.${side}.pad`, plan(x - 12, x + 12, by - 1, by + 11, 1), 0, 1.4, { tone: "lo", crease: "none" }, { bevel: 0 });
+      box(`${name}.bearing.${side}.pad`, plan(x - 12, x + 12, by - 1, by + 11, 1), 0, 1.4, { tone: "lo", crease: "none" }, { bevel: 0, layer: "conveyor" });
     }
   }
   // The tensioner at the far end: a take-up screw from a bracket into the front bearing block. One
@@ -162,8 +163,8 @@ function conveyor() {
   tPart("tensioner.knob", [[24, 4.6], [30, 4.6]], {}, L(G.ribsOf(Fx, 24.4, 29.6, 4.6, 18, P), { tone: "lo" }));
   // Order inside the item: the inner screw, then the nut on the bracket's far face, the bracket, the outer screw and the knob.
   const [inner, , nut, outer, knob] = [tSvg[0], null, tSvg[2], tSvg[3], tSvg[4]];
-  put("tensioner", [tx + 20, ty, W.DRUM_Z], inner + nut + tSvg[1] + outer + knob, tShapes);
-  box("tensioner.pad", plan(tx + 14, tx + 26, ty - 8, ty + 8, 1), 0, 1.4, { tone: "lo", crease: "none" }, { bevel: 0 });
+  put("tensioner", [tx + 20, ty, W.DRUM_Z], inner + nut + tSvg[1] + outer + knob, tShapes, { layer: "conveyor" });
+  box("tensioner.pad", plan(tx + 14, tx + 26, ty - 8, ty + 8, 1), 0, 1.4, { tone: "lo", crease: "none" }, { bevel: 0, layer: "conveyor" });
 
   // The drive motor at the near end, on the front side, coaxial with the near drum: one item.
   const mx = x0;
@@ -187,7 +188,7 @@ function conveyor() {
   mBox("motor.terminal", plan(mx - 4, mx + 4, my + 16, my + 26, 1), W.DRUM_Z + mr, 5, {}, D([at([mx - 2, my + 18, W.DRUM_Z + mr + 5]), at([mx + 2, my + 24, W.DRUM_Z + mr + 5])], { size: 0.45 }));
   mTurn("motor.cap", [[34, mr - 1], [38, mr - 1], [39.5, mr - 2.5, 1]], {});
   mTurn("motor.knob", [[39.5, 5], [46, 5]], {}, L(G.ribsOf(Fm, 40, 45.6, 5, 22, P), { tone: "lo" }) + L(G.circleOf(Fm, 46, 2.2, P), { tone: "lo" }));
-  put("motor", [mx, my + 20, W.DRUM_Z], mSvg.join(""), mShapes);
+  put("motor", [mx, my + 20, W.DRUM_Z], mSvg.join(""), mShapes, { layer: "conveyor" });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -197,9 +198,9 @@ const HOOD = { x0: 80, x1: 162, y0: -46, y1: 54, z1: 100 };
 function hood() {
   const { x0, x1, y0, y1, z1 } = HOOD;
   const t = 2.4;
-  box("hood.back", plan(x0, x1, y0, y0 + t, 0.4), 0, z1, { tone: "mid" }, { bevel: 0 });
+  box("hood.back", plan(x0, x1, y0, y0 + t, 0.4), 0, z1, { tone: "mid" }, { bevel: 0, layer: "conveyor" });
   // The near end panel hangs over the belt, between the two side panels.
-  box("hood.end", plan(x0, x0 + t, y0 + t, y1 - t, 0.4), BT + 34, z1 - BT - 34, { tone: "mid" }, { bevel: 0 });
+  box("hood.end", plan(x0, x0 + t, y0 + t, y1 - t, 0.4), BT + 34, z1 - BT - 34, { tone: "mid" }, { bevel: 0, layer: "conveyor" });
   const roof = plan(x0 - 2, x1 + 2, y0 - 2, y1 + 2, 1.2);
   const louvres = [0.3, 0.42, 0.54, 0.66].map((v) => k.planOutline(plan(x0 + 14, x1 - 14, y0 + v * (y1 - y0) - 1.2, y0 + v * (y1 - y0) + 1.2, 1.2), z1 + 2.4, P, 3)).join("");
   box("hood.roof", roof, z1, 2.4, { tone: "mid" }, { layer: "front", bevel: 0.6, extra: L(louvres, { tone: "lo" }) + D(k.corners(roof, 4).map(([x, y]) => at([x, y, z1 + 2.4])), { size: 0.5 }) });
@@ -289,37 +290,347 @@ function arch() {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Station 2, Prioritise: six rank lanes behind the belt, marked 1 to 6 by engraved tick groups. A
+// pusher in front of the belt strokes each tray into the lane for its rank; a pusher behind each lane
+// puts the trays back on the belt, rank 1 first. Lane k (from the near end) holds rank 6 − k.
+const LANES = { x0: M.laneU(6) - M.LINE.laneStep / 2, x1: M.laneU(1) + M.LINE.laneStep / 2, y0: -98, y1: W.FRAME.back, z: BT - 6 };
+const DIV = { t: 2.4, y0: LANES.y0 + 2, y1: LANES.y1 - 2, h: 9 };
+const PUSH = { z: 31, r: 5.5, rod: 1.6, plate: { w: 12, t: 3, z0: 25.5, z1: 36.5 }, frontBody: [48, 84], backBody: [-128, -100] };
+const laneItems = []; // painted in order after the back layer: divider, back pusher, lane slot, …
+function lanes() {
+  const { x0, x1, y0, y1, z } = LANES;
+  const deck = plan(x0, x1, y0, y1, 1.2);
+  // Each lane's rank plate at its mouth: its rank engraved as a group of ticks rooted on the plate's back edge.
+  const ticks = [];
+  const plates = [];
+  const PZ = 0.6;
+  for (let rank = 1; rank <= 6; rank++) {
+    const cx = M.laneU(rank);
+    const rp = plan(cx - 11, cx + 11, y1 - 9, y1 - 2.5, 0.6);
+    plates.push(S(k.slabOf(rp, BT, PZ, P, 2), { tone: "lo", crease: "none" }) + D([at([rp.x + 2, rp.y + rp.d / 2, BT + PZ]), at([rp.x + rp.w - 2, rp.y + rp.d / 2, BT + PZ])], { size: 0.4 }));
+    for (let i = 0; i < rank; i++) {
+      const tx = cx + (i - (rank - 1) / 2) * 2.6;
+      ticks.push(k.lineOnTop([tx, rp.y], [tx, rp.y + 4], BT + PZ, P));
+    }
+  }
+  const strips = [];
+  for (let rank = 1; rank <= 6; rank++) for (const dx of [-14, 14]) strips.push(k.lineOnTop([M.laneU(rank) + dx, y0], [M.laneU(rank) + dx, y1], BT, P));
+  box("lanes.deck", deck, z, 6, { tone: "mid" }, {
+    bevel: 0.6,
+    inner: L(k.sideSeam(deck, z + 2.5, P, 3), { tone: "faint" }),
+    extra: L(strips.join(""), { tone: "faint" }) + plates.join("") + L(ticks.join(""), { tone: "hi" }),
+  });
+  for (const [px, py] of [[x0 + 5, y0 + 5], [x1 - 5, y0 + 5], [x0 + 5, y1 - 12], [x1 - 5, y1 - 12], [(x0 + x1) / 2, y0 + 5]]) post(`lanes.leg.${px}.${py}`, px, py, 3, 0, z, { tone: "mid", crease: "none" });
+  // The dividers, from the near end: each is drawn just before the lane on its far side.
+  for (let i = 0; i <= 6; i++) {
+    const dx = x0 + i * M.LINE.laneStep;
+    const wall = plan(dx - DIV.t / 2, dx + DIV.t / 2, DIV.y0, DIV.y1, 0.8);
+    const shape = rec(A.slab(wall, BT, DIV.h, { name: `lanes.divider${i}` }, 3));
+    laneItems.push({ name: `lanes.divider${i}`, svg: S(k.slabOf(wall, BT, DIV.h, P, 3, 0.3), { tone: "mid" }) + D([at([dx, DIV.y0 + 3, BT + DIV.h]), at([dx, DIV.y1 - 3, BT + DIV.h])], { size: 0.45 }), shapes: [shape] });
+    if (i < 6) {
+      const rank = 6 - i;
+      laneItems.push(backPusher(rank));
+      laneItems.push({ slot: `lane-${rank}` });
+    }
+  }
+  for (let rank = 1; rank <= 6; rank++) frontPusher(rank);
+}
+
+const clipOf = (id, x0, x1, y0, y1, z0, z1) =>
+  `<clipPath id="${id}"><path d="${k.pathOf(G.hullOf(k.boxCorners(plan(x0, x1, y0, y1, 0), z0, z1).map(at)), true)}"/></clipPath>`;
+
+/** A pneumatic pusher: a pedestal, a cylinder along y, and a rod with a plate the page moves along y. */
+function pusher(rank, side) {
+  const x = M.laneU(rank);
+  const { z, r, rod, plate } = PUSH;
+  const front = side === "front";
+  const [b0, b1] = front ? PUSH.frontBody : PUSH.backBody;
+  const owner = `pusher.${side}.${rank}`;
+  const shapes = [];
+  const pedestal = plan(x - 7, x + 7, b0 + 4, b1 - 4, 1);
+  shapes.push(rec(A.slab(pedestal, 0, z - r, { name: `${owner}.pedestal`, owner }, 3)));
+  const foot = plan(x - 10, x + 10, b0 + 1, b1 - 1, 1);
+  shapes.push(rec(A.slab(foot, 0, 1.4, { name: `${owner}.foot`, owner }, 3)));
+  const footSvg = S(k.slabOf(foot, 0, 1.4, P, 3), { tone: "lo", crease: "none" }) + D(k.corners(foot, 2.6).map(([px, py]) => at([px, py, 1.4])), { size: 0.45 });
+  const pedSvg = S(k.slabOf(pedestal, 1.4, z - r - 1.4, P, 3, 0.4), { tone: "mid" });
+  // The body, with its end caps and two air ports on top.
+  const Fb = ALONG_Y(x, b0, z);
+  const len = b1 - b0;
+  const body = [[0, r + 0.8], [3, r + 0.8], [3, r], [len - 3, r], [len - 3, r + 0.8], [len, r + 0.8]];
+  shapes.push(rec(A.solid(Fb, body, { name: `${owner}.body`, owner })));
+  const bodySvg =
+    S(G.solidOf(body, Fb, P, { steps: 20 }), { tone: "mid", inner: L(G.arcOf(Fb, len / 2, r, P), { tone: "faint" }) }) +
+    [6, len - 6].map((s) => S(k.cylinder(x, b0 + s, 1.3, z + r - 0.4, 2.8, P, 12), { tone: "mid" })).join("") +
+    D([4, len - 4].map((s) => at([x, b0 + s, z + r + 0.8])), { size: 0.45 });
+  // The rod and its plate at rest, the rod clipped where it goes into the body.
+  const rest = front ? M.PUSHER.front : M.PUSHER.back; // the plate's working face
+  const p0 = front ? rest : rest - plate.t;
+  const p1 = p0 + plate.t;
+  const plateSvg = S(k.slabOf(plan(x - plate.w, x + plate.w, p0, p1, 0.6), plate.z0, plate.z1 - plate.z0, P, 2, 0.3), { tone: "hi", lit: true, className: "wl-lit-part" });
+  shapes.push(rec(A.slab(plan(x - plate.w, x + plate.w, p0, p1, 0.6), plate.z0, plate.z1 - plate.z0, { name: `${owner}.plate`, owner }, 2)));
+  const rodFrom = front ? p1 : p0 - 90;
+  const Fr = ALONG_Y(x, rodFrom, z);
+  const rodPaths = G.solidOf([[0, rod], [90, rod]], Fr, P, { steps: 12 });
+  shapes.push(rec(A.solid(ALONG_Y(x, front ? p1 : b1, z), [[0, rod], [front ? b0 - p1 + 6 : p0 - b1, rod]], { name: `${owner}.rod`, owner })));
+  const clipId = `wl-rod-${side}-${rank}`;
+  const clip = front ? clipOf(clipId, x - 10, x + 10, -140, b1 - 0.5, z - 6, z + 6) : clipOf(clipId, x - 10, x + 10, b1 + 0.5, 140, z - 6, z + 6);
+  const rodSvg = `${clip}<g clip-path="url(#${clipId})"><g data-hold="">${S(rodPaths, { tone: "mid", lit: true, className: "wl-lit-part" })}</g></g>`;
+  const moving = `<g data-part="push-${side}-${rank}">${front ? plateSvg + rodSvg : rodSvg + plateSvg}</g>`;
+  // Painted: foot, pedestal, then (front) the plate and rod behind the body, or (back) the body then
+  // the rod and plate in front of it. A back pusher's base goes behind the lane deck; its rod and plate
+  // are painted in its lane, on the deck.
+  if (front) return { name: owner, svg: footSvg + pedSvg + moving + bodySvg, shapes, at: [x, (b0 + b1) / 2, z] };
+  const movingShapes = shapes.filter((sh) => /plate|rod/.test(sh.name));
+  const baseShapes = shapes.filter((sh) => !/plate|rod/.test(sh.name));
+  put(`${owner}.base`, [x, (b0 + b1) / 2, z], footSvg + pedSvg + bodySvg, baseShapes);
+  return { name: owner, svg: moving, shapes: movingShapes, at: [x, M.PUSHER.back, z] };
+}
+const frontPusher = (rank) => {
+  const p = pusher(rank, "front");
+  put(p.name, p.at, p.svg, p.shapes, { layer: "front" });
+};
+const backPusher = (rank) => pusher(rank, "back");
+
+// ---------------------------------------------------------------------------------------------
+// Station 3, Train and build: a C-frame press behind the belt. Its arm reaches over the belt and
+// carries a magazine of six cartridges (one per tool, told apart by their notch codes) on a shuttle
+// that slides the matching one over the ram; the ram seats it in the tray's socket (the lit part)
+// and the paper presses down to its "after" height.
+export const PRESS = { x: LINE.press + 17, y: LINE.beltV - 9, armZ: 140, arm: 12, magZ: 90, mag: 16, pitch: 10, chuckRest: 107 };
+function press() {
+  const { x, y, armZ, arm, magZ, mag, pitch } = PRESS;
+  const col = plan(x - 13, x + 13, -104, -80, 2);
+  box("press.base", plan(x - 22, x + 22, -116, -66, 2), 0, 6, { tone: "mid" }, { layer: "mid", bevel: 0.8, extra: D(k.corners(plan(x - 22, x + 22, -116, -66, 2), 4).map(([px, py]) => at([px, py, 6])), { size: 0.55 }) });
+  box("press.column", col, 6, armZ - 6, { tone: "mid" }, { layer: "mid", bevel: 0.8, inner: L([30, 70, 110].map((z) => k.sideSeam(col, z, P, 3)).join(""), { tone: "faint" }) });
+  const armPlan = plan(x - 11, x + 11, -104, y + 14, 2);
+  box("press.arm", armPlan, armZ, arm, { tone: "mid" }, {
+    layer: "front",
+    bevel: 0.8,
+    inner: L(k.sideSeam(armPlan, armZ + 4, P, 3), { tone: "faint" }),
+    extra: D([-96, -88, y + 6].map((py) => at([x, py, armZ + arm])), { size: 0.55 }) + L(k.planOutline(plan(x - 6, x + 6, -70, y + 4, 1.2), armZ + arm, P, 3), { tone: "faint" }),
+  });
+  // The ram's guide hanging from the arm, and the ram, which the page drives down.
+  post("press.guide", x, y, 5.2, magZ + mag + 4, armZ - magZ - mag - 4, { tone: "mid" }, { layer: "front", owner: "press.guide", inner: L(k.sideArc(x, y, 5.2, armZ - 8, P, 24), { tone: "faint" }), extra: L(k.knurl(x, y, 5.2, magZ + mag + 6, magZ + mag + 12, 22, P), { tone: "lo" }) });
+  // The magazine rail under the arm, and the shuttle on it.
+  const rail = plan(x - 46, x + 46, y - 14, y - 10, 0.8);
+  box("press.rail", rail, magZ + mag + 1, 3, { tone: "mid" }, { layer: "front", bevel: 0.3 });
+  // A cross plate under the arm carries the rail on two hangers.
+  const cross = plan(x - 46, x + 46, y - 16, y - 8, 1);
+  box("press.rail.plate", cross, armZ - 3, 3, { tone: "mid" }, { layer: "front", bevel: 0.3, extra: D([at([x - 42, y - 12, armZ]), at([x + 42, y - 12, armZ])], { size: 0.45 }) });
+  box("press.rail.hanger.near", plan(x - 44, x - 40, y - 15, y - 9, 0.6), magZ + mag + 4, armZ - 3 - magZ - mag - 4, { tone: "mid" }, { layer: "front", bevel: 0 });
+  box("press.rail.hanger.far", plan(x + 40, x + 44, y - 15, y - 9, 0.6), magZ + mag + 4, armZ - 3 - magZ - mag - 4, { tone: "mid" }, { layer: "front", bevel: 0 });
+  const shuttle = [];
+  const n = M.TOOLS.length;
+  const sx0 = x - (n * pitch) / 2;
+  const frame = plan(sx0 - 2, sx0 + n * pitch + 2, y - 8, y + 8, 1);
+  // The shuttle's carrier, riding the rail behind the magazine.
+  shuttle.push(S(k.slabOf(plan(sx0 + 4, sx0 + n * pitch - 4, y - 10, y - 8, 0.4), magZ, mag + 7, P, 2), { tone: "mid", crease: "none" }));
+  shuttle.push(S(k.slabOf(frame, magZ, 2, P, 3), { tone: "mid" }));
+  const pockets = [];
+  for (let i = 0; i < n; i++) {
+    const cx = sx0 + (i + 0.5) * pitch;
+    pockets.push(`<g data-cart="${i}">${W.cartridgeAt(i, [cx - (W.CART.x1 - W.CART.x0) / 2, y - (W.CART.y1 - W.CART.y0) / 2, magZ + 2])}</g>`);
+  }
+  shuttle.push(pockets.join(""));
+  shuttle.push(S(k.slabOf(plan(sx0 - 2, sx0 + n * pitch + 2, y - 8, y + 8, 1), magZ + mag - 2, 2, P, 3, 0.3), { tone: "mid" }));
+  for (let i = 0; i <= n; i++) {
+    const px = sx0 + i * pitch;
+    shuttle.push(S(k.slabOf(plan(px - 0.8, px + 0.8, y + 6.4, y + 8, 0.2), magZ + 2, mag - 4, P, 2), { tone: "mid", crease: "none" }));
+  }
+  shuttle.push(D(Array.from({ length: n + 1 }, (_, i) => at([sx0 + i * pitch, y + 8, magZ + mag - 1])), { size: 0.4 }));
+  const shuttleShapes = [
+    rec(A.slab(plan(sx0 + 4, sx0 + n * pitch - 4, y - 10, y - 8, 0.4), magZ, mag + 7, { name: "press.shuttle.carrier", owner: "press.shuttle" }, 2)),
+    rec(A.slab(frame, magZ, 2, { name: "press.shuttle.floor", owner: "press.shuttle" }, 3)),
+    rec(A.slab(frame, magZ + mag - 2, 2, { name: "press.shuttle.roof", owner: "press.shuttle" }, 3)),
+  ];
+  put("press.shuttle", [x, y, magZ + mag / 2], shuttle.join(""), shuttleShapes, { layer: "front", part: "shuttle" });
+  // The ram: a rod out of the guide with a chuck that carries the cartridge down.
+  const guideFoot = magZ + mag + 4;
+  const chuck = PRESS.chuckRest;
+  const ram = [
+    S(k.cylinder(x, y, 2.2, chuck + 5, 70, P, 16), { tone: "mid", crease: "none" }),
+    S(k.cylinder(x, y, 4.4, chuck, 5, P, 24), { tone: "hi", lit: true, className: "wl-lit-part" }),
+    `<g data-part="ram-cart"></g>`,
+  ].join("");
+  const ramClip = clipOf("wl-ram-clip", x - 30, x + 30, y - 30, y + 30, 0, guideFoot);
+  put("press.ram", [x, y, magZ], `${ramClip}<g clip-path="url(#wl-ram-clip)"><g data-part="ram">${ram}</g></g>`, [rec(A.cylinder(x, y, 4.4, chuck, guideFoot - chuck, { name: "press.ram.chuck", owner: "press.guide" }))], { layer: "front", bias: 1 });
+}
+
+// ---------------------------------------------------------------------------------------------
+// Station 4, Sustain: a light gate that counts each fitted tray, a small adoption gauge whose needle
+// rises tray by tray, and the plinth the hour counter (FIG. 6's geometry) stands on.
+export const ADOPT = { x: 852, y: 82, z: 38, r: 11, from: -90, span: 180 };
+export const COUNTER_MOUNT = { x0: 772, x1: 904, y0: -126, y1: -54 };
+function sustain() {
+  const ex = LINE.eye;
+  for (const [side, y, layer] of [["back", -44, "mid"], ["front", 48, "front"]]) {
+    const foot = plan(ex - 8, ex + 8, y - 6, y + 6, 1.4);
+    box(`gate.${side}.foot`, foot, 0, 2, { tone: "lo" }, { layer, bevel: 0, extra: D(k.corners(foot, 2.6).map(([px, py]) => at([px, py, 2])), { size: 0.45 }) });
+    const col = plan(ex - 3.5, ex + 3.5, y - 3.5, y + 3.5, 1);
+    box(`gate.${side}.column`, col, 2, 34, { tone: "mid" }, { layer, bevel: 0.4 });
+    const head = plan(ex - 6, ex + 6, y - 5, y + 5, 1.4);
+    const lensY = side === "back" ? y + 5 : y - 5;
+    box(`gate.${side}.head`, head, 36, 12, { tone: "mid" }, {
+      layer,
+      bevel: 0.5,
+      inner: L(k.sideSeam(head, 40, P, 3), { tone: "faint" }),
+      extra: side === "front" ? D([at([ex, y + 5, 44])], { size: 0.8, tone: "hi" }) : D([at([ex, lensY, 42])], { size: 0.8, tone: "hi" }),
+    });
+  }
+  // The adoption gauge: a dial on a short post, its face toward the viewer; 0 to 100 % of the trays fitted.
+  const g = ADOPT;
+  const base = plan(g.x - 9, g.x + 9, g.y - 9, g.y + 4, 1.4);
+  box("adopt.base", base, 0, 3, { tone: "mid" }, { layer: "front", bevel: 0.5, extra: D([at([g.x - 6, g.y - 6, 3]), at([g.x + 6, g.y - 6, 3])], { size: 0.45 }) });
+  post("adopt.post", g.x, g.y - 3, 2.6, 3, g.z - g.r - 3, { tone: "mid", crease: "none" }, { layer: "front" });
+  const Fa = ALONG_Y(g.x, g.y - 5, g.z);
+  turned("adopt.case", Fa, [[0, g.r], [5, g.r], [5, g.r + 0.5], [6.5, g.r + 0.5]], { tone: "mid" }, { layer: "front", extra: L(G.ribsOf(Fa, 5.1, 6.4, g.r + 0.5, 48, P), { tone: "lo" }) });
+  const face = g.y + 1.5;
+  const ticks = [];
+  for (let i = 0; i <= 6; i++) {
+    const a = ((g.from + (i / 6) * g.span) * Math.PI) / 180;
+    const r0 = g.r - 1.8;
+    const r1 = r0 - (i % 3 === 0 ? 2.6 : 1.5);
+    ticks.push({ major: i % 3 === 0, d: `M${W.f2(g.x + Math.sin(a) * r0)} ${W.f2(-g.z - Math.cos(a) * r0)}L${W.f2(g.x + Math.sin(a) * r1)} ${W.f2(-g.z - Math.cos(a) * r1)}` });
+  }
+  const arc = (r) => `M${W.f2(g.x - r)} ${-g.z}A${r} ${r} 0 0 1 ${W.f2(g.x + r)} ${-g.z}`;
+  const faceSvg = [
+    `<g transform="${k.sideMatrix([0, face], 0, P, "left")}">`,
+    `<circle class="iso-line" data-tone="lo" cx="${g.x}" cy="${-g.z}" r="${g.r - 1.2}"/>`,
+    L(arc(g.r - 1.8), { tone: "lo" }),
+    L(ticks.filter((t) => !t.major).map((t) => t.d).join(""), { tone: "lo" }),
+    L(ticks.filter((t) => t.major).map((t) => t.d).join(""), { tone: "mid" }),
+    `<g data-part="adopt-needle"><path class="iso-line" data-tone="hi" data-free="start" style="stroke-width:1.2" d="M${g.x} ${W.f2(-g.z + 2)}L${g.x} ${W.f2(-g.z - g.r + 3.6)}" transform="rotate(${g.from} ${g.x} ${-g.z})"/></g>`,
+    `<circle class="iso-line" data-tone="hi" cx="${g.x}" cy="${-g.z}" r="1.1"/>`,
+    `</g>`,
+  ].join("");
+  put("adopt.face", [g.x, face, g.z], faceSvg, [rec(A.disc(G.frameOf([g.x, face - 0.2, g.z], [0, 1, 0], [1, 0, 0], [0, 0, 1]), 0, 0.2, g.r - 1, { name: "adopt.face", owner: "adopt" }))], { layer: "front", bias: 2 });
+  // The counter's plinth: a machined plate on four feet with its four mounting bolts.
+  const m = COUNTER_MOUNT;
+  const pl = plan(m.x0, m.x1, m.y0, m.y1, 3);
+  for (const [px, py] of byDepth(k.corners(pl, 9))) box(`counter.foot.${px}.${py}`, plan(px - 5, px + 5, py - 5, py + 5, 1.6), 0, 4, { tone: "lo" }, { layer: "mid", bevel: 0.3 });
+  box("counter.plinth", pl, 4, 6, { tone: "mid" }, {
+    layer: "mid",
+    bevel: 0.8,
+    inner: L(k.sideSeam(pl, 6.5, P, 3), { tone: "faint" }),
+    extra: L(k.planOutline(k.insetPlan(pl, 5), 10, P, 3), { tone: "faint" }) + L(k.corners(pl, 13).map(([px, py]) => k.ring(px, py, 2.2, 10, P, 14)).join(""), { tone: "lo" }) + D(k.corners(pl, 13).map(([px, py]) => at([px, py, 10])), { size: 0.55 }),
+  });
+}
+
+// ---------------------------------------------------------------------------------------------
+// The end of the line: an output rack of two bays, one in front of the belt and one behind, each
+// stacking three fitted trays between four corner guides, filled by a gantry whose gripper picks each
+// tray off the belt end.
+export const OUT = { x: LINE.out, guideTop: 64, gantryZ: 150, post: 4 };
+function output() {
+  const x = OUT.x;
+  const { w, d } = W.TRAY_PLAN;
+  M.LINE.outV.forEach((by, bay) => {
+    const layer = bay === 0 ? "front" : "mid";
+    const floor = plan(x - w / 2 - 6, x + w / 2 + 6, by - d / 2 - 6, by + d / 2 + 6, 2);
+    box(`rack${bay}.floor`, floor, BT - 4, 4, { tone: "mid" }, { layer, bevel: 0.6, extra: L(k.planOutline(k.insetPlan(floor, 3.5), BT, P, 3), { tone: "faint" }) });
+    for (const [px, py] of byDepth(k.corners(floor, 5))) post(`rack${bay}.leg.${px}.${py}`, px, py, 2.6, 0, BT - 4, { tone: "mid", crease: "none" }, { layer });
+    // Corner guides: angle irons standing at the floor's corners. The near ones cover the stack.
+    const corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+    for (const [sx, sy] of corners) {
+      const gx = x + sx * (w / 2 + 2);
+      const gy = by + sy * (d / 2 + 2);
+      const near = sx * 0.57 + sy * 0.82 > 0;
+      const g = plan(gx - 2, gx + 2, gy - 2, gy + 2, 0.4);
+      box(`rack${bay}.guide.${sx}.${sy}`, g, BT, OUT.guideTop - BT, { tone: "mid" }, { layer: near ? (bay === 0 ? "top" : "mid2") : layer, bevel: 0, extra: D([at([gx, gy, OUT.guideTop])], { size: 0.45 }) });
+    }
+  });
+  // The gantry: two posts on the bench, a beam across the line above both bays.
+  const [yF, yB] = [M.LINE.outV[0] + 36, M.LINE.outV[1] - 36];
+  for (const [side, py, layer] of [["back", yB, "mid"], ["front", yF, "top"]]) {
+    const foot = plan(x - 9, x + 9, py - 7, py + 7, 1.4);
+    box(`gantry.${side}.foot`, foot, 0, 2.4, { tone: "lo" }, { layer, bevel: 0, extra: D(k.corners(foot, 2.6).map(([px, pp]) => at([px, pp, 2.4])), { size: 0.45 }) });
+    box(`gantry.${side}.post`, plan(x - OUT.post, x + OUT.post, py - OUT.post, py + OUT.post, 0.8), 2.4, OUT.gantryZ - 2.4, { tone: "mid" }, { layer, bevel: 0.4, inner: L(k.sideSeam(plan(x - OUT.post, x + OUT.post, py - OUT.post, py + OUT.post, 0.8), 60, P, 3), { tone: "faint" }) });
+  }
+  const beam = plan(x - 6, x + 6, yB - 6, yF + 6, 1.4);
+  box("gantry.beam", beam, OUT.gantryZ, 8, { tone: "mid" }, { layer: "top", bevel: 0.6, inner: L(k.sideSeam(beam, OUT.gantryZ + 3, P, 3), { tone: "faint" }), extra: D([yB, yF].map((py) => at([x, py, OUT.gantryZ + 8])), { size: 0.55 }) });
+  // The carriage on the beam and the gripper under it, drawn at home over the belt end.
+  const g = M.gantryAt(0);
+  const carriage = plan(x - 9, x + 9, g.y - 8, g.y + 8, 1.4);
+  const parts = [S(k.slabOf(carriage, OUT.gantryZ - 6, 6, P, 3, 0.4), { tone: "mid" }), D([at([x - 5, g.y - 5, OUT.gantryZ]), at([x + 5, g.y + 5, OUT.gantryZ])], { size: 0.45 })];
+  const head = g.z + 40;
+  const jawX = W.TRAY_PLAN.w / 2 + 1.5 + 4;
+  const gripShapes = [
+    rec(A.slab(carriage, OUT.gantryZ - 6, 6, { name: "gantry.carriage", owner: "gantry.carriage" }, 3)),
+    rec(A.cylinder(x, g.y, 1.8, head + 4, OUT.gantryZ - 6 - head - 4, { name: "gantry.rod", owner: "gantry.carriage" })),
+    rec(A.slab(plan(x - jawX - 2, x + jawX + 2, g.y - 5, g.y + 5, 1), head, 4, { name: "gantry.head", owner: "gantry.carriage" }, 3)),
+    rec(A.slab(plan(x - jawX - 2, x - jawX, g.y - 4, g.y + 4, 0.4), g.z, head - g.z, { name: "gantry.jaw.far", owner: "gantry.carriage" }, 2)),
+    rec(A.slab(plan(x + jawX, x + jawX + 2, g.y - 4, g.y + 4, 0.4), g.z, head - g.z, { name: "gantry.jaw.near", owner: "gantry.carriage" }, 2)),
+  ];
+  put("gantry.carriage", [x, g.y, OUT.gantryZ - 3], `<g data-part="carriage">${parts.join("")}<g data-part="gripper">${gripperSvg(x, g.y, g.z, 1)}</g></g>`, gripShapes, { layer: "top", bias: 2 });
+}
+
+/** The gripper: a rod down from the carriage, a head, and two jaws that close on the pallet's ends. */
+export function gripperSvg(x, y, z, open) {
+  const top = OUT.gantryZ - 6;
+  const head = z + 40;
+  const jawX = W.TRAY_PLAN.w / 2 + 1.5 + open * 4;
+  return [
+    S(k.cylinder(x, y, 1.8, head + 4, top - head - 4, P, 14), { tone: "mid", crease: "none" }),
+    S(k.slabOf(plan(x - jawX - 2, x + jawX + 2, y - 5, y + 5, 1), head, 4, P, 3, 0.4), { tone: "mid" }),
+    S(k.slabOf(plan(x - jawX - 2, x - jawX, y - 4, y + 4, 0.4), z, head - z, P, 2), { tone: "mid" }),
+    S(k.slabOf(plan(x + jawX, x + jawX + 2, y - 4, y + 4, 0.4), z, head - z, P, 2), { tone: "mid" }),
+  ].join("");
+}
+
+// ---------------------------------------------------------------------------------------------
 bench();
 conveyor();
 hood();
 arch();
+lanes();
+press();
+sustain();
+output();
 
-// Settle the static order, then lay it out: everything behind the trays, the tray slots, then what
-// covers them. Keys are rewritten to the drawn order so the audit checks what is on screen.
+// Settle the static order, then lay it out in layers with the live slots between them:
+//   back · lanes (divider, back pusher, lane slot …) · mid · back bay slot · belt slot · front ·
+//   front bay slot · top
+// Keys are rewritten to the drawn order so the audit checks what is on screen.
+for (const item of laneItems) if (item.shapes) R.put({ name: item.name, at: item.at ?? [0, 0, 0], svg: item.svg, shapes: item.shapes, layer: "lanes" });
 A.settle(R, P);
 R.items.sort((a, b) => a.key - b.key);
-const back = R.items.filter((i) => i.layer !== "front");
-const front = R.items.filter((i) => i.layer === "front");
-R.items.splice(0, R.items.length, ...back, ...front);
+const ORDER = ["back", "lanes", "mid", "mid2", "conveyor", "front", "top"];
+const byLayer = Object.fromEntries(ORDER.map((name) => [name, R.items.filter((i) => (i.layer ?? "back") === name)]));
+// The lanes keep their own order: divider, back pusher, slot, from the near end.
+const laneByName = new Map(byLayer.lanes.map((i) => [i.name, i]));
+const sequence = [
+  ...byLayer.back,
+  ...laneItems.map((i) => (i.slot ? { slot: i.slot } : laneByName.get(i.name))),
+  ...byLayer.mid,
+  { slot: "stack-back" },
+  ...byLayer.mid2,
+  ...byLayer.conveyor,
+  { slot: "belt" },
+  ...byLayer.front,
+  { slot: "stack-front" },
+  ...byLayer.top,
+];
+const drawn = sequence.filter((i) => !i.slot);
+R.items.splice(0, R.items.length, ...drawn);
 R.items.forEach((item, index) => (item.key = index));
 
 const ITEM = (item) => `<g class="it" data-name="${item.name}">${item.svg}</g>`;
 const BELT_CLIP = `<clipPath id="wl-belt-clip"><path d="${k.pathOf(k.roundedPlan(plan(W.BELT.x0, W.BELT.x1, W.BELT.y0, W.BELT.y1, 0), 1).map(([x, y]) => at([x, y, BT])), true)}"/></clipPath>`;
-// Belt seams: one every SEAM units along the top run, drawn twice over so a shift of one period loops.
 const SEAM = 62;
-const seams = [];
-for (let x = W.BELT.x0 + SEAM / 2; x < W.BELT.x1; x += SEAM) seams.push(k.segment([x, W.BELT.y0, BT], [x, W.BELT.y1, BT], P));
-const seamLayer = `${BELT_CLIP}<g clip-path="url(#wl-belt-clip)"><g data-part="seams">${L(seams.join(""), { tone: "faint" })}</g></g>`;
-const beltIndex = back.findIndex((i) => i.name === "belt.top");
+const seamPath = (offset) => {
+  const seams = [];
+  for (let x = W.BELT.x0 + (((offset % SEAM) + SEAM) % SEAM); x < W.BELT.x1; x += SEAM) seams.push(k.segment([x, W.BELT.y0, BT], [x, W.BELT.y1, BT], P));
+  return seams.join("");
+};
+const seamLayer = `${BELT_CLIP}<g clip-path="url(#wl-belt-clip)"><path class="iso-line" data-tone="faint" data-part="seams" d="${seamPath(SEAM / 2)}"/></g>`;
 
-function layers(trays = "") {
+function layers(slots = {}) {
   const out = [`<path class="iso-halo" d="${k.haloOf(W.BENCH, -W.BENCH_H - W.FOOT_H, W.BENCH_H, P)}"/>`];
-  back.forEach((item, index) => {
-    out.push(ITEM(item));
-    if (index === beltIndex) out.push(seamLayer);
-  });
-  out.push(`<g data-slot="belt">${trays}</g>`);
-  front.forEach((item) => out.push(ITEM(item)));
+  for (const item of sequence) {
+    if (item.slot) out.push(`<g data-slot="${item.slot}">${slots[item.slot] ?? ""}</g>`);
+    else out.push(ITEM(item));
+    if (item.name === "belt.top") out.push(seamLayer);
+  }
   return out.join("");
 }
 
@@ -328,13 +639,60 @@ const LABEL =
   "each stack as tall as the hours it takes. An arch scans each tray and a gauge reads its hours; a rack sorts them by hours saved; " +
   "a press fits each with the tool that suits it and the stack presses down; a counter adds up the hours saved.";
 
-const svgOf = (trays) => k.figureSvg({ width: W.WIDTH, height: W.HEIGHT, className: "wl-svg", label: LABEL, body: [layers(trays)] });
+/**
+ * Shorter path data: drop repeated points (the kit emits zero-length steps along curves) and write
+ * each step relative to the last, to 0.1. Only plain M/L/Z paths are touched; anything with other
+ * commands is left as it is.
+ */
+const num = (n) => {
+  const v = Math.round(n * 10) / 10;
+  const t = String(v === 0 ? 0 : v);
+  return t.replace(/^(-?)0\./, "$1.");
+};
+function minifyD(d) {
+  if (!/^[MLZ\d.\s-]+$/.test(d)) return d;
+  const out = [];
+  let x = 0;
+  let y = 0;
+  let sx = 0;
+  let sy = 0;
+  let last = "";
+  for (const [, cmd, args] of d.matchAll(/([MLZ])([^MLZ]*)/g)) {
+    if (cmd === "Z") {
+      out.push("z");
+      [x, y] = [sx, sy];
+      last = "z";
+      continue;
+    }
+    const n = args.trim().split(/[\s,]+/).filter(Boolean).map(Number);
+    for (let i = 0; i + 1 < n.length; i += 2) {
+      const [ax, ay] = [Math.round(n[i] * 10) / 10, Math.round(n[i + 1] * 10) / 10];
+      const move = cmd === "M" && i === 0;
+      if (!move && ax === x && ay === y) continue;
+      const c = move ? "m" : "l";
+      const pair = num(ax - x) + (ay - y < 0 ? "" : " ") + num(ay - y);
+      out.push((c === last && !move ? (ax - x < 0 ? "" : " ") : c) + pair);
+      last = c === "m" ? "l" : c; // after a moveto, further pairs are linetos
+      if (move) [sx, sy] = [ax, ay];
+      [x, y] = [ax, ay];
+    }
+  }
+  return out.join("");
+}
+const minify = (svg) => svg.replace(/ d="([^"]*)"/g, (_, d) => ` d="${minifyD(d)}"`);
+
+const svgOf = (slots) => k.figureSvg({ width: W.WIDTH, height: W.HEIGHT, className: "wl-svg", label: LABEL, body: [layers(slots)] });
 
 const art = `// Generated by figure/workline/build.mjs. Do not edit by hand.
-export const WORKLINE_SVG = ${JSON.stringify(svgOf(""))};
+export const WORKLINE_SVG = ${JSON.stringify(minify(svgOf({})))};
 export const ARCH = ${JSON.stringify(ARCH)} as const;
 export const GAUGE = ${JSON.stringify(GAUGE)} as const;
 export const SEAM = ${SEAM};
+export const PRESS = ${JSON.stringify(PRESS)} as const;
+export const ADOPT = ${JSON.stringify(ADOPT)} as const;
+export const OUT = ${JSON.stringify(OUT)} as const;
+export const PUSH = ${JSON.stringify(PUSH)} as const;
+export const COUNTER_MOUNT = ${JSON.stringify(COUNTER_MOUNT)} as const;
 `;
 writeFileSync(join(SITE, "src", "figures", "workline-art.ts"), art);
 console.log(`wrote src/figures/workline-art.ts (${R.items.length} items, ${(art.length / 1024).toFixed(0)} KB)`);
@@ -344,20 +702,21 @@ if (process.argv.includes("--page")) {
   const t = Number(arg("--at", "6.2"));
   const poses = M.TRAYS.map((tray) => ({ tray, pose: M.trayAt(tray, t) })).filter(({ pose }) => pose.gone < 0.99);
   poses.sort((a, b) => W.depth([a.pose.u, a.pose.v, a.pose.z]) - W.depth([b.pose.u, b.pose.v, b.pose.z]));
-  const trays = poses
-    .map(({ tray, pose }) => {
-      const [dx, dy] = W.shift([pose.u, pose.v, pose.z]);
-      const look = { height: pose.height, tag: pose.tag, seated: pose.seated, cartridge: t >= tray.at.press + 0.5 ? 1 : 0 };
-      return `<g transform="translate(${W.f2(dx)} ${W.f2(dy)})" opacity="${W.f2(1 - pose.gone)}">${W.traySvg(tray.task, look)}</g>`;
-    })
-    .join("");
+  const trays = {};
+  for (const { tray, pose } of poses) {
+    const [dx, dy] = W.shift([pose.u, pose.v, pose.z]);
+    const look = { height: pose.height, tag: pose.tag, seated: pose.seated, cartridge: t >= tray.at.seat - 0.3 ? 1 : 0 };
+    const slot = W.slotOf(pose);
+    trays[slot] = (trays[slot] ?? "") + `<g transform="translate(${W.f2(dx)} ${W.f2(dy)})" opacity="${W.f2(1 - pose.gone)}">${W.traySvg(tray.task, look)}</g>`;
+  }
   const css = ["src/styles/tokens.css", "src/figures/workline.css"].map((f) => readFileSync(join(SITE, f), "utf8")).join("\n");
   const station = M.STATIONS[Number(arg("--step", "0"))];
   const tray = M.trayAtStation(station, t);
   const body = `<style>${css} body{background:var(--paper)} .iso-plate{background:var(--plate);box-shadow:0 0 0 1px var(--rule)}</style>` +
-    k.plateHtml({ fig: "Fig. 5", title: "The work line", hint: "Pick a step, or let it run", readout: M.READOUT[station](tray.task), body: `<div class="iso-stage wl" data-lit="${station}">${svgOf(trays)}</div>` });
+    k.plateHtml({ fig: "Fig. 5", title: "The work line", hint: "Pick a step, or let it run", readout: M.READOUT[station](tray.task), body: `<div class="iso-stage wl" data-lit="${station}">${minify(svgOf(trays))}</div>` });
   writeFileSync(join(HERE, "workline-light.html"), k.pageHtml({ title: "The work line", theme: "light", body, width: 1320 }));
   console.log(`wrote figure/workline/workline-light.html at t = ${t}`);
 }
 
-A.auditOrExit(R, P, {});
+// The ram's rod runs up inside its guide, clipped there; what shows of it at rest is its chuck.
+A.auditOrExit(R, P, { cover: ["press.ram"] });

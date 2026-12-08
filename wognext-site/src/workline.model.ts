@@ -73,7 +73,7 @@ export const LINE = {
   beltTop: 24, // the belt's top face, which the trays and the rank lanes stand on
   beltV: 4, // the belt's centre line across
   laneV: -62, // a tray's centre once it is pushed into its rank lane
-  outV: 64, // a tray's centre on the output stack, in front of the belt
+  outV: [66, -64] as const, // the output rack's two bays: in front of the belt and behind it
   speed: 104, // belt speed, units a second
   ramp: 0.22, // seconds a tray takes to come up to belt speed or stop
   spawn: 116, // where a tray waits inside the in-feed hood
@@ -93,7 +93,7 @@ export const DWELL = {
   scan: 1.4, // the bar sweeps (0 to 0.9), the gauge reads, the tag drops (0.9 to 1.3)
   push: 0.8, // a pusher strokes a tray into or out of its lane
   press: 1.8, // the shuttle brings the cartridge (0 to 0.6), the ram seats it (0.6 to 1.1), back up (1.1 to 1.6)
-  lift: 2.0, // the output lift picks the tray up, carries it onto the stack and lets go
+  lift: 2.4, // the output gantry picks the tray up, carries it onto its bay's stack and lets go
   reset: 2.2, // the stack is taken away and the counter is reset
 } as const;
 
@@ -114,7 +114,8 @@ export type TrayPlan = {
   z: Move[]; // up: the output lift
   /** When each station acts on this tray. */
   at: { scan: number; tag: number; pushIn: number; pushOut: number; press: number; seat: number; eye: number; lift: number };
-  /** Where it rests on the output stack: the height its runners sit at. */
+  /** Where it rests in the output rack: which bay (0 front, 1 back) and the height its runners sit at. */
+  bay: number;
   stackZ: number;
 };
 
@@ -125,6 +126,10 @@ function travel(d: number) {
 }
 
 const TRAY_H = 5; // the tray's own height, floor to rim (the geometry draws it to this)
+/** The output rack's bay floors stand level with the belt top. */
+const OUT_BASE = 24;
+/** The gantry's moves over one tray, in seconds from its arrival: down, grip, up, across, down, let go, back. */
+export const LIFT = { reach: 0.35, grip: 0.5, up: 0.9, across: 1.4, down: 1.75, open: 1.9, home: 2.4 } as const;
 const RUNNER_H = 3; // the two runners under a tray, which the lift's tines slip between
 
 function plan(): { trays: TrayPlan[]; length: number } {
@@ -151,6 +156,7 @@ function plan(): { trays: TrayPlan[]; length: number } {
       v,
       z: [],
       at: { scan: scanAt, tag: scanAt + 0.9, pushIn: atLane + 0.1, pushOut: 0, press: 0, seat: 0, eye: 0, lift: 0 },
+      bay: 0,
       stackZ: 0,
     });
   });
@@ -158,7 +164,7 @@ function plan(): { trays: TrayPlan[]; length: number } {
   // Release, rank 1 first, once every tray is in its lane.
   const releaseStart = lastIn + 0.8;
   const byRank = [...trays].sort((a, b) => a.rank - b.rank);
-  let stackTop = LINE.beltTop; // the output stack's base plate sits level with the belt
+  const stackTop = [OUT_BASE, OUT_BASE]; // each bay's floor, then the top of its stack
   let end = 0;
   byRank.forEach((tray, index) => {
     const out = releaseStart + index * SPACING.release;
@@ -175,14 +181,17 @@ function plan(): { trays: TrayPlan[]; length: number } {
     tray.u.push({ t0: leave, t1: atOut, from: LINE.press, to: LINE.out });
     tray.at.eye = leave + travel(LINE.eye - LINE.press) - LINE.ramp / 2;
     tray.at.lift = atOut + 0.1;
-    // The lift: up clear of the stack, across onto it, down, and the tines withdraw.
+    // The gantry: grip, up clear of the bay's stack, across, down onto it, let go. Ranks alternate
+    // between the front bay and the back bay, so each holds three.
     const lift = tray.at.lift;
-    const rise = stackTop + RUNNER_H + 2; // just clear of the stack's top
-    tray.stackZ = stackTop;
-    tray.z.push({ t0: lift + 0.2, t1: lift + 0.9, from: LINE.beltTop, to: Math.max(rise, LINE.beltTop + 2) });
-    tray.v.push({ t0: lift + 0.9, t1: lift + 1.6, from: LINE.beltV, to: LINE.outV });
-    tray.z.push({ t0: lift + 1.6, t1: lift + 1.9, from: Math.max(rise, LINE.beltTop + 2), to: stackTop });
-    stackTop += TRAY_H + RUNNER_H + stackHeight(tray.task.after);
+    const bay = index % 2;
+    const clear = Math.max(stackTop[bay], LINE.beltTop) + 4;
+    tray.bay = bay;
+    tray.stackZ = stackTop[bay];
+    tray.z.push({ t0: lift + LIFT.grip, t1: lift + LIFT.up, from: LINE.beltTop, to: clear });
+    tray.v.push({ t0: lift + LIFT.up, t1: lift + LIFT.across, from: LINE.beltV, to: LINE.outV[bay] });
+    tray.z.push({ t0: lift + LIFT.across, t1: lift + LIFT.down, from: clear, to: stackTop[bay] });
+    stackTop[bay] += TRAY_H + RUNNER_H + stackHeight(tray.task.after);
     end = lift + DWELL.lift;
   });
   return { trays, length: end + 1.6 + DWELL.reset };
@@ -286,4 +295,55 @@ export function nextAction(station: Station, t: number): number {
   const lead = { discover: 0.4, prioritise: 0.3, build: 0.4, sustain: 0.6 }[station];
   const times = TRAYS.map((tr) => tr.at[key] - lead).sort((a, b) => a - b);
   return times.find((x) => x > t + 0.2) ?? times[0] + LOOP;
+}
+
+/**
+ * The rank lanes' pushers, as the y of each plate's working face (index = rank − 1). A front plate
+ * rests in front of the belt, comes up to its tray, rides with it into the lane and goes back; a back
+ * plate does the same from behind the lane to put the tray back on the belt.
+ */
+export const PUSHER = { front: 41, back: -93, approach: 0.25, home: 0.5, half: 20 } as const;
+
+export function pushersAt(t: number) {
+  const front: number[] = [];
+  const back: number[] = [];
+  let active: { rank: number; side: "front" | "back"; at: number } | null = null;
+  for (let rank = 1; rank <= 6; rank++) {
+    const tray = TRAYS.find((tr) => tr.rank === rank)!;
+    const inMove = tray.v[0];
+    const outMove = tray.v[1];
+    const stroke = (m: Move, rest: number, face: (v: number) => number) => {
+      const start = face(m.from);
+      const end = face(m.to);
+      if (t < m.t0 - PUSHER.approach) return rest;
+      if (t < m.t0) return rest + (start - rest) * ease((t - (m.t0 - PUSHER.approach)) / PUSHER.approach);
+      if (t < m.t1) return face(m.from + (m.to - m.from) * ease((t - m.t0) / (m.t1 - m.t0)));
+      if (t < m.t1 + PUSHER.home) return end + (rest - end) * ease((t - m.t1) / PUSHER.home);
+      return rest;
+    };
+    front.push(stroke(inMove, PUSHER.front, (v) => v + PUSHER.half));
+    back.push(stroke(outMove, PUSHER.back, (v) => v - PUSHER.half));
+    for (const [side, m] of [["front", inMove], ["back", outMove]] as const) {
+      if (t >= m.t0 - PUSHER.approach && (!active || m.t0 > active.at)) active = { rank, side, at: m.t0 };
+    }
+  }
+  return { front, back, active };
+}
+
+/** The output gantry: where its gripper is (y across, z of the jaws' bottom) and how far its jaws are open. */
+export function gantryAt(t: number) {
+  const home = { y: LINE.beltV, z: LINE.beltTop + 44, open: 1, carrying: null as TrayPlan | null };
+  const tray = [...TRAYS].filter((tr) => t >= tr.at.lift).sort((a, b) => b.at.lift - a.at.lift)[0];
+  if (!tray) return home;
+  const s = t - tray.at.lift;
+  if (s > LIFT.home + 0.6) return home;
+  const p = trayAt(tray, t);
+  const jaw = LINE.beltTop + 3 + TRAY.height / 2 - 6; // the jaws' feet sit at the pallet's middle when they grip
+  const hold = p.z - LINE.beltTop + jaw;
+  if (s < LIFT.reach) return { ...home, z: home.z + (jaw - home.z) * ease(s / LIFT.reach) };
+  if (s < LIFT.grip) return { y: LINE.beltV, z: jaw, open: 1 - ease((s - LIFT.reach) / (LIFT.grip - LIFT.reach)), carrying: null };
+  if (s < LIFT.down) return { y: p.v, z: hold, open: 0, carrying: tray };
+  if (s < LIFT.open) return { y: p.v, z: hold, open: ease((s - LIFT.down) / (LIFT.open - LIFT.down)), carrying: null };
+  const back = ease((s - LIFT.open) / (LIFT.home + 0.6 - LIFT.open));
+  return { y: p.v + (home.y - p.v) * back, z: hold + (home.z - hold) * back, open: 1, carrying: null };
 }

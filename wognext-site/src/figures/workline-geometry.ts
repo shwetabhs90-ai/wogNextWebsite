@@ -227,3 +227,14 @@ export function cartridgeAt(index: number, o: k.Point3, lit = false): string {
   });
   return out.join("");
 }
+
+/**
+ * Which slot of the painted order a tray belongs in, from where it is: in its rank lane (between that
+ * lane's dividers), on the belt, or in one of the output rack's two bays.
+ */
+export function slotOf(p: { u: number; v: number }): string {
+  if (p.v < -14 && p.u < LINE.press) return `lane-${6 - Math.round((p.u - LINE.lane0) / LINE.laneStep)}`;
+  if (p.v < -14) return "stack-back";
+  if (p.v > 30) return "stack-front";
+  return "belt";
+}
