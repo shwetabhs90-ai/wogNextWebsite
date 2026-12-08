@@ -230,21 +230,20 @@ void main() {
   float sm = waveSmear(at);
   vec4 col;
   if (sm > 0.25) {
-    // inside the swell the page is smeared along the wave's travel, and its colours part: red leads, blue trails
+    // inside the swell the page is smeared along the wave's travel, and its channels part: red leads, blue
+    // trails. Colour shows only where the band crosses an edge; over paper the channels agree.
     vec2 n = waveDir(at) * sm;
     vec4 t0 = scene(css - n, at), t1 = scene(css - 0.5 * n, at), t2 = scene(css, at), t3 = scene(css + 0.5 * n, at), t4 = scene(css + n, at);
-    col.a = (t0.a + t1.a + t2.a + t3.a + t4.a) * 0.2;
-    col.g = (t0.g + t1.g + t2.g + t3.g + t4.g) * 0.2;
-    // half of each channel is the plain smear, half leans with the travel: a split, never a rainbow
-    col.r = 0.5 * (t0.r + t1.r + t2.r + t3.r + t4.r) * 0.2 + 0.5 * (0.1 * t1.r + 0.2 * t2.r + 0.3 * t3.r + 0.4 * t4.r);
-    col.b = 0.5 * (t0.b + t1.b + t2.b + t3.b + t4.b) * 0.2 + 0.5 * (0.4 * t0.b + 0.3 * t1.b + 0.2 * t2.b + 0.1 * t3.b);
+    col = (t0 + t1 + t2 + t3 + t4) * 0.2;
+    // each channel's samples lean with the travel by a share (WAVE.split): red ahead, blue behind
+    float L = ${WAVE.split.toFixed(2)};
+    col.r = mix(col.r, 0.1 * t1.r + 0.2 * t2.r + 0.3 * t3.r + 0.4 * t4.r, L);
+    col.b = mix(col.b, 0.4 * t0.b + 0.3 * t1.b + 0.2 * t2.b + 0.1 * t3.b, L);
   } else {
     col = scene(css, at);
   }
-  // the band's coloured edges: warm toward the signal red ahead, a faint ink-blue behind
-  vec2 fr = waveFringe(at);
-  col = over(col, uSignal, fr.x);
-  col = over(col, vec3(${WAVE.coolInk.map((v) => v.toFixed(3)).join(", ")}), fr.y);
+  // the swell's faint light over the paper (its colour comes only from the channels above)
+  col = over(col, vec3(1.0), waveLight(at));
   col = over(col, uSignal, arc(at, px1));          // the spark in the gap
   gl_FragColor = col;
 }`;

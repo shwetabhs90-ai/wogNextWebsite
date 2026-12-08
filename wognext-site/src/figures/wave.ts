@@ -4,8 +4,9 @@ import { BEAT } from "../motion";
  * The meeting's distortion wave (docs/HERO-STORYBOARD.md; after libraries.dev/waves, "a wave that carries
  * one screen into the next"). At contact the page pulls toward the gap for one beat, with a faint
  * shimmer. Then a swell leaves the gap: a thick band that refracts and smears what it passes over, like
- * a lens moving across the page, with colour on its edges (warm, toward the signal red, on the leading
- * edge; a faint ink-blue on the trailing one). Ahead of it the hero is as it was; behind it, the met
+ * a lens moving across the page. Its colour is not painted: the red channel leads and the blue trails, so
+ * colour shows only where the band crosses an edge (the X-ray, the engraving, the grain); over bare paper
+ * it is the refracted grain and a crest at most 3 % lighter. Ahead of it the hero is as it was; behind it, the met
  * state. It takes 2.5 s, and leans away from Adam: its circle's centre drifts toward the machine and the
  * headline as it grows, so it reaches them first.
  *
@@ -19,12 +20,10 @@ export const WAVE = {
   pullReach: 320, // px: the lean fades out over this distance
   lean: { x: 0.32, y: -0.22 }, // the circle's centre moves this share of its radius: toward the machine and up
   swell: 46, // px: the band's half-width
-  edge: 26, // px: the colour fringes' half-width, inside the band's leading and trailing halves
   amp: 20, // px: the lens's refraction near the gap, falling off as the band spreads
   smear: 16, // px: how far the band smears what it passes, along its travel
-  warm: 0.26, // the leading fringe: this much of the signal red
-  cool: 0.14, // the trailing fringe: this much ink-blue
-  coolInk: [0.2, 0.27, 0.42], // the trailing fringe's colour: a faint ink-blue, never a rainbow
+  split: 0.5, // how much each channel leans with the travel, red ahead and blue behind (colour only on edges)
+  light: 0.03, // over bare paper the swell is at most this much lighter
   flashPx: 200, // behind the front, the met state's flash (the X-ray's negative, Adam's warmth) fades over this
 };
 
@@ -144,13 +143,12 @@ float waveSmear(vec2 p) {
   float shimmer = uWave2.z * exp(-length(p - uWave2.xy) / 140.0) * 0.25;
   return ${WAVE.smear.toFixed(1)} * max(band, shimmer);
 }
-// The colour fringes on the band's edges, as coverage: x the warm leading edge, y the cool trailing one
-vec2 waveFringe(vec2 p) {
-  if (uWave.w <= 0.001) return vec2(0.0);
-  float d = waveDist(p);
-  float lead = (d - ${(WAVE.swell * 0.45).toFixed(1)}) / ${WAVE.edge.toFixed(1)};
-  float trail = (d + ${(WAVE.swell * 0.45).toFixed(1)}) / ${WAVE.edge.toFixed(1)};
-  return vec2(${WAVE.warm.toFixed(2)} * exp(-lead * lead), ${WAVE.cool.toFixed(2)} * exp(-trail * trail)) * uWave.w;
+// The swell's light over the paper: up to 3 % lighter at its middle. Its colour is never painted: it comes
+// only from the channels parting where it crosses an edge (HandsCanvas.tsx)
+float waveLight(vec2 p) {
+  if (uWave.w <= 0.001) return 0.0;
+  float v = waveDist(p) / ${WAVE.swell.toFixed(1)};
+  return ${WAVE.light.toFixed(3)} * uWave.w * exp(-v * v);
 }`;
 
 /** Sets the two uniforms for a canvas from its client rect. */
