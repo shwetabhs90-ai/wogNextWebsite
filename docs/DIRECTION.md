@@ -114,6 +114,14 @@ and colour without a reason.
     right; 32 px of padding under it.
   - Phone: one column, in the order wordmark and tagline, links, contact, then the colophon and © together at the end.
 
+### No reuse across sections (owner, 2026-12-08)
+
+"You just reused the scene from bottom" (Services showing crops of the work line) and "I don't like how you used the
+same hero image above and below" (the Close the gap band reusing the hero's hands). Each section gets its own picture
+and its own idea. A section may echo another's meaning, but never reuse its image. Current pictures: the hero, the
+two hands; Services, a typewriter, a balance and a gear train; How it works, the work line; Savings, the hour
+counter; Close the gap, a vernier caliper measuring the gap in hours and closing it as you scroll.
+
 ### Motion: one tempo, and every move means something
 
 Owner, 2026-12-08: "the motion you have added is ass, it has no rhythm, it's not semantically aligned to anything".
