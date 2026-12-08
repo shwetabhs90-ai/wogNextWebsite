@@ -226,7 +226,7 @@ export function Hero() {
     if (!v) return;
     if (stage < at("humanReaches")) {
       v.pause();
-      if (stage < at("present")) v.currentTime = 0;
+      if (stage < at("present") && v.currentTime !== 0) v.currentTime = 0; // a seek even to the same frame costs a decode
       if (stage === at("present") && !skipped) {
         const id = window.setTimeout(() => {
           v.currentTime = ANSWER.startAt;
