@@ -100,3 +100,23 @@
   outline: var(--focus-ring) solid var(--ink);
   outline-offset: calc(-1 * var(--focus-ring));
 }
+
+/* W3: the tour's progress, a 1 px signal hairline along the bottom of the active tab's underline. The
+   script fills it over the tour (How.tsx); it holds while someone reads the panel, and once a tab is
+   picked it fades out for good. */
+.how-body .step-progress {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: var(--hairline);
+  background: var(--signal);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.how-body .step-progress[data-gone] {
+  opacity: 0;
+}
+
+.motion .how-body .step-progress {
+  transition: opacity var(--dur) var(--ease-out);
+}

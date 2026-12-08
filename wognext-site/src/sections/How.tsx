@@ -17,7 +17,8 @@ const BEAT_MS = 125;
 
 /**
  * The step tabs drive the work line; a tour moves on every 6 s until someone picks a step, and waits
- * while the pointer or focus is inside the panel (someone is reading it).
+ * while the pointer or focus is inside the panel (someone is reading it). The tour's clock is the
+ * progress hairline under the active tab (W3): the next step comes when it has filled.
  */
 function useSteps(count: number, ref: RefObject<HTMLDivElement | null>) {
   const [step, setStep] = useState(0);
@@ -41,12 +42,9 @@ function useSteps(count: number, ref: RefObject<HTMLDivElement | null>) {
     return () => io.disconnect();
   }, [ref]);
 
-  useEffect(() => {
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (touched || !visible || still || reading) return;
-    const id = window.setInterval(() => setStep((s) => (s + 1) % count), TOUR_MS);
-    return () => window.clearInterval(id);
-  }, [touched, visible, count, reading]);
+  const still = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const touring = !touched && visible && !still;
+  const advance = () => setStep((s) => (s + 1) % count);
 
   const pick = (i: number) => {
     setTouched(true);
@@ -60,7 +58,37 @@ function useSteps(count: number, ref: RefObject<HTMLDivElement | null>) {
     onFocus: () => setReading(true),
     onBlur: () => setReading(false),
   };
-  return { step, picked, pick, hold };
+  return { step, picked, pick, hold, touring, touched, reading, advance };
+}
+
+/**
+ * W3: the tour's progress, a 1 px signal hairline filling under the active tab over the tour's 6 s.
+ * It holds while someone reads the panel, and once a tab is picked it freezes and fades out for good.
+ */
+function useTourProgress(el: RefObject<HTMLSpanElement | null>, step: number, touring: boolean, reading: boolean, advance: () => void) {
+  const run = useRef<Animation | null>(null);
+  const next = useRef(advance);
+  next.current = advance;
+  useEffect(() => {
+    const bar = el.current;
+    if (!bar || !touring) {
+      run.current?.pause(); // a picked tab freezes it where it was, and how.css fades it
+      return;
+    }
+    const anim = bar.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: TOUR_MS, easing: "linear", fill: "forwards" });
+    anim.onfinish = () => next.current();
+    run.current = anim;
+    return () => {
+      anim.onfinish = null;
+      anim.cancel();
+    };
+  }, [el, step, touring]);
+  useEffect(() => {
+    const anim = run.current;
+    if (!anim || anim.playState === "finished") return;
+    if (reading) anim.pause();
+    else if (touring) anim.play();
+  }, [reading, touring, step]);
 }
 
 // Which tables have counted their numbers up already: each does it on its first view only.
@@ -199,7 +227,9 @@ function StepTable({ kind, go, active, onWant }: { kind: "map" | "ranked"; go: b
 
 export function How() {
   const figureRef = useRef<HTMLDivElement>(null);
-  const { step, picked, pick, hold } = useSteps(HOW.steps.length, figureRef);
+  const { step, picked, pick, hold, touring, touched, reading, advance } = useSteps(HOW.steps.length, figureRef);
+  const progress = useRef<HTMLSpanElement>(null);
+  useTourProgress(progress, step, touring, reading, advance);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const tablist = useRef<HTMLDivElement>(null);
   const underline = useRef<HTMLSpanElement>(null);
@@ -257,7 +287,9 @@ export function How() {
               <span>{s.name}</span>
             </button>
           ))}
-          <span ref={underline} className="step-underline" aria-hidden="true" />
+          <span ref={underline} className="step-underline" aria-hidden="true">
+            <span ref={progress} className="step-progress" data-gone={touched || undefined} data-paused={(touring && reading) || undefined} />
+          </span>
         </div>
 
         <div ref={figureRef}>
