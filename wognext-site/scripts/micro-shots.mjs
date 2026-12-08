@@ -180,6 +180,49 @@ const SCENARIOS = {
     await wait(page, 1600);
     await snap("open", clip);
   },
+  // H2: the phone menu closes on Escape (focus back on Menu), an outside tap, and a scroll past 40 px
+  async h2(page, snap, size) {
+    await page.evaluate(() => scrollTo(0, 1200));
+    await wait(page, 300);
+    const view = { x: 0, y: 0, width: size.width, height: Math.min(size.height, 460) };
+    if (size.width > 900) {
+      await snap("no menu above 900 px", { ...view, height: 120 });
+      return;
+    }
+    const open = async () => {
+      // clicked from inside the page: Playwright's own click scrolls the sticky header's button "into view"
+      await page.evaluate(() => {
+        const m = document.querySelector(".menu-btn");
+        m.focus();
+        m.click();
+      });
+      await wait(page, 600);
+    };
+    const state = () =>
+      page.evaluate(() => {
+        const o = document.querySelector(".header").dataset.open === "true";
+        const f = document.activeElement?.classList.contains("menu-btn");
+        return `${o ? "open" : "closed"}${f ? ", focus on Menu" : ""}, at ${Math.round(scrollY)}`;
+      });
+    await open();
+    await page.keyboard.press("Tab"); // into the panel: its first link
+    await wait(page, 200);
+    await snap(`open, Tab: focus on ${await page.evaluate(() => document.activeElement?.textContent)}`, view);
+    await page.keyboard.press("Escape");
+    await wait(page, 500);
+    await snap(`Escape: ${await state()}`, view);
+    await open();
+    const h = await box(page, "#services h2", 0);
+    await page.mouse.click(h.x + 20, h.y + h.height / 2); // the heading's words: not a link
+    await wait(page, 500);
+    await snap(`tap on a heading: ${await state()}`, view);
+    await open();
+    await snap(`open again: ${await state()}`, view);
+    await page.mouse.move(size.width / 2, 700);
+    await page.mouse.wheel(0, 80);
+    await wait(page, 600);
+    await snap(`scroll 80 px: ${await state()}`, view);
+  },
 };
 
 // The frames are working files; only the sheet is kept (in <out-dir>)

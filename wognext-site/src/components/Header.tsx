@@ -58,6 +58,9 @@ function useOtherMainInView() {
   return inView;
 }
 
+/** px of scroll that closes the open menu */
+const SCROLL_CLOSES = 40;
+
 export function Header() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
@@ -79,15 +82,37 @@ export function Header() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // The open menu closes on Escape (focus goes back to the button), on a tap outside the header, and on a
+  // scroll of more than 40 px: the reader has moved on.
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const header = headerRef.current;
+    // The panel grows inside the sticky header, and the browser scrolls by as much to keep the page still;
+    // that is not the reader scrolling, so the header's own growth is taken off.
+    const from = window.scrollY;
+    const tall = header?.offsetHeight ?? 0;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      header?.querySelector<HTMLElement>(".menu-btn")?.focus({ preventScroll: true });
+    };
     const onResize = () => window.innerWidth > 900 && setOpen(false);
+    const onPointer = (e: PointerEvent) => {
+      if (header && !header.contains(e.target as Node)) setOpen(false);
+    };
+    const onScroll = () => {
+      const grew = (header?.offsetHeight ?? tall) - tall;
+      if (Math.abs(window.scrollY - from - grew) > SCROLL_CLOSES) setOpen(false);
+    };
     window.addEventListener("keydown", onKey);
     window.addEventListener("resize", onResize);
+    document.addEventListener("pointerdown", onPointer);
+    window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("resize", onResize);
+      document.removeEventListener("pointerdown", onPointer);
+      window.removeEventListener("scroll", onScroll);
     };
   }, [open]);
 
