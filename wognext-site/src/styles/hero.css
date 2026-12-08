@@ -123,10 +123,31 @@
   transition: transform var(--reach-ms) var(--reach-ease);
 }
 
-.creation-adam img {
+/* The engraving: drawn by the shader once it is ready; until then, and without WebGL or with reduced
+   motion, the same engraving baked at rest */
+.engraved {
+  position: relative;
+}
+
+.engraved-canvas,
+.engraved-still {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
+}
+
+.engraved-canvas {
+  opacity: 0;
+}
+
+.engraved[data-live] .engraved-canvas {
+  opacity: 1;
+}
+
+.engraved[data-live] .engraved-still {
+  opacity: 0;
 }
 
 /* The film is a print: ink and red on white, multiplied onto the paper so the white disappears.
@@ -327,6 +348,11 @@
   transition:
     transform var(--hands-ms) var(--ease-out),
     opacity var(--develop-ms) var(--ease-in-out);
+}
+
+/* With the shader, Adam is engraved in from the arm's end to the tip instead of cut in */
+.motion .hero .creation-adam:has(.engraved[data-live]) .hand-enter {
+  clip-path: none;
 }
 
 .motion .hero[data-hands] .hand-enter {

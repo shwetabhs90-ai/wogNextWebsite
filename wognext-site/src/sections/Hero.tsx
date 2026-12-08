@@ -27,6 +27,7 @@
  * ───────────────────────────────────────────────────────── */
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { ButtonLink } from "../components/Button";
+import { EngravedHand } from "../figures/EngravedHand";
 import { FILM_EXISTS, Film } from "../components/Film";
 import { HERO, PLAN_HREF, PLAN_LABEL } from "../content";
 import { reducedMotion, springLinear } from "../motion";
@@ -117,8 +118,17 @@ function gapMidpoint(band: HTMLElement, filmPlays: boolean) {
   return { x: (adamX + robotX) / 2 - b.left, y: (adamY + robotY) / 2 - b.top };
 }
 
-const adamWebp = "/media/adam-hand.webp";
-const adamPng = "/media/adam-hand.png";
+/* Adam's hand, engraved live from a baked tone texture (scripts/engrave-bake.py); the tip matches
+   --hand-tip-x and --hand-tip-y in hero.css */
+const ADAM = {
+  tone: "/media/adam-hand-tone.png",
+  still: "/media/adam-hand-engrave.png",
+  width: 666,
+  height: 344,
+  tip: { x: 0.98, y: 0.52 },
+};
+/* The engraving near his fingertip warms at the spark */
+const WARM = { ms: 5 * BEAT };
 
 /**
  * One screen, built like the fresco around the gap: the headline, the two hands meeting at the
@@ -354,10 +364,11 @@ export function Hero() {
             <div className="hand-scroll">
               <div className="hand-enter">
                 <div className="hand-reach">
-                  <picture>
-                    <source srcSet={adamWebp} type="image/webp" />
-                    <img src={adamPng} alt="" width={666} height={344} decoding="async" />
-                  </picture>
+                  <EngravedHand
+                    {...ADAM}
+                    reveal={{ on: reached("call"), ms: HANDS.slideMs, instant: skipped }}
+                    warm={{ on: reached("spark") && !skipped, ms: WARM.ms }} // tipWarms is the spark's beat
+                  />
                 </div>
               </div>
             </div>

@@ -1,0 +1,275 @@
+import { useEffect, useRef, useState } from "react";
+import { reducedMotion, springFor } from "../motion";
+
+/**
+ * Adam's hand as a copperplate engraving, drawn live by a fragment shader (DIRECTION.md, Hero).
+ * It reads a baked tone texture (scripts/engrave-bake.py): R = darkness, G = coverage, B = contour.
+ * Lines are 3 CSS px apart (2 on a phone-sized hand) and antialiased in screen space, so they stay crisp at any size and DPR.
+ *   reveal   the line threshold sweeps from the arm's end to the fingertip (the engrave-in)
+ *   warm     the lines near the fingertip thicken for a moment (the spark)
+ *   light    the pointer lights a soft normal from the tone, moving density up to ±15 %; it rests
+ *            lit from the top-left
+ * Without WebGL, or under reduced motion, it shows the baked engraving at rest instead.
+ */
+type Props = {
+  tone: string; // the baked tone texture
+  still: string; // the baked engraving at rest
+  width: number; // the cut-out's own size, for the box's ratio
+  height: number;
+  tip: { x: number; y: number }; // the fingertip, as shares of the picture
+  reveal: { on: boolean; ms: number; instant: boolean };
+  warm: { on: boolean; ms: number };
+};
+
+const VERT = `attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
+
+const FRAG = `
+#extension GL_OES_standard_derivatives : enable
+precision highp float;
+uniform sampler2D uTone;
+uniform vec2 uSize;      // the canvas in CSS px
+uniform float uDpr;
+uniform vec2 uLight;     // the light's position, in CSS px of the canvas
+uniform float uReveal;   // 0 -> 1: how far the engrave-in has run
+uniform float uWarm;     // 0 -> 1 -> 0 at the spark
+uniform vec2 uTip;       // the fingertip, as shares of the picture
+uniform vec3 uInk;
+uniform float uPeriod;   // the line spacing in CSS px
+
+float lines(float u, float w) {
+  float f = abs(fract(u) - 0.5) * 2.0;     // 0 on a line's centre, 1 between lines
+  float aa = max(fwidth(u) * 2.0, 1e-4);    // a pixel's worth, in the same units
+  // A line thinner than a pixel fades with its width, so a width of 0 leaves no ink at all.
+  return clamp((w - f) / aa + 0.5, 0.0, 1.0) * clamp(w / aa, 0.0, 1.0);
+}
+
+void main() {
+  vec2 css = vec2(gl_FragCoord.x, uSize.y * uDpr - gl_FragCoord.y) / uDpr;
+  vec2 uv = css / uSize;
+  vec3 t = texture2D(uTone, uv).rgb;
+  float dark = t.r, cover = t.g, contour = t.b;
+  if (cover < 0.01 && contour < 0.01) { gl_FragColor = vec4(0.0); return; }
+
+  // Light: a soft normal from the tone, lit from the light's position above the page.
+  vec2 px = 2.5 / uSize;
+  float dx = texture2D(uTone, uv + vec2(px.x, 0.0)).r - texture2D(uTone, uv - vec2(px.x, 0.0)).r;
+  float dy = texture2D(uTone, uv + vec2(0.0, px.y)).r - texture2D(uTone, uv - vec2(0.0, px.y)).r;
+  vec3 n = normalize(vec3(dx * 8.0, dy * 8.0, 1.0));
+  vec3 L = normalize(vec3(uLight - css, 0.6 * max(uSize.x, uSize.y)));
+  float lit = clamp((dot(n, L) - L.z) * 2.5, -0.15, 0.15);
+  float d = clamp(dark * (1.0 - lit), 0.0, 1.0);
+
+  // The spark: density rises near the fingertip (+10 %).
+  float near = 1.0 - smoothstep(0.0, 0.16 * uSize.x, distance(css, uTip * uSize));
+  d = clamp(d * (1.0 + 0.10 * uWarm * near), 0.0, 1.0);
+
+  // The engrave-in: line widths grow from nothing as the front passes, from the arm's end to the tip.
+  float along = uv.x / uTip.x;
+  float gate = clamp((uReveal * 1.25 - along) / 0.25, 0.0, 1.0);
+
+  float PERIOD = uPeriod;
+  float a1 = radians(-14.0), a2 = a1 + radians(58.0);
+  float u1 = dot(css, vec2(cos(a1), sin(a1))) / PERIOD + 1.6 * d;
+  float u2 = dot(css, vec2(cos(a2), sin(a2))) / (PERIOD * 1.15) + 1.0 * d;
+  float ink = max(lines(u1, clamp(d * 1.05, 0.0, 1.0) * gate), 0.9 * lines(u2, clamp((d - 0.55) * 1.8, 0.0, 1.0) * gate));
+  ink = max(ink, contour * 0.85 * gate) * clamp(cover * 1.2, 0.0, 1.0) * 0.92;
+  gl_FragColor = vec4(uInk * ink, ink); // premultiplied, onto the paper
+}`;
+
+export function EngravedHand({ tone, still, width, height, tip, reveal, warm }: Props) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [live, setLive] = useState(false);
+  // What the render loop reads, outside React.
+  const state = useRef({ reveal: 0, revealFrom: 0, revealAt: 0, revealMs: 0, revealTo: 0, warmAt: -1e9, warmMs: 0 });
+  const kick = useRef<() => void>(() => {});
+
+  useEffect(() => {
+    const el = canvas.current;
+    if (!el || reducedMotion()) return;
+    const gl = el.getContext("webgl", { premultipliedAlpha: true, alpha: true, antialias: false });
+    if (!gl || !gl.getExtension("OES_standard_derivatives")) return;
+
+    const shader = (type: number, src: string) => {
+      const s = gl.createShader(type)!;
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      if (import.meta.env.DEV && !gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
+      return s;
+    };
+    const prog = gl.createProgram()!;
+    gl.attachShader(prog, shader(gl.VERTEX_SHADER, VERT));
+    gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FRAG));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+    gl.useProgram(prog);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, "p");
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const u = (name: string) => gl.getUniformLocation(prog, name);
+    const U = {
+      size: u("uSize"), dpr: u("uDpr"), light: u("uLight"), reveal: u("uReveal"),
+      warm: u("uWarm"), tip: u("uTip"), ink: u("uInk"), period: u("uPeriod"),
+    };
+    const inkHex = getComputedStyle(el).getPropertyValue("--ink").trim() || "#121417";
+    const rgb = [1, 3, 5].map((i) => parseInt(inkHex.slice(i, i + 2), 16) / 255);
+    gl.uniform3f(U.ink, rgb[0], rgb[1], rgb[2]);
+    gl.uniform2f(U.tip, tip.x, tip.y);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+
+    let cancelled = false;
+    let frame = 0;
+    let w = 0;
+    let h = 0;
+    let dpr = 1;
+    // The light rides the page's spring toward the pointer; at rest it is above the top-left.
+    const spring = springFor(8 * 125);
+    const light = { x: 0, y: 0, vx: 0, vy: 0, gx: 0, gy: 0, last: 0 };
+    const rest = () => {
+      light.gx = -0.25 * w;
+      light.gy = -0.35 * h;
+    };
+    let visible = true;
+    let near = false;
+
+    const draw = (now: number) => {
+      frame = 0;
+      if (cancelled || !w) return;
+      const s = state.current;
+      // engrave-in
+      const rt = s.revealMs ? Math.min(1, (now - s.revealAt) / s.revealMs) : 1;
+      const eased = 1 - Math.pow(1 - rt, 3);
+      s.reveal = s.revealFrom + (s.revealTo - s.revealFrom) * eased;
+      // the warm: up over 1 beat, held, down over the rest
+      const wt = (now - s.warmAt) / s.warmMs;
+      const warmV = wt < 0 || wt > 1 ? 0 : Math.min(1, wt * 5, (1 - wt) * 2);
+      // the light
+      const dt = light.last ? Math.min((now - light.last) / 1000, 1 / 30) : 1 / 60;
+      light.last = now;
+      for (let i = 0; i < 4; i++) {
+        light.vx += ((light.gx - light.x) * spring.k - light.vx * spring.c) * (dt / 4);
+        light.vy += ((light.gy - light.y) * spring.k - light.vy * spring.c) * (dt / 4);
+        light.x += light.vx * (dt / 4);
+        light.y += light.vy * (dt / 4);
+      }
+      const settled = Math.hypot(light.gx - light.x, light.gy - light.y) < 0.5 && Math.hypot(light.vx, light.vy) < 0.5;
+      gl.viewport(0, 0, el.width, el.height);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniform2f(U.size, w, h);
+      // 3 CSS px apart at desktop sizes; a smaller hand (phones) keeps enough lines to describe its form.
+      gl.uniform1f(U.period, Math.min(3, Math.max(2, (3 * w) / 560)));
+      gl.uniform1f(U.dpr, dpr);
+      gl.uniform2f(U.light, light.x, light.y);
+      gl.uniform1f(U.reveal, s.reveal);
+      gl.uniform1f(U.warm, warmV);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      // Only render while something moves.
+      const moving = rt < 1 || (wt >= 0 && wt <= 1) || !settled;
+      if (moving && visible) frame = requestAnimationFrame(draw);
+      else light.last = 0;
+    };
+    const go = () => {
+      if (!frame && visible) frame = requestAnimationFrame(draw);
+    };
+    kick.current = go;
+
+    const resize = () => {
+      const r = el.getBoundingClientRect();
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      w = el.clientWidth || r.width;
+      h = el.clientHeight || r.height;
+      el.width = Math.round(w * dpr);
+      el.height = Math.round(h * dpr);
+      if (!near) {
+        rest();
+        if (!light.x && !light.y) {
+          light.x = light.gx;
+          light.y = light.gy;
+        }
+      }
+      go();
+    };
+    const ro = new ResizeObserver(resize);
+
+    const img = new Image();
+    img.decoding = "async";
+    img.onload = () => {
+      if (cancelled) return;
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      ro.observe(el);
+      setLive(true);
+    };
+    img.src = tone;
+
+    // The pointer moves the light while it is over the hero, and lets it go back to rest when it leaves.
+    const hero = el.closest(".hero") ?? document.body;
+    const onMove = (e: PointerEvent) => {
+      const r = el.getBoundingClientRect();
+      near = true;
+      light.gx = e.clientX - r.left;
+      light.gy = e.clientY - r.top - 0.3 * h; // from above the page, toward the pointer
+      go();
+    };
+    const onLeave = () => {
+      near = false;
+      rest();
+      go();
+    };
+    hero.addEventListener("pointermove", onMove as EventListener);
+    hero.addEventListener("pointerleave", onLeave);
+    const io = new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      go();
+    });
+    io.observe(el);
+
+    return () => {
+      cancelled = true;
+      if (frame) cancelAnimationFrame(frame);
+      ro.disconnect();
+      io.disconnect();
+      hero.removeEventListener("pointermove", onMove as EventListener);
+      hero.removeEventListener("pointerleave", onLeave);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tone]);
+
+  // The engrave-in, from the hero's timeline.
+  useEffect(() => {
+    const s = state.current;
+    const to = reveal.on ? 1 : 0;
+    if (s.revealTo === to && s.revealMs) return;
+    s.revealFrom = reveal.instant ? to : s.reveal;
+    s.revealTo = to;
+    s.revealAt = performance.now();
+    s.revealMs = reveal.instant || !reveal.on ? 1 : reveal.ms;
+    if (!reveal.on) s.reveal = 0;
+    kick.current();
+  }, [reveal.on, reveal.ms, reveal.instant]);
+
+  useEffect(() => {
+    if (!warm.on) return;
+    const s = state.current;
+    s.warmAt = performance.now();
+    s.warmMs = warm.ms;
+    kick.current();
+  }, [warm.on, warm.ms]);
+
+  return (
+    <div className="engraved" data-live={live || undefined} style={{ aspectRatio: `${width} / ${height}` }}>
+      <canvas ref={canvas} className="engraved-canvas" aria-hidden="true" />
+      <img className="engraved-still" src={still} alt="" width={width} height={height} decoding="async" />
+    </div>
+  );
+}
