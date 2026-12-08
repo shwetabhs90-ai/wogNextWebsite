@@ -3,7 +3,7 @@ import { RollingNumber } from "../components/RollingNumber";
 import { SLIDERS, START, formatRupees, hoursPerYear, valuePerYear, type Inputs } from "../model";
 import type { Arrival } from "../useArrival";
 import { COUNTER } from "./counter-meta";
-import { BEAT, springLinear } from "../motion";
+import { BEAT, springFor, springLinear } from "../motion";
 import { curve } from "./workline-motion";
 import "./counter.css";
 
@@ -36,6 +36,10 @@ const PIN = 3.5;
 const OVER = 12;
 const SHUDDER = { deg: 4, hz: 8, tau: 0.1, beats: 2 };
 const shudderAt = (t: number) => -SHUDDER.deg * Math.exp(-t / SHUDDER.tau) * Math.abs(Math.sin(Math.PI * SHUDDER.hz * t));
+
+/** While a slider is dragged (its section carries [data-sliding]) the drums settle in 2 beats, keeping up with
+ * the readouts (controls.css); jumps and the arrival keep the 6-beat spring Savings passes. */
+const DRAG = springFor(2 * BEAT);
 
 const turnOf = (rate: number) => {
   const { min, max, from, span } = COUNTER.rate;
@@ -98,6 +102,7 @@ export function HourCounter({ inputs, arrival, spring, fig, title, hint, reset, 
     seen: false,
     drums: [] as SVGGElement[],
     needleEl: null as SVGPathElement | null,
+    section: null as HTMLElement | null,
     // EE1: the shudder against the pin: "pending" until the needle reaches it, then its start time.
     shudder: null as null | "pending" | number,
     shake: 0,
@@ -119,7 +124,7 @@ export function HourCounter({ inputs, arrival, spring, fig, title, hint, reset, 
     const dt = s.last ? Math.min((now - s.last) / 1000, 1 / 30) : 1 / 60;
     s.last = now;
     let moving = false;
-    const { k: STIFF, c: DAMP } = spring;
+    const { k: STIFF, c: DAMP } = s.section?.hasAttribute("data-sliding") ? DRAG : spring;
     for (let i = 0; i < COUNTER.drums; i++) {
       for (let step = 0; step < 4; step++) {
         s.vel[i] += ((s.goal[i] - s.pos[i]) * STIFF - s.vel[i] * DAMP) * (dt / 4);
@@ -177,6 +182,7 @@ export function HourCounter({ inputs, arrival, spring, fig, title, hint, reset, 
     if (!root || !svg) return;
     s.drums = Array.from({ length: COUNTER.drums }, (_, i) => root.querySelector<SVGGElement>(`[data-drum="${i}"]`)!);
     s.needleEl = root.querySelector<SVGPathElement>('[data-part="needle"]');
+    s.section = root.closest("section");
     draw();
     const io = new IntersectionObserver(
       ([entry]) => {
@@ -302,7 +308,8 @@ export function HourCounter({ inputs, arrival, spring, fig, title, hint, reset, 
             </span>
           )}
         </span>
-        <span className="number figure-value" aria-live="polite">
+        {/* The value repeats the results' readout, which is the one live region: hidden here. */}
+        <span className="number figure-value" aria-hidden="true">
           <RollingNumber text={formatRupees(value)} rest={arrival === "waiting"} jump={arrival === "still"} />
         </span>
       </div>
