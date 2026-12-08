@@ -99,8 +99,10 @@
 /* Row 2: the plate in columns 5 to 12; Adam's hand on the paper to its left, running off the page. */
 .hero-stage {
   --hand-gap: 1.5%; /* Adam's fingertip stops this far short of the plate, as a share of its width */
-  --robot-tip-x: 4%; /* where the film's robot fingertip sits in the frame (from the film session) */
-  --robot-tip-y: 50%;
+  /* The film's robot fingertip at rest, measured on the developed frames (hero-wide; hero-tall below).
+     During the reach it moves left for about 2 s; the page doesn't follow that. */
+  --robot-tip-x: 4.17%;
+  --robot-tip-y: 48.8%;
   --hand-tip-x: 98%; /* Adam's index tip in the image */
   --hand-tip-y: 52%;
   --hand-width: 70%; /* of the plate's width: enough that the forearm leaves the viewport */
@@ -417,6 +419,8 @@
   }
 
   .hero-stage {
+    --robot-tip-x: 4.94%; /* hero-tall */
+    --robot-tip-y: 48.8%;
     --hand-width: 88%;
     width: 62%;
     margin-left: auto;
