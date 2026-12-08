@@ -3,8 +3,9 @@ import { reducedMotion, springFor } from "../motion";
 
 /**
  * Adam's hand as a copperplate engraving, drawn live by a fragment shader (DIRECTION.md, Hero).
- * It reads a baked tone texture (scripts/engrave-bake.py): R = darkness, G = coverage, B = contour.
- * Lines are 3 CSS px apart (2 on a phone-sized hand) and antialiased in screen space, so they stay crisp at any size and DPR.
+ * It reads a baked tone texture (scripts/engrave-bake.py): R = darkness, G = coverage, B = the signed
+ * distance to the silhouette, from which the contour is drawn as one clean line.
+ * Line spacing goes by device pixels (see spacing) and lines are antialiased in screen space, so they stay crisp at any size.
  *   reveal   the line threshold sweeps from the arm's end to the fingertip (the engrave-in)
  *   warm     the lines near the fingertip thicken for a moment (the spark)
  *   light    the pointer lights a soft normal from the tone, moving density up to ±15 %; it rests
@@ -21,6 +22,20 @@ type Props = {
   warm: { on: boolean; ms: number };
 };
 
+/** The distance channel covers this many texture pixels each side of the silhouette (engrave-bake.py). */
+const SDF_RANGE = 24;
+
+/**
+ * Line spacing in CSS px, by device pixels: fewer, bolder lines read as engraving, and 3 px at 1x is
+ * grey. Under 1.5 DPR 4 px, under 2.5 3 px, else 2.5 px; a hand narrower than 560 px takes 0.75 of
+ * that (never under 2 px), so it keeps enough lines to describe its form.
+ */
+function spacing(handWidth: number) {
+  const dpr = window.devicePixelRatio || 1;
+  const p = dpr < 1.5 ? 4 : dpr < 2.5 ? 3 : 2.5;
+  return handWidth < 560 ? Math.max(2, p * 0.75) : p;
+}
+
 const VERT = `attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
 
 const FRAG = `
@@ -35,6 +50,7 @@ uniform float uWarm;     // 0 -> 1 -> 0 at the spark
 uniform vec2 uTip;       // the fingertip, as shares of the picture
 uniform vec3 uInk;
 uniform float uPeriod;   // the line spacing in CSS px
+uniform float uSdfCss;   // CSS px of distance per unit of the texture's distance channel
 
 float lines(float u, float w) {
   float f = abs(fract(u) - 0.5) * 2.0;     // 0 on a line's centre, 1 between lines
@@ -47,8 +63,13 @@ void main() {
   vec2 css = vec2(gl_FragCoord.x, uSize.y * uDpr - gl_FragCoord.y) / uDpr;
   vec2 uv = css / uSize;
   vec3 t = texture2D(uTone, uv).rgb;
-  float dark = t.r, cover = t.g, contour = t.b;
-  if (cover < 0.01 && contour < 0.01) { gl_FragColor = vec4(0.0); return; }
+  float dark = t.r;
+  float dist = (t.b - 0.5) * uSdfCss;               // CSS px to the silhouette, positive outside
+  float px1 = max(fwidth(dist), 1e-4);              // one device pixel, in CSS px
+  if (dist > 1.5) { gl_FragColor = vec4(0.0); return; }
+  float cover = clamp(0.5 - dist / px1, 0.0, 1.0);
+  // The engraved contour: one line 1.25 CSS px wide on the silhouette
+  float contour = clamp((0.625 - abs(dist)) / px1 + 0.5, 0.0, 1.0);
 
   // Light: a soft normal from the tone, lit from the light's position above the page.
   vec2 px = 2.5 / uSize;
@@ -72,7 +93,7 @@ void main() {
   float u1 = dot(css, vec2(cos(a1), sin(a1))) / PERIOD + 1.6 * d;
   float u2 = dot(css, vec2(cos(a2), sin(a2))) / (PERIOD * 1.15) + 1.0 * d;
   float ink = max(lines(u1, clamp(d * 1.05, 0.0, 1.0) * gate), 0.9 * lines(u2, clamp((d - 0.55) * 1.8, 0.0, 1.0) * gate));
-  ink = max(ink, contour * 0.85 * gate) * clamp(cover * 1.2, 0.0, 1.0) * 0.92;
+  ink = max(ink * cover, contour * gate) * 0.92;
   gl_FragColor = vec4(uInk * ink, ink); // premultiplied, onto the paper
 }`;
 
@@ -119,7 +140,7 @@ export function EngravedHand({ tone, still, width, height, tip, reveal, warm }: 
     const u = (name: string) => gl.getUniformLocation(prog, name);
     const U = {
       size: u("uSize"), dpr: u("uDpr"), light: u("uLight"), reveal: u("uReveal"),
-      warm: u("uWarm"), tip: u("uTip"), ink: u("uInk"), period: u("uPeriod"),
+      warm: u("uWarm"), tip: u("uTip"), ink: u("uInk"), period: u("uPeriod"), sdf: u("uSdfCss"),
     };
     const inkHex = getComputedStyle(el).getPropertyValue("--ink").trim() || "#121417";
     const rgb = [1, 3, 5].map((i) => parseInt(inkHex.slice(i, i + 2), 16) / 255);
@@ -168,8 +189,8 @@ export function EngravedHand({ tone, still, width, height, tip, reveal, warm }: 
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform2f(U.size, w, h);
-      // 3 CSS px apart at desktop sizes; a smaller hand (phones) keeps enough lines to describe its form.
-      gl.uniform1f(U.period, Math.min(3, Math.max(2, (3 * w) / 560)));
+      gl.uniform1f(U.period, spacing(w));
+      gl.uniform1f(U.sdf, (2 * SDF_RANGE * w) / width);
       gl.uniform1f(U.dpr, dpr);
       gl.uniform2f(U.light, light.x, light.y);
       gl.uniform1f(U.reveal, s.reveal);
