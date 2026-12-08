@@ -1,6 +1,7 @@
-import { Fig, LineFigure } from "../components/Figure";
+import { Fig } from "../components/Figure";
 import { Section } from "../components/Section";
 import { SERVICES } from "../content";
+import { StationFigure } from "../figures/stations";
 
 export function Services() {
   const { topics } = SERVICES;
@@ -17,7 +18,9 @@ export function Services() {
         {SERVICES.plates.map((p) => (
           <article key={p.name} className="plate service">
             <Fig n={p.fig.n} name={p.fig.name} framing="plate">
-              <LineFigure figure={p.fig.figure} label={p.fig.label} />
+              <div className="fig-art">
+                <StationFigure station={p.fig.station} />
+              </div>
             </Fig>
             <div className="service-body">
               <h3 className="h3">{p.name}</h3>

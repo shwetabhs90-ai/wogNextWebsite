@@ -20,7 +20,7 @@ export const HERO = {
   lead: "We train your people to use Copilot, ChatGPT, Claude and Gemini on the reports, emails, spreadsheets and meetings they already deal with. Sessions use your own documents, and we keep coaching after launch.",
   second: { href: "#how", label: "How it works" },
   note: "Online or on site. Half‑day workshops to multi‑week programmes.",
-  caption: { n: 1, name: "Robot hand, X-ray" },
+  caption: { n: 1, name: "Two hands, X-ray" },
 };
 
 export const TOOLS = {
@@ -28,7 +28,6 @@ export const TOOLS = {
   items: ["Microsoft 365 Copilot", "ChatGPT", "Claude", "Gemini", "Power Automate"],
 };
 
-export type Figure = "Keyboard" | "Loupe" | "Settle" | "Relay";
 
 export const SERVICES = {
   name: "Services",
@@ -37,7 +36,7 @@ export const SERVICES = {
   plates: [
     {
       name: "Training",
-      fig: { n: 2, name: "Keyboard", figure: "Keyboard" as Figure, label: "A keyboard whose keys sink under the pointer" },
+      fig: { n: 2, name: "Fitting station", station: "fit" as const },
       line: "Live, hands-on sessions people use the same day.",
       items: [
         "Microsoft Copilot in Word, Excel, PowerPoint, Outlook and Teams",
@@ -48,7 +47,7 @@ export const SERVICES = {
     },
     {
       name: "Consulting",
-      fig: { n: 3, name: "Loupe", figure: "Loupe" as Figure, label: "A loupe moving over a ruled sheet" },
+      fig: { n: 3, name: "Scan arch", station: "scan" as const },
       line: "Advice on where AI is worth paying for, and where it isn’t.",
       items: [
         "AI readiness assessment",
@@ -59,7 +58,7 @@ export const SERVICES = {
     },
     {
       name: "Transformation",
-      fig: { n: 4, name: "Settle", figure: "Settle" as Figure, label: "Scattered tiles settling into a tree around a hub" },
+      fig: { n: 4, name: "Output rack", station: "output" as const },
       line: "From the first pilot team to the whole company.",
       items: [
         "Workflow redesign and automation",
@@ -143,7 +142,7 @@ export const SAVINGS = {
   name: "Savings",
   title: "Work out what AI could save you",
   lead: "Rough numbers for now. In a call we replace them with yours.",
-  hoursLabel: "Hours freed each year",
+  hoursLabel: "Hours saved each year",
   valueLabel: "Value each year (₹)",
   basis: "Based on 46 working weeks.",
   action: "Get a plan with these numbers",

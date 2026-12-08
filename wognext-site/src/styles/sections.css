@@ -20,9 +20,13 @@
   border-top: var(--hairline) solid var(--rule);
 }
 
-.line-figure {
-  display: block;
-  width: 100%;
+/* Every figure area keeps 24 px between the drawing and the plate's edge, at any width */
+.fig-art {
+  padding: var(--s-5);
+}
+
+.station-figure {
+  aspect-ratio: 5 / 4;
 }
 
 .plate {
@@ -31,29 +35,36 @@
   border-radius: var(--radius);
 }
 
-/* ---------- Hero ---------- */
+/* ---------- Hero ----------
+ * Row 1: label and h1 in columns 1 to 7; lead, buttons and note in 8 to 12, their last line level
+ * with the h1's last baseline. Row 2: the film across all 12 columns.
+ */
 .hero {
   padding-block: var(--s-8) var(--s-9);
   row-gap: var(--s-7);
+  align-items: last baseline;
+}
+
+.hero-title {
+  grid-column: 1 / 8;
+  display: grid;
+  gap: var(--s-5);
+}
+
+.display-line {
+  display: block;
 }
 
 .hero-copy {
-  grid-column: 1 / 8;
-  align-self: center;
+  grid-column: 8 / -1;
   display: grid;
   gap: var(--s-5);
-  padding-right: var(--s-6);
 }
 
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--s-3);
-  margin-top: var(--s-3);
-}
-
-.display-line {
-  display: block;
 }
 
 .hero-note {
@@ -61,12 +72,12 @@
 }
 
 .hero-film {
-  grid-column: 8 / -1;
+  grid-column: 1 / -1;
 }
 
 .film {
   position: relative;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 2 / 1;
   overflow: hidden;
   background: var(--film);
   border-radius: var(--radius);
@@ -85,7 +96,7 @@
   gap: var(--s-6);
   padding-block: var(--s-5);
   margin-bottom: var(--section-pad);
-  border-block: var(--hairline) solid var(--rule);
+  border-top: var(--hairline) solid var(--rule);
 }
 
 .tools > .label {
@@ -102,6 +113,7 @@
 
 /* ---------- Services ---------- */
 .services-head {
+  align-items: last baseline;
   row-gap: var(--s-5);
   margin-bottom: var(--s-8);
 }
@@ -112,7 +124,6 @@
 
 .services-head > .lead {
   grid-column: 8 / -1;
-  align-self: end;
 }
 
 .plates {
@@ -310,19 +321,15 @@
 }
 
 @media (max-width: 900px) {
+  .hero-title,
   .hero-copy,
-  .hero-film,
   .services-head > .h2,
   .services-head > .lead {
     grid-column: 1 / -1;
   }
 
-  .hero-copy {
-    padding-right: 0;
-  }
-
-  .hero-film {
-    max-width: calc(var(--body-measure) * 0.75);
+  .hero {
+    row-gap: var(--s-5);
   }
 
   .plates {
@@ -350,6 +357,10 @@
 @media (max-width: 640px) {
   .hero {
     padding-top: var(--s-6);
+  }
+
+  .film {
+    aspect-ratio: 4 / 5;
   }
 
   .step-cols,

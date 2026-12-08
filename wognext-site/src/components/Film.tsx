@@ -1,34 +1,38 @@
 import { useEffect, useRef, useState } from "react";
 
-// The film session delivers hero.mp4, hero.webm and hero-poster.jpg into src/assets/film/.
-// Until they exist, the plate stays empty and dark.
-const files = import.meta.glob<string>("../assets/film/hero*.{mp4,webm,jpg}", {
+// The film session delivers hero-wide (2:1) and hero-tall (4:5) into src/assets/film/, each as
+// .mp4 and .webm with a .jpg poster. One of the two is chosen by width; until they exist the plate
+// stays empty and dark.
+const files = import.meta.glob<string>("../assets/film/hero-*.{mp4,webm,jpg}", {
   eager: true,
   query: "?url",
   import: "default",
 });
-const pick = (ext: string) => Object.entries(files).find(([path]) => path.endsWith(ext))?.[1];
-const MP4 = pick(".mp4");
-const WEBM = pick(".webm");
-const POSTER = pick(".jpg");
+const pick = (name: string) => Object.entries(files).find(([path]) => path.endsWith(name))?.[1];
+const SOURCES = {
+  wide: { mp4: pick("hero-wide.mp4"), webm: pick("hero-wide.webm"), poster: pick("hero-wide.jpg") },
+  tall: { mp4: pick("hero-tall.mp4"), webm: pick("hero-tall.webm"), poster: pick("hero-tall.jpg") },
+};
 
-function useReducedMotion() {
-  const [reduced, setReduced] = useState(false);
+function useMedia(query: string) {
+  const [match, setMatch] = useState(false);
   useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const set = () => setReduced(mq.matches);
+    const mq = window.matchMedia(query);
+    const set = () => setMatch(mq.matches);
     set();
     mq.addEventListener("change", set);
     return () => mq.removeEventListener("change", set);
-  }, []);
-  return reduced;
+  }, [query]);
+  return match;
 }
 
-/** The hero film: muted, looping, inline, poster first, paused off screen. */
+/** The hero film: muted, looping, inline, poster first, paused off screen. One source by width. */
 export function Film({ label }: { label: string }) {
   const ref = useRef<HTMLVideoElement>(null);
-  const reduced = useReducedMotion();
-  const hasVideo = Boolean(MP4 || WEBM) && !reduced;
+  const reduced = useMedia("(prefers-reduced-motion: reduce)");
+  const tall = useMedia("(max-width: 640px)");
+  const src = tall ? SOURCES.tall : SOURCES.wide;
+  const hasVideo = Boolean(src.mp4 || src.webm) && !reduced;
 
   useEffect(() => {
     const video = ref.current;
@@ -39,17 +43,17 @@ export function Film({ label }: { label: string }) {
     });
     io.observe(video);
     return () => io.disconnect();
-  }, [hasVideo]);
+  }, [hasVideo, tall]);
 
   return (
     <div className="film" role="img" aria-label={label}>
       {hasVideo ? (
-        <video ref={ref} className="film-media" muted loop playsInline preload="metadata" poster={POSTER}>
-          {WEBM && <source src={WEBM} type="video/webm" />}
-          {MP4 && <source src={MP4} type="video/mp4" />}
+        <video key={tall ? "tall" : "wide"} ref={ref} className="film-media" muted loop playsInline preload="metadata" poster={src.poster}>
+          {src.webm && <source src={src.webm} type="video/webm" />}
+          {src.mp4 && <source src={src.mp4} type="video/mp4" />}
         </video>
       ) : (
-        POSTER && <img className="film-media" src={POSTER} alt="" />
+        src.poster && <img className="film-media" src={src.poster} alt="" />
       )}
     </div>
   );

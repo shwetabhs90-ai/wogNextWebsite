@@ -27,11 +27,11 @@ const fmt = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
 export const formatNumber = (n: number) => fmt.format(Math.round(n));
 export const formatRupees = (n: number) => `₹${fmt.format(Math.round(n))}`;
 
-/** The note the Savings button writes into the contact form. The visitor can edit it. */
+/** The note the Savings button writes into the contact form, in the visitor's voice. They can edit it. */
 export function planNote(inputs: Inputs) {
-  return [
-    `About ${inputs.people} people will use AI.`,
-    `We guess each saves ${inputs.hours} hours a week, and a working hour costs ${formatRupees(inputs.rate)}.`,
-    `Your calculator puts that at ${formatNumber(hoursPerYear(inputs))} hours and ${formatRupees(valuePerYear(inputs))} a year.`,
-  ].join(" ");
+  return (
+    `I tried your calculator with ${inputs.people} people saving ${inputs.hours} hours a week each, ` +
+    `at ${formatRupees(inputs.rate)} an hour. ` +
+    `It came to ${formatNumber(hoursPerYear(inputs))} hours saved and ${formatRupees(valuePerYear(inputs))} a year.`
+  );
 }
