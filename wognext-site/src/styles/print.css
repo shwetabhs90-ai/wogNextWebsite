@@ -1,0 +1,243 @@
+/*
+ * The page on A4 (docs/EGGS.md, A1). Buyers save it as a PDF to forward to whoever signs, so it prints as
+ * a document: black on white, still, everything open. What only works live is swapped for its print
+ * stand-in (src/sections/Print.tsx): the hero's moving hands for their still pictures, the step tabs for
+ * all four steps and both tables, the sliders for the visitor's own figures in a ruled table. The brief
+ * prints as blank writing lines with the address to send it to.
+ */
+
+/* On screen the stand-ins never show */
+.print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 16mm;
+  }
+
+  /* Black on white; the signal red stays for the point in the gap and nothing else */
+  :root {
+    --paper: var(--on-signal);
+    --plate: var(--on-signal);
+    --ink: var(--film);
+    --ink-2: var(--film);
+    --section-gap: var(--s-7);
+    --head-from-rule: var(--s-5);
+  }
+
+  body {
+    background: var(--paper);
+  }
+
+  /* The paper is white here, so backgrounds may print: the ink lines drawn as boxes (the underline under
+     "pay off", the brief's writing lines) and the red point would otherwise be left out */
+  *,
+  *::before,
+  *::after {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Still: nothing moves, nothing waits to arrive (Print.tsx also takes the motion class off) */
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  /* Only on screen: the header and its menu, buttons and links that act, the live hero, the canvas */
+  .header,
+  .btn,
+  .hero-runway,
+  .hands-canvas,
+  .copy-link,
+  .footer-top,
+  .brief-send,
+  .contact-note {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block;
+  }
+
+  /* Figures load as they near view; one that never did prints nothing, rather than an empty frame */
+  figure:not(:has(svg, canvas, img)) {
+    display: none;
+  }
+
+  figure,
+  .plate,
+  table,
+  .faq-item,
+  .print-step,
+  .print-creation,
+  .contact-next,
+  .brief {
+    break-inside: avoid;
+  }
+
+  .section-head {
+    break-inside: avoid;
+  }
+
+  .section-head,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+
+  /* ---------- The hero, as a poster ---------- */
+  .print-hero {
+    display: grid;
+    justify-items: center;
+    gap: var(--s-4);
+    text-align: center;
+  }
+
+  .print-title {
+    font-size: var(--display-size);
+  }
+
+  .print-creation {
+    justify-self: stretch;
+    margin-block: var(--s-5);
+  }
+
+  /* The film is a print on white: it multiplies onto the paper */
+  .print-creation .creation-film {
+    mix-blend-mode: multiply;
+  }
+
+  .print-hours {
+    display: grid;
+    justify-items: center;
+    gap: var(--s-1);
+  }
+
+  .print-hours-big {
+    font-size: var(--h2-size);
+    font-weight: var(--h2-weight);
+    letter-spacing: var(--h2-tracking);
+  }
+
+  .print-hero > .lead {
+    max-width: var(--hero-measure);
+  }
+
+  /* ---------- How it works: all four steps instead of the tabs ---------- */
+  #how .step-tabs,
+  #how .step-panel,
+  #how .how-note:not(.print-steps .how-note) {
+    display: none;
+  }
+
+  .print-steps {
+    margin-top: var(--s-6);
+  }
+
+  .print-step + .print-step {
+    margin-top: var(--s-6);
+    padding-top: var(--s-5);
+    border-top: var(--hairline) solid var(--rule);
+  }
+
+  .print-step-name {
+    display: flex;
+    gap: var(--s-3);
+    align-items: baseline;
+    font-size: var(--h3-size);
+    font-weight: var(--h3-weight);
+  }
+
+  .print-step-text {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-5);
+    margin-top: var(--s-3);
+  }
+
+  .print-step-text .label {
+    margin-bottom: var(--s-1);
+  }
+
+  .print-step .step-table {
+    margin-top: var(--s-4);
+  }
+
+  .print-steps > .how-note {
+    margin-top: var(--s-5);
+  }
+
+  /* ---------- Savings: the visitor's figures, not the sliders (nor the counter they drive) ---------- */
+  #savings .sliders,
+  #savings .savings-figure,
+  #savings .readout,
+  #savings .readout-basis:not(.print-savings .readout-basis),
+  #savings .savings-action {
+    display: none;
+  }
+
+  .print-savings {
+    margin-top: var(--s-5);
+  }
+
+  .print-savings .step-table td.label {
+    width: 70%;
+  }
+
+  .print-savings .readout-basis {
+    margin-top: var(--s-2);
+  }
+
+  /* ---------- Close the gap: the caliper closes by scrolling, so on paper the words carry it ---------- */
+  #close figure,
+  #close .tips {
+    display: none;
+  }
+
+  /* ---------- FAQ: every answer open ---------- */
+  .faq-item::details-content {
+    content-visibility: visible;
+    block-size: auto;
+    margin-top: calc(var(--group-inner) - var(--faq-row-pad));
+  }
+
+  .plus {
+    display: none;
+  }
+
+  /* ---------- Contact: the brief as a form to fill in by hand, on a page of its own ---------- */
+  #contact {
+    break-before: page;
+  }
+
+  .brief-input,
+  .brief-input::placeholder {
+    color: transparent;
+  }
+
+  /* Chrome prints a textarea as its own control, and a repeating gradient turns to grey smears in the PDF:
+     on paper the box keeps its place, hidden, and five real hairlines rule it, 32 px apart (brief.css) */
+  .brief-message {
+    visibility: hidden;
+  }
+
+  .print-rules {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-rows: repeat(5, var(--s-6));
+  }
+
+  .print-rules > span {
+    border-bottom: var(--hairline) solid var(--rule-strong);
+  }
+
+  .brief-print-to {
+    margin-top: var(--form-actions);
+  }
+}

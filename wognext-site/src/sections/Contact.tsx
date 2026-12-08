@@ -291,6 +291,13 @@ export function Contact({ draft }: Props) {
                 value={form.message}
                 onChange={update("message")}
               />
+              <span className="print-only print-rules" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+                <span />
+                <span />
+              </span>
               <svg className="trace" aria-hidden="true">
                 <rect x="0.5" y="0.5" width="100%" height="100%" pathLength="100" />
               </svg>
@@ -312,6 +319,10 @@ export function Contact({ draft }: Props) {
               </a>
             </p>
           </div>
+          {/* On paper the buttons are gone: the address to send the filled brief to */}
+          <p className="print-only brief-print-to">
+            <span className="label">{CONTACT.emailLabel}</span> {EMAIL}
+          </p>
           <p className="small contact-note" role="status" data-sent={sent ? "true" : "false"}>
             {/* keyed by what it says, so each new note fades in */}
             <span key={sent ?? "note"} className="contact-note-text">

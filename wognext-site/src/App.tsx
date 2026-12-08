@@ -7,6 +7,7 @@ import { Contact } from "./sections/Contact";
 import { Faq } from "./sections/Faq";
 import { Footer } from "./sections/Footer";
 import { Hero } from "./sections/Hero";
+import { PrintHero, PrintSavings, PrintSteps, usePrintStill } from "./sections/Print";
 import { How } from "./sections/How";
 import { Savings } from "./sections/Savings";
 import { Services } from "./sections/Services";
@@ -17,6 +18,7 @@ export default function App() {
   const specimen = typeof window !== "undefined" && window.location.search.includes("specimen");
   const [inputs, setInputs] = useState<Inputs>(START);
   const [draft, setDraft] = useState<{ text: string; at: number } | null>(null);
+  usePrintStill();
 
   const plan = useCallback(() => {
     setDraft({ text: planNote(inputs), at: Date.now() });
@@ -40,10 +42,13 @@ export default function App() {
       <Header />
       <main>
         <Hero />
+        <PrintHero />
         <Tools />
         <Services />
         <How />
+        <PrintSteps />
         <Savings inputs={inputs} onChange={setInputs} onPlan={plan} />
+        <PrintSavings inputs={inputs} />
         <Faq />
         <CloseGap />
         <Contact draft={draft} />
