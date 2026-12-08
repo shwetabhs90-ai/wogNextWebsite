@@ -1,0 +1,246 @@
+/* Savings, FAQ, Contact and the footer. */
+
+/* ---------- Savings ---------- */
+.savings {
+  row-gap: var(--s-8);
+}
+
+.savings-controls {
+  grid-column: 1 / 6;
+  display: grid;
+  align-content: start;
+  gap: var(--s-7);
+}
+
+.savings-head {
+  display: grid;
+  gap: var(--s-5);
+}
+
+.sliders {
+  display: grid;
+  gap: var(--s-6);
+}
+
+.readout {
+  display: grid;
+  border-bottom: var(--hairline) solid var(--rule);
+}
+
+.readout-row {
+  display: grid;
+  gap: var(--s-2);
+  padding-block: var(--s-4);
+  border-top: var(--hairline) solid var(--rule);
+}
+
+.big-number {
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--number-big-size);
+  font-weight: var(--number-weight);
+  letter-spacing: var(--number-big-tracking);
+  line-height: var(--h2-line);
+  font-variant-numeric: tabular-nums;
+}
+
+.readout-basis {
+  margin-top: calc(-1 * var(--s-6));
+  color: var(--ink-3);
+}
+
+.savings-figure {
+  grid-column: 7 / -1;
+  align-self: start;
+  position: sticky;
+  top: calc(var(--header-h) + var(--s-6));
+}
+
+.counter-placeholder {
+  aspect-ratio: 5 / 4;
+}
+
+/* ---------- FAQ ---------- */
+.faq-title {
+  grid-column: 1 / 5;
+  align-self: start;
+  position: sticky;
+  top: calc(var(--header-h) + var(--s-6));
+}
+
+.faq-list {
+  grid-column: 5 / -1;
+  border-bottom: var(--hairline) solid var(--rule);
+}
+
+.faq-item {
+  border-top: var(--hairline) solid var(--rule);
+}
+
+.faq-q {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s-5);
+  padding-block: var(--s-5);
+  list-style: none;
+  cursor: pointer;
+  border-radius: var(--radius);
+}
+
+.faq-q::-webkit-details-marker {
+  display: none;
+}
+
+.plus {
+  position: relative;
+  flex: none;
+  width: var(--thumb);
+  height: var(--thumb);
+}
+
+.plus::before,
+.plus::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  background: var(--ink);
+  transition: transform var(--dur) var(--ease);
+}
+
+.plus::before {
+  width: 100%;
+  height: var(--hairline);
+}
+
+.plus::after {
+  width: var(--hairline);
+  height: 100%;
+}
+
+.faq-item[open] .plus::after {
+  transform: scaleY(0);
+}
+
+.faq-a {
+  max-width: var(--body-measure);
+  padding-bottom: var(--s-6);
+  color: var(--ink-2);
+}
+
+/* ---------- Contact ---------- */
+.contact {
+  row-gap: var(--s-7);
+}
+
+.contact-head {
+  grid-column: 1 / 9;
+  display: grid;
+  gap: var(--s-5);
+}
+
+.contact-form {
+  grid-column: 1 / 9;
+  display: grid;
+  gap: var(--s-5);
+  padding: var(--s-6);
+}
+
+.contact-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-5);
+}
+
+.contact-send {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+  margin-top: var(--s-3);
+}
+
+.contact-note {
+  color: var(--ink-3);
+}
+
+.contact-aside {
+  grid-column: 9 / -1;
+  align-self: start;
+  display: grid;
+  gap: var(--s-3);
+  padding-top: var(--s-6);
+}
+
+.contact-email {
+  color: var(--ink);
+  font-size: var(--h3-size);
+  font-weight: var(--h3-weight);
+  letter-spacing: var(--h3-tracking);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Footer ---------- */
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding-block: var(--s-5);
+  margin-bottom: var(--s-8);
+  border-block: var(--hairline) solid var(--rule);
+}
+
+.footer-text {
+  color: var(--ink-3);
+}
+
+.footer-email {
+  border-radius: var(--radius);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .contact-email:hover,
+  .footer-email:hover {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: var(--s-1);
+  }
+}
+
+/* ---------- Narrow ---------- */
+@media (max-width: 900px) {
+  .savings-controls,
+  .savings-figure,
+  .faq-title,
+  .faq-list,
+  .contact-head,
+  .contact-form,
+  .contact-aside {
+    grid-column: 1 / -1;
+  }
+
+  .savings-figure,
+  .faq-title {
+    position: static;
+  }
+
+  .faq-title {
+    margin-bottom: var(--s-6);
+  }
+
+  .contact-aside {
+    padding-top: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .contact-form {
+    padding: var(--s-5);
+  }
+
+  .contact-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

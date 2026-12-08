@@ -1,27 +1,50 @@
+import { useCallback, useState } from "react";
 import { Header } from "./components/Header";
 import { Specimen } from "./components/Specimen";
+import { START, planNote, type Inputs } from "./model";
+import { Contact } from "./sections/Contact";
+import { Faq } from "./sections/Faq";
+import { Footer } from "./sections/Footer";
 import { Hero } from "./sections/Hero";
 import { How } from "./sections/How";
+import { Savings } from "./sections/Savings";
 import { Services } from "./sections/Services";
 import { Tools } from "./sections/Tools";
 
 export default function App() {
   const specimen = typeof window !== "undefined" && window.location.search.includes("specimen");
+  const [inputs, setInputs] = useState<Inputs>(START);
+  const [draft, setDraft] = useState<{ text: string; at: number } | null>(null);
+
+  const plan = useCallback(() => {
+    setDraft({ text: planNote(inputs), at: Date.now() });
+    document.getElementById("contact")?.scrollIntoView();
+  }, [inputs]);
+
+  if (specimen) {
+    return (
+      <div id="top">
+        <Header />
+        <main>
+          <Specimen />
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div id="top">
       <Header />
       <main>
-        {specimen ? (
-          <Specimen />
-        ) : (
-          <>
-            <Hero />
-            <Tools />
-            <Services />
-            <How />
-          </>
-        )}
+        <Hero />
+        <Tools />
+        <Services />
+        <How />
+        <Savings inputs={inputs} onChange={setInputs} onPlan={plan} />
+        <Faq />
+        <Contact draft={draft} />
       </main>
+      <Footer />
     </div>
   );
 }

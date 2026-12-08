@@ -100,3 +100,57 @@ export const HOW = {
     { n: "04", name: "Sustain", text: "We track who uses it, coach your champions and fix what isn’t working." },
   ],
 };
+
+export const SAVINGS = {
+  name: "Savings",
+  title: "Work out what AI could save you",
+  lead: "Rough numbers for now. In a call we replace them with yours.",
+  hoursLabel: "Hours freed each year",
+  valueLabel: "Value each year (₹)",
+  basis: "Based on 46 working weeks.",
+  action: "Get a plan with these numbers",
+  fig: { n: 6, name: "Hour counter" },
+};
+
+export const FAQ = {
+  name: "FAQ",
+  title: "Questions",
+  items: [
+    {
+      q: "Do you only train on Copilot?",
+      a: "No. Copilot is a core track. We also train on ChatGPT, Claude, Gemini and automation tools, whichever your company uses.",
+    },
+    {
+      q: "Can sessions be built around our team?",
+      a: "They can. We use your own documents, reports and workflows as examples, so people practise on real work.",
+    },
+    {
+      q: "Do you work with non-technical staff?",
+      a: "Most of the people we train don’t write code. Sessions are built for them.",
+    },
+    {
+      q: "Can you help after the training ends?",
+      a: "We offer follow-up coaching, champion programmes and adoption tracking.",
+    },
+  ],
+};
+
+export const CONTACT = {
+  name: "Contact",
+  title: "Tell us about your team",
+  lead: "Say what you want to change, and we’ll reply with a suggested plan.",
+  fields: {
+    name: "Your name",
+    company: "Company",
+    interest: "I’m interested in",
+    message: "What would you like to improve?",
+  },
+  interests: ["AI training", "AI consulting", "AI transformation programme", "Not sure yet"],
+  send: { gmail: "Send with Gmail", outlook: "Send with Outlook", app: "Use my email app" },
+  note: "Each button opens a ready email. Nothing is sent until you press send there.",
+  emailLabel: "Email",
+  copy: "Copy address",
+  copied: "Copied",
+};
+
+export const FOOTER = { copyright: "© 2026 WogNext" };
