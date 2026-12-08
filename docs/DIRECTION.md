@@ -72,56 +72,50 @@ Google Fonts request.
   in more than two sections.
 - Corner radius 3 px everywhere. No pills. No shadows: plates are `--plate` with a 1 px `--rule` border.
 
-### Motion
+### Motion: one tempo, and every move means something
 
-Owner, 2026-12-08: "make this site a masterpiece, where is the motion on the site". The old rule ("nothing animates
-on scroll") was a reaction against generic fade-ups, and it left the page dead. The rule now: everything moves, and
-every motion comes from the page's own ideas (drawing a line, developing a print, a machine running, two hands
-reaching). Nothing is a generic fade-up.
+Owner, 2026-12-08: "the motion you have added is ass, it has no rhythm, it's not semantically aligned to anything".
+The cause: motion was a list of effects with unrelated timings, applied the same way to every section, so a rule
+drawing over the FAQ meant nothing. It is now a grammar.
 
-Curves and times (tokens in `tokens.css`):
-- `--ease-out`: `cubic-bezier(0.22, 1, 0.36, 1)` for entrances. `--ease-in-out`: `cubic-bezier(0.65, 0, 0.35, 1)` for
-  things that travel. Springs (stiffness 170, damping 26) for anything the pointer moves.
-- Small UI 180 ms. Reveals 600 to 900 ms. The hero's opening 2.4 s in total. Staggers 60 to 90 ms.
-- Transform and opacity only, plus `clip-path` for wipes. Never animate width, height or top/left. Scroll-linked work
-  uses CSS scroll-driven animations (`animation-timeline: view()`) where supported, and appears complete elsewhere.
+**Tempo.** One beat: `--beat: 125ms`. Every duration and every delay on the page is a whole number of beats (125,
+250, 375, 500, 750, 1000 ms...). Staggers are one beat. That shared pulse is the rhythm.
 
-The choreography (tightened after the independent review, `docs/notes/neon-hero-motion.md`: three big moments,
-everything else quiet and quick):
-1. **Hero opening (on load), about 1.1 s in all.** The h1 is readable at once: its lines rise out of a mask (500 ms,
-   `--ease-out`, 70 ms apart), starting at 0. Over the same window the two hands slide in toward the gap, each 120 px
-   from its own side at the same speed (1.0 s, `--ease-out`), Adam fading up from 0 and the X-ray developing like a
-   print (its opacity and contrast from nothing to full). The lead and buttons fade up 8 px from 300 ms. Buttons are
-   clickable from 0. Then the film's loop takes over (the red runs to the tip).
-2. **Hero on scroll.** As the hero scrolls away, the hands part slightly (24 px each, linked to scroll). Entrance and
-   scroll transforms live on separate wrapper elements so they never overwrite each other.
-3. **Sections arrive by being drawn.** As a section enters, its top rule draws across (600 ms, `--ease-in-out`); its
-   label, h2 and content come in overlapped with it (h2 out of its mask at 120 ms, content 8 px at 200 ms, 50 ms
-   stagger), so each section is settled within 900 ms. No typewriter text. If the section enters during a fast
-   scroll or after an anchor jump, it appears in its final state at once.
-4. **Numbers.** The Savings readouts count up on first view (900 ms) and roll digit by digit like the counter's
-   drums when a slider moves, interruptibly. The step tables' totals count once on first view; their row numbers
-   don't. Animated digits are `aria-hidden` beside the real value for screen readers, and slider updates reach an
-   `aria-live="polite"` region debounced to 500 ms.
-5. **The machines run when seen.** The work line starts its tour when half in view, and pauses off screen and on
-   `visibilitychange`. Moving parts animate as grouped `<g>` transforms, never through React re-renders. Each
-   Services card's station plays its own action on hover or focus, and idles otherwise. The hour counter's drums roll
-   from 000000 to the value on first view.
-6. **Lists and tables.** The training topics reveal row by row (40 ms stagger) on first view. Switching steps
-   crossfades the panel (200 ms) with no row re-entry, so arrow-key scrubbing stays fast. The step tabs' 2 px
-   underline slides between tabs on the spring.
-7. **Interaction.** Buttons press 1 px with the arrow sliding 3 px. Links draw their underline from the left. FAQ
-   answers open with a CSS transition on `grid-template-rows` (240 ms; acceptable layout cost for one short block,
-   no JS spring), and the icon's vertical bar rotates 90° to lie flat, turning + into −. Interest tiles fill their
-   square on a 120 ms scale-in. The header gains its bottom rule by drawing it.
-8. **Anchor jumps.** Smooth scroll that stops the moment the visitor wheels or touches, with `scroll-margin-top` for
-   the sticky header. No redraw on arrival.
+**Verbs.** Each moving thing does what its content is, and only that:
+- *reach* the two hands (the hero, `docs/HERO-STORYBOARD.md`);
+- *answer* the red signal running down the machine's finger;
+- *mark* the promise ("pay off") underlining itself at the spark;
+- *count* hours, the only numbers that move, because hours are what WogNext gives back;
+- *run* the machines (the work line, the stations, the counter's drums);
+- *sequence* things that happen in order (steps, "What happens next").
+Anything that doesn't fit a verb doesn't move. Stillness is part of the rhythm.
 
-Reduced motion: every item above is off. Content appears in its final state, the film shows its poster, the
-machines rest at a readable pose, numbers show their values, and scrolling is instant.
+**Section by section:**
+- Hero: `docs/HERO-STORYBOARD.md`, retimed to the beat.
+- Tools row: still.
+- Services: as the section arrives, the three stations run once each, left to right, one beat apart: the press
+  seats a cartridge (training), the arch scans a stack (consulting), the rack takes a finished tray
+  (transformation). The three ways are shown working. On hover or focus each runs again. Text is simply there.
+- Topics: still, except the three MOST ASKED rows, whose tags light one after another on arrival (one beat apart).
+- How it works: the work line runs (its tour starts half in view). The tab underline slides on the spring. The
+  totals count. Nothing else.
+- Savings: on arrival the counter's drums roll from 000000 to the default value, and the readouts count in step
+  with them (same duration, 6 beats). Moving a slider rolls both together.
+- FAQ: still on arrival. Answers open on 2 beats.
+- Contact: "What happens next" plays as a sequence on arrival: 01, 02, 03 mark one after another (2 beats apart),
+  with a hairline connecting them drawn through the three numbers. It's the only rule that draws, because it
+  joins steps that happen in order.
+- Footer: still.
 
-Budget: 60 fps at 1440 on this laptop and at 390 under 4× CPU throttle. Nothing shifts layout, and no animation
-blocks reading or clicking. The art director checks each item live, frame by frame where it matters, before it ships.
+**Removed:** the per-section rule draw, label typing, h2 mask rise and 8 px content settle on every section, all
+of it. Content is present when it arrives. Headings don't animate outside the hero.
+
+**Interaction**, on the beat: buttons press 1 px with the arrow sliding 3 px (1 beat); links draw their underline
+(2 beats); interest tiles fill (1 beat); the header rule draws when the page scrolls (2 beats).
+
+**Rules.** Transform, opacity and clip-path only. If a section arrives during a fast scroll or an anchor jump, it is
+shown in its final state. Reduced motion: every item off, final states shown. Each moving piece is judged by a
+frame strip against its verb before it ships.
 
 ### Controls
 
