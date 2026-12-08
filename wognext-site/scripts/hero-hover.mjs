@@ -1,4 +1,4 @@
-// Hero hover proofs at 1440 (2x): the ink loupe with the cursor on Adam's forearm, wrist and fingers (100 %
+// Hero hover proofs at 1440 (2x): the fresco window with the cursor on Adam's forearm, wrist and fingers (100 %
 // crops around the cursor), a leave strip, E1 (the call to action hovered) and E2 (the gap's cue).
 //   node scripts/hero-hover.mjs
 import { chromium } from "playwright-core";
@@ -22,7 +22,7 @@ for (const [name, [x, y]] of Object.entries(spots)) {
   await p.mouse.move(x, y, { steps: 8 });
   await p.waitForTimeout(700);
   const f = `${out}/hover-1440-${name}.png`;
-  await p.screenshot({ path: f, clip: { x: x - 150, y: y - 110, width: 300, height: 220 } });
+  await p.screenshot({ path: f, clip: { x: x - 170, y: y - 120, width: 340, height: 240 } });
   crops.push(f, name);
 }
 // leave: from the wrist off the arm, frames as the loupe fades over 2 beats
@@ -31,10 +31,10 @@ await p.waitForTimeout(700);
 const leave = [];
 const [wx, wy] = spots.wrist;
 await p.mouse.move(wx, wy - 220, { steps: 1 });
-for (const ms of [0, 80, 160, 260]) {
-  if (ms) await p.waitForTimeout(80);
+for (const ms of [0, 120, 240, 400]) {
+  if (ms) await p.waitForTimeout(ms === 400 ? 160 : 120);
   const f = `${out}/hover-1440-leave-${ms}.png`;
-  await p.screenshot({ path: f, clip: { x: wx - 150, y: wy - 110, width: 300, height: 220 } });
+  await p.screenshot({ path: f, clip: { x: wx - 170, y: wy - 120, width: 340, height: 240 } });
   leave.push(f, `leave +${ms} ms`);
 }
 // E1: the call to action hovered: both fingertips lean in, the robot's tip warms

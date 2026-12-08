@@ -24,6 +24,7 @@ type Props = {
   video: RefObject<HTMLVideoElement | null>;
   tone: string;
   flow: string; // the baked flow texture: the direction Adam's lines run (engrave-bake.py)
+  colour?: string; // the fresco's colour cut-out, revealed under the cursor (fine pointers)
   toneSize: { width: number; height: number };
   tip: { x: number; y: number }; // Adam's fingertip, shares of his picture
   wrist: number; // Adam's wrist x, share of his picture
@@ -72,6 +73,8 @@ uniform sampler2D uFilm;
 uniform sampler2D uMask;   // the X-ray's blurred silhouette (scripts/film-mask.py): where the churn may be
 uniform float uMaskOk;
 uniform float uLean;       // px the fingertips lean toward the gap (the arms follow less)
+uniform sampler2D uColour; // the fresco's colour cut-out, for the window under the cursor (straight alpha)
+uniform float uColourOk;
 uniform float uLeanA;      // px Adam's index alone lifts toward the gap: hovering his arm, he is ready to reach
 uniform vec2 uArc[10];     // the spark between the fingertips, as a jagged line, in canvas CSS px
 uniform float uArcA;
@@ -203,16 +206,30 @@ vec4 scene(vec2 css, vec2 at) {
   local.x -= (uLean + uLeanA) * pow(alongA, 3.0);
   vec2 adam = vec2(0.0);
   if (local.x > -2.0 && local.y > -2.0 && local.x < uAdamSize.x + 2.0 && local.y < uAdamSize.y + 2.0) adam = adamInk(local);
-  float a = adam.x;
+  // the fresco window: under the cursor the burin lines fade into Michelangelo's paint, over the outer
+  // ${LOUPE.edge * 100} % of the radius; the paint is the fresco's own colour, lifted a little to sit on the paper
+  float rk = 0.0;
+  vec4 fresco = vec4(0.0);
+  if (uLoupe.z > 0.001 && uColourOk > 0.5) {
+    rk = uLoupe.z * (1.0 - smoothstep(${(LOUPE.radius * (1 - LOUPE.edge)).toFixed(1)}, ${LOUPE.radius.toFixed(1)}, distance(local, uLoupe.xy)));
+    vec2 fuv = local / uAdamSize;
+    if (rk > 0.0 && fuv.x >= 0.0 && fuv.y >= 0.0 && fuv.x <= 1.0 && fuv.y <= 1.0) fresco = texture2D(uColour, fuv);
+  }
+  // the lines fade more slowly than the paint comes in, and are drawn over it: in the outer ring the
+  // engraving lies on the painting and dissolves into it
+  float a = adam.x * (1.0 - rk * rk);
+  float pa = fresco.a * rk;
+  vec3 paint = mix(fresco.rgb / max(fresco.a, 1e-3), vec3(1.0), 0.06) * uPaper;
   float behind = waveBehind(at);
   float flash = waveFlash(at);
   vec3 m = vec3(1.0);
   if (css.x > uFilmRect.x - 2.0 && css.y > uFilmRect.y - 2.0 && css.x < uFilmRect.x + uFilmRect.z + 2.0 && css.y < uFilmRect.y + uFilmRect.w + 2.0) m = machine(css, behind, flash);
   // the burin's cutting edge glows warm; behind the front Adam's ink warms, fading behind it
   vec3 inkNow = mix(uInk, uSignal, max(0.35 * adam.y, 0.4 * flash));
-  vec3 target = mix(uPaper * m, inkNow, a);        // the film multiplied onto the paper, the engraving on top
+  vec3 target = mix(uPaper * m, paint, pa);        // the film multiplied onto the paper; the fresco under the cursor
+  target = mix(target, inkNow, a);                // the engraving on top
   target = mix(target, uInk, g);                  // the paper's own grain
-  float alpha = max(max(a, g), clamp((1.0 - min(m.r, min(m.g, m.b))) * 40.0, 0.0, 1.0));
+  float alpha = max(max(max(a, g), pa), clamp((1.0 - min(m.r, min(m.g, m.b))) * 40.0, 0.0, 1.0));
   return vec4(target - uPaper * (1.0 - alpha), alpha);
 }
 
@@ -287,7 +304,7 @@ const steer = (c: Clock, on: boolean, ms: number, instant: boolean) => {
   return true;
 };
 
-export function HandsCanvas({ adam, film, video, tone, flow, toneSize, tip, wrist, poster, mask, reveal, generate, warm, hold, interactive, onReady }: Props) {
+export function HandsCanvas({ adam, film, video, tone, flow, colour, toneSize, tip, wrist, poster, mask, reveal, generate, warm, hold, interactive, onReady }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const engraveClock = useRef(newClock());
   const genClock = useRef(newClock());
@@ -337,7 +354,7 @@ export function HandsCanvas({ adam, film, video, tone, flow, toneSize, tip, wris
       tone: u("uTone"), toneOk: u("uToneOk"), adamInv: u("uAdamInv"), adamSize: u("uAdamSize"), light: u("uLight"),
       reveal: u("uReveal"), warm: u("uWarm"), tip: u("uTip"), wrist: u("uWrist"), rings: u("uRings"), period: u("uPeriod"), flowTex: u("uFlow"), sdf: u("uSdfCss"),
       contour: u("uContour"), mask: u("uMask"), maskOk: u("uMaskOk"),
-      lean: u("uLean"), leanA: u("uLeanA"), loupe: u("uLoupe"), arc: u("uArc"), arcA: u("uArcA"), film: u("uFilm"), filmOk: u("uFilmOk"), filmRect: u("uFilmRect"), gen: u("uGen"),
+      lean: u("uLean"), leanA: u("uLeanA"), loupe: u("uLoupe"), colour: u("uColour"), colourOk: u("uColourOk"), arc: u("uArc"), arcA: u("uArcA"), film: u("uFilm"), filmOk: u("uFilmOk"), filmRect: u("uFilmRect"), gen: u("uGen"),
       time: u("uTime"), robotWrist: u("uRobotWrist"), robotTip: u("uRobotTip"), wave: u("uWave"), wave2: u("uWave2"), wave3: u("uWave3"),
     };
     const css = getComputedStyle(film.current?.closest(".creation-in") ?? band); // the hands' own measurements
@@ -355,6 +372,7 @@ export function HandsCanvas({ adam, film, video, tone, flow, toneSize, tip, wris
     gl.uniform1i(U.film, 1);
     gl.uniform1i(U.mask, 2);
     gl.uniform1i(U.flowTex, 3);
+    gl.uniform1i(U.colour, 4);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
@@ -373,6 +391,27 @@ export function HandsCanvas({ adam, film, video, tone, flow, toneSize, tip, wris
     const filmTex = makeTex(1);
     const maskTex = makeTex(2);
     const flowTex = makeTex(3);
+    const colourTex = makeTex(4);
+    // The fresco's colour, for the window under the cursor: loaded only once a fine pointer moves over the
+    // hero, so it never weighs on the first paint
+    let colourOk = false;
+    let colourAsked = false;
+    const askColour = () => {
+      if (colourAsked || !colour) return;
+      colourAsked = true;
+      const img = new Image();
+      img.decoding = "async";
+      img.onload = () => {
+        gl.activeTexture(gl.TEXTURE4);
+        gl.bindTexture(gl.TEXTURE_2D, colourTex);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); // no dark fringe where the cut-out's edge filters
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        colourOk = true;
+        go();
+      };
+      img.src = colour;
+    };
     let maskOk = false;
     if (mask) {
       const mi = new Image();
@@ -661,10 +700,11 @@ export function HandsCanvas({ adam, film, video, tone, flow, toneSize, tip, wris
           }
         }
       }
-      loupe.a = onArm ? Math.min(1, loupe.a + dt / (LOUPE.fadeMs / 1000)) : Math.max(0, loupe.a - dt / (LOUPE.fadeMs / 1000));
+      loupe.a = onArm ? Math.min(1, loupe.a + dt / (LOUPE.openMs / 1000)) : Math.max(0, loupe.a - dt / (LOUPE.closeMs / 1000));
       if (loupe.a === 0) loupe.init = false;
       loupe.on = onArm;
       gl.uniform3f(U.loupe, loupe.x, loupe.y, loupe.a);
+      gl.uniform1f(U.colourOk, colourOk ? 1 : 0);
       for (let i = 0; i < 4; i++) {
         lean.v += ((leanGoal - lean.x) * 170 - lean.v * 26) * (dt / 4);
         lean.x += lean.v * (dt / 4);
@@ -719,6 +759,7 @@ export function HandsCanvas({ adam, film, video, tone, flow, toneSize, tip, wris
       pointer.x = e.clientX;
       pointer.y = e.clientY;
       pointer.on = e.pointerType === "mouse" || e.pointerType === "pen";
+      if (pointer.on && fine.matches) askColour();
       const map = adamMap(el.getBoundingClientRect());
       const reach = adam.current?.parentElement?.parentElement?.getBoundingClientRect();
       if (!map || !reach) return;

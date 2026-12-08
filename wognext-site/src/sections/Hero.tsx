@@ -101,6 +101,7 @@ function gapMidpoint(band: HTMLElement, filmPlays: boolean) {
 const ADAM = {
   tone: "/media/adam-arm-tone.webp",
   flow: "/media/adam-arm-flow.webp",
+  colour: "/media/adam-arm-colour.webp", // the fresco's own colour, under the cursor (art-in/adam-arm.png)
   still: "/media/adam-arm-engrave.webp",
   width: 1544,
   height: 446,
@@ -556,6 +557,7 @@ export function Hero() {
             video={video}
             tone={ADAM.tone}
             flow={ADAM.flow}
+            colour={ADAM.colour}
             toneSize={ADAM}
             tip={ADAM.tip}
             wrist={ADAM.wrist}
