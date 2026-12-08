@@ -12,7 +12,7 @@ export type Station = "fit" | "scan" | "output";
 const LABELS: Record<Station, string> = {
   fit: "A press seats the Copilot in Outlook cartridge in the email tray, and its paper stack presses down from 30 to 18 hours.",
   scan: "The scan arch's dial reads the email tray at 30 hours a week as a tag plate drops into its holder.",
-  output: "The output rack at the end of the line, with the six fitted trays stacked in its two bays.",
+  output: "The end of the line: the six fitted trays stacked in the output rack, and the hour counter at 50 hours saved a week.",
 };
 
 type Art = typeof import("./workline-stations-art");

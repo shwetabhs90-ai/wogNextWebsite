@@ -754,6 +754,9 @@ function posed(svg, t) {
   attr("carriage", tr([0, g.y - LINE.beltV, 0]));
   out = out.replace(/(<g data-part="gripper">)[\s\S]*?(<\/g><\/g><\/g>)/, (_, open, close) => `${open}${W.gripperSvg(OUT.x, LINE.beltV, g.z, g.open)}${close}`);
   out = out.replace(/data-part="seams" d="[^"]*"/, `data-part="seams" d="${W.seamD(LINE.beltV + t * LINE.speed)}"`);
+  // The counter's drums, at the hours saved so far (whole hours: a still never shows a drum mid-roll).
+  const counted = Math.round(st.counted);
+  for (let i = 0; i < 6; i++) out = out.replace(`data-drum="${i}"`, `data-drum="${i}" transform="translate(0 ${W.f2(-(Math.floor(counted / 10 ** i) % 10) * HC.PITCH)})"`);
   return out;
 }
 
@@ -788,8 +791,8 @@ const CROPS = {
   scan: { box: { x0: 196, x1: 244, y0: -4, y1: 70, z0: 26, z1: 118 }, t: email.at.scan + 1.35, lit: "discover" },
   // FIG. 2: the press seating Copilot in Outlook's cartridge in the email tray.
   fit: { box: { x0: 704, x1: 784, y0: -36, y1: 30, z0: 22, z1: 128 }, t: email.at.press + 0.85, lit: "build" },
-  // FIG. 4: the output rack with all six fitted trays stacked in its two bays.
-  output: { box: { x0: 902, x1: 972, y0: -92, y1: 92, z0: 0, z1: 132 }, t: M.RESET_AT - 0.2, lit: "" },
+  // FIG. 4: the output rack with all six fitted trays stacked in its two bays, and the counter at 50.
+  output: { box: { x0: 902, x1: 1112, y0: -128, y1: 92, z0: 0, z1: 120 }, t: M.RESET_AT - 0.2, lit: "sustain" },
 };
 
 function cropSvg(name, { box, t, lit }) {
