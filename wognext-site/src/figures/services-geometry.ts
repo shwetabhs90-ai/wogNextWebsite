@@ -371,8 +371,11 @@ export function keyAt(r: number, j: number): Pt {
 
 
 // ---------------------------------------------------------------------------------------------
-// The camera: the page's one azimuth and elevation, at one scale for all three, each centred in
-// its own 5:4 frame.
+// The camera: the page's one azimuth and elevation, each machine centred in its own 5:4 frame. They
+// share one scale, except the gear train: its train runs almost level across the screen, so at the
+// others' scale it sits short in its frame. It is drawn 1.22 times larger, cropped at the ends of its
+// bench plate, so the three carry about the same inked area (docs/EDIT-1.md, item 5). `shift` moves
+// a machine down its frame, in drawing units, to centre what is inked (measured from the captures).
 const unit: Projection = { origin: [0, 0], scale: 1, azimuth: CAMERA.azimuth, elevation: CAMERA.elevation };
 function boxOf(points: P3[]) {
   const flat = points.map((p) => k.iso(p, unit));
@@ -383,26 +386,42 @@ function boxOf(points: P3[]) {
 const corners = (pl: Plan, z0: number, z1: number) => k.boxCorners(pl, z0, z1) as P3[];
 export const BOUNDS: Record<"balance" | "gears" | "typewriter", P3[]> = {
   balance: [...corners(BAL.plate, -BAL.plateH - BAL.footH, 0), [0, 0, 128], [-88, 0, 124], [88, 0, 124]],
-  gears: [...corners(GEAR.plate, -GEAR.plateH - GEAR.footH, 0), ...GEARS.map(({ c }) => [c[0], c[1], GEAR.z + GEAR.h + 10] as P3)],
+  // The train, not its plate: the gears' rims and arbor tops, the motor and the controller. The
+  // plate's ends run out of the frame.
+  gears: [
+    ...GEARS.flatMap(({ c, r }) =>
+      [0, 1, 2, 3, 4, 5, 6, 7].flatMap((j) => {
+        const a = (j / 8) * Math.PI * 2;
+        const x = c[0] + (r + GEAR.addendum) * Math.cos(a);
+        const y = c[1] + (r + GEAR.addendum) * Math.sin(a);
+        return [[x, y, GEAR.z], [x, y, GEAR.z + GEAR.h]] as P3[];
+      }),
+    ),
+    ...GEARS.map(({ c }) => [c[0], c[1], ARBOR.top] as P3),
+    ...GEARS.slice(0, 1).flatMap(({ c }) => corners({ x: c[0] - 11, y: c[1] - 11, w: 22, d: 22, r: 0 }, 0, 16)),
+    ...GEARS.slice(0, 1).flatMap(({ c }) => corners({ x: c[0] + CONTROLLER.x0, y: c[1] + CONTROLLER.y0, w: CONTROLLER.x1 - CONTROLLER.x0, d: CONTROLLER.y1 - CONTROLLER.y0, r: 0 }, 0, 16)),
+  ],
   typewriter: [...corners(TW.plate, -TW.plateH - TW.footH, 0), [0, -70, 112]],
 };
 const SCALE = Math.min(
-  ...Object.values(BOUNDS).map((points) => {
+  ...[BOUNDS.typewriter, BOUNDS.balance].map((points) => {
     const b = boxOf(points);
     return Math.min((WIDTH - PAD * 2) / (b.right - b.left), (HEIGHT - PAD * 2) / (b.down - b.up));
   }),
 );
-function centred(points: P3[]): Projection {
+const FRAME = { typewriter: { size: 1, shift: 8 }, balance: { size: 1, shift: 0 }, gears: { size: 1.22, shift: -42 } };
+function centred(points: P3[], { size, shift }: { size: number; shift: number }): Projection {
   const b = boxOf(points);
+  const scale = SCALE * size;
   return {
-    origin: [WIDTH / 2 - ((b.left + b.right) / 2) * SCALE, HEIGHT / 2 - ((b.up + b.down) / 2) * SCALE],
-    scale: SCALE,
+    origin: [WIDTH / 2 - ((b.left + b.right) / 2) * scale, HEIGHT / 2 + shift - ((b.up + b.down) / 2) * scale],
+    scale,
     azimuth: CAMERA.azimuth,
     elevation: CAMERA.elevation,
   };
 }
 export const PROJ = {
-  balance: centred(BOUNDS.balance),
-  gears: centred(BOUNDS.gears),
-  typewriter: centred(BOUNDS.typewriter),
+  balance: centred(BOUNDS.balance, FRAME.balance),
+  gears: centred(BOUNDS.gears, FRAME.gears),
+  typewriter: centred(BOUNDS.typewriter, FRAME.typewriter),
 };

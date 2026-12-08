@@ -63,7 +63,7 @@ export function build({ pilot = 0, lifts = [0, 0, 0, 0, 0] } = {}) {
   const leverTube = T.R.route("ctl.switch.lever", lever, 0.7, {});
   put("ctl.switch.pivot", pivot, S(G.sphereOf(pivot, 1.3, P), { tone: "mid" }), [rec(A.ball(pivot, 1.3, { name: "ctl.switch.pivot" }))]);
   put("ctl.switch.lever", knob, tubePieces(lever, 0.7, P, { maxLength: 400 }).map((piece) => tubeSvg(piece, { tone: "mid" })).join("") + S(G.sphereOf(knob, 1.5, P), { tone: "mid" }), [...leverTube, rec(A.ball(knob, 1.5, { name: "ctl.switch.ball" }))]);
-  post("ctl.knob", knx, kny, 4.6, CZ, 4, {}, { extra: L(k.knurl(knx, kny, 4.6, CZ + 0.4, CZ + 3.6, 26, P), { tone: "lo" }) + L(k.lineOnTop([knx, kny], [knx + 3.4 * Math.cos(0.6), kny - 3.4 * Math.sin(0.6)], CZ + 4, P), { tone: "mid" }) });
+  post("ctl.knob", knx, kny, 4.6, CZ, 4, {}, { extra: L(k.knurl(knx, kny, 4.6, CZ + 0.4, CZ + 3.6, 26, P), { tone: "lo" }) + L(k.lineOnTop([knx, kny], [knx + 3.4 * Math.cos(0.6), kny - 3.4 * Math.sin(0.6)], CZ + 4, P), { tone: "mid", free: "end" }) });
   // A status window on its front face.
   const win = plan(ctl.x + ctl.w, ctl.x + ctl.w + 0.6, ctl.y + 8, ctl.y + 18, 0.4);
   box("ctl.window", win, 4, 4, { tone: "lo" }, { bevel: 0, steps: 2 });
