@@ -34,21 +34,9 @@
   text-align: start;
 }
 
-/* The plate mark (sections.css) presses only the drawing; FIG. 404 and its name are printed on the paper above
-   it, the hint and the status below, like an intaglio plate's margins */
+/* The plate mark (sections.css) presses only the drawing; the corners are printed on the paper around it */
 .nf .figure-card {
   display: grid;
-  gap: var(--s-2);
-}
-
-.nf .figure-card.plate {
-  background: none;
-  box-shadow: none;
-  border: 0; /* in print too, where the drawing alone gets the hairline frame */
-}
-
-.nf-card > .pc {
-  padding: var(--s-5);
 }
 
 .nf .figure-corners {

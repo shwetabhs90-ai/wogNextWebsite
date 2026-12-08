@@ -312,8 +312,10 @@ the same in every direction (a 9.8 KB alpha tile, set by an opacity token so the
 bevel is sharp and shallow, and the well is pressed paper a shade darker than the sheet, so the machines' white
 tops lift off it. Captions moved out onto the paper around the impression, like an intaglio plate's margins. In
 print the plate is a 0.5 pt hairline. Neon also caught that the figures' through-holes and edge fades were filled
-with the old card white; they now use the well. First on the 404 and Services, for the art director to check
-before the other figures follow. Proof: `docs/shots/plate/proto/`.
+with the old card white; they now use the well. It went first to the 404 and Services, then to every figure through
+one shared rule. On the caliper the well's veil was painted over the "+50 hours back" and greyed it out; the
+payoff now sits above it. Proof: `docs/shots/plate/proto/` and `docs/shots/plate/dpr1/` (every section at 1440 on
+a 1x screen, with corner crops: all four edges read).
 
 ### Media hooks
 - The savings figure before and after: the card, then the plate mark. The edge crop at 1x.

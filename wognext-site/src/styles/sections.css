@@ -37,12 +37,13 @@
 
 /* A plate mark: the figure pressed into the paper, not a card on it (tokens.css; docs/notes/neon-plate.md). Sharp
    and shallow, lit from the top-left like the engravings: a 1 px wall in shade top and left with a short soft fall
-   inside, a 1 px wall catching the light bottom and right, and a faint ring so a 1x screen keeps the edge. Inside,
-   the well: the paper pressed smooth, a little darker, with a third of the grain. The captions stay on the open
-   paper around it. Being worked on, 404 and Services first; the other figures' captions are still inside. */
-.plate,
+   inside, a 1 px wall catching the light bottom and right, and a faint ring so a 1x screen keeps all four edges.
+   Inside, the well: the paper pressed smooth, a little darker, with a third of the grain.
+   Only the drawing is pressed. A figure's captions (its corners: FIG. n and the name above, the hint and the
+   readout below) are printed on the open paper around the impression, like an intaglio plate's margins; the
+   caliper's payoff, laid over its drawing, stays inside. */
 .fig-plate > .fig-art,
-.nf-card > .pc {
+.plate.figure-card > :not(.figure-corners, .cl-payoff) {
   background: var(--well-veil);
   border-radius: var(--radius);
   box-shadow:
@@ -52,11 +53,25 @@
     0 0 0 1px color-mix(in srgb, var(--deboss-shade) 41%, transparent);
 }
 
-/* On paper the press leaves no shadow: a plate prints as a 0.5 pt hairline frame */
+/* The figure itself is not pressed: its corners sit 8 px off the impression, flush with its edges */
+.plate.figure-card {
+  gap: var(--s-2);
+  padding: 0;
+}
+
+.plate.figure-card > :not(.figure-corners, .cl-payoff) {
+  padding: var(--s-5);
+}
+
+/* The caliper's payoff is laid over its drawing: above the well, not under its veil */
+.plate.figure-card > .cl-payoff {
+  z-index: 1;
+}
+
+/* On paper the press leaves no shadow: a plate prints as a 0.5 pt hairline frame round the drawing */
 @media print {
-  .plate,
   .fig-plate > .fig-art,
-  .nf-card > .pc {
+  .plate.figure-card > :not(.figure-corners, .cl-payoff) {
     background: none;
     box-shadow: none;
     border: 0.5pt solid var(--ink-2);
