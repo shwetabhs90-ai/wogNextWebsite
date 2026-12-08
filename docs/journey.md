@@ -294,6 +294,10 @@ The 404 was checked on a build served by wrangler: / 200, unknown paths 404 with
   each deploy).
 
 ## Shipped · 2026-W50
+- The new site is live at https://wognext.unlocalhosted.com (2026-12-09, HEAD 1cf5734). It has the visitor-driven
+  hero (scroll, drag or Enter closes the gap), the caliper that pays back where the eye is, the micro-interactions, the
+  icon set and mark, the print sheet, the 404 page and the X-ray negative. Measured live: 1,499 KB on the first screen
+  at 1440 and 965 KB at 390 (goals: 900 and 500). The print still and the film poster are being trimmed.
 - The page prints as an A4 document a buyer can forward, and a mistyped link lands on a missing sheet,
   not a blank page ([The page as paper](#the-page-as-paper-a-missing-sheet-and-small-things-for-the-curious-2026-12-09)).
 - The brief, the FAQ, the header and the footer answer your hand: the calculator's trace plays where you can
@@ -303,4 +307,3 @@ The 404 was checked on a build served by wrangler: / 200, unknown paths 404 with
   ([The link preview shows the meeting](#the-link-preview-shows-the-meeting-2026-12-09)).
 - The page downloads well under half as much: the film as AV1 at two widths, so a 1440 screen gets about 880 KB on its
   first screen instead of 2,121, and a phone about 480 KB instead of 1,110 ([The page gets lighter](#the-page-gets-lighter-2026-12-09)).
-- (nothing shipped yet; the new site runs locally at http://localhost:5481)
