@@ -25,7 +25,10 @@ export const HERO = {
   hoursCaption: "Example: a 25-person finance and operations team",
   alt: "Michelangelo’s painted hand of Adam reaching toward an X-ray of a robot hand",
   // v3.1: a small mono line under the gap tells the story while the visitor closes it
-  steps: ["01 · Your team has the tools", "02 · We train them on their own work"],
+  steps: [
+    { n: "01", text: "Your team has the tools" },
+    { n: "02", text: "We train them on their own work" },
+  ],
   hint: { fine: "Scroll, or drag his hand", touch: "Scroll to reach" },
   bridge: "Close the gap", // the button in the gap: Enter, Space or → bridges it
 };

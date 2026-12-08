@@ -311,9 +311,11 @@ export function Hero() {
       }
       // the line under the gap and the hint change in place: nothing re-renders while the arm moves
       const hero = root.current;
-      const line = hero?.querySelector<HTMLElement>(".hero-step");
-      const text = HERO.steps[r >= RUNWAY.step2 ? 1 : 0];
-      if (line && line.textContent !== text) line.textContent = text;
+      const now = HERO.steps[r >= RUNWAY.step2 ? 1 : 0];
+      const n = hero?.querySelector<HTMLElement>(".hero-step-n");
+      const text = hero?.querySelector<HTMLElement>(".hero-step-text");
+      if (n && n.textContent !== now.n) n.textContent = now.n;
+      if (text && text.textContent !== now.text) text.textContent = now.text;
       hero?.querySelector<HTMLElement>(".hero-hint")?.toggleAttribute("data-gone", r >= RUNWAY.hintGone);
     });
   }, [still, contact, fireRing]);
@@ -512,8 +514,11 @@ export function Hero() {
         <div className="hero-payoff">
           {!still && (
             <p className="hero-steps" aria-hidden={isMet || undefined}>
-              <span className="label hero-step">{HERO.steps[0]}</span>
-              <span className="hero-hint" data-on={reached("ready") || undefined}>
+              <span className="small hero-step">
+                <span className="hero-step-n">{HERO.steps[0].n}</span>
+                <span className="hero-step-text">{HERO.steps[0].text}</span>
+              </span>
+              <span className="fine hero-hint" data-on={reached("ready") || undefined}>
                 {finePointer ? HERO.hint.fine : HERO.hint.touch}
               </span>
             </p>

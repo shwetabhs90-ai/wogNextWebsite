@@ -249,14 +249,22 @@
   transition: opacity var(--dur) var(--ease-out);
 }
 
+/* The story line at the Small size in the body face, its step number in mono, like the steps in How it
+   works; the hint under it at Fine. Both read at 1440 and 390 without leaning in. */
 .hero-step {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--s-2);
   color: var(--ink-2);
 }
 
-.hero-hint {
-  color: var(--ink-3);
+.hero-step-n {
   font-family: var(--font-mono);
-  font-size: var(--caption-size);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+}
+
+.hero-hint {
   opacity: 0;
   transition: opacity var(--dur-reveal) var(--ease-out);
 }
