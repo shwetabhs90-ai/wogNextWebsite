@@ -258,6 +258,12 @@
 }
 
 /* ---------- Mobile ---------- */
+@media (max-width: 480px) {
+  .hero-actions > .btn {
+    flex: 1 1 100%;
+  }
+}
+
 @media (max-width: 640px) {
   .hero {
     padding-top: var(--s-6);

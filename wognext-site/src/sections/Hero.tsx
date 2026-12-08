@@ -17,7 +17,9 @@ export function Hero() {
         </h1>
         <p className="lead">{HERO.lead}</p>
         <div className="hero-actions">
-          <ButtonLink href={PLAN_HREF}>{PLAN_LABEL}</ButtonLink>
+          <ButtonLink id="hero-cta" href={PLAN_HREF}>
+            {PLAN_LABEL}
+          </ButtonLink>
           <ButtonLink href={HERO.second.href} variant="second">
             {HERO.second.label}
           </ButtonLink>

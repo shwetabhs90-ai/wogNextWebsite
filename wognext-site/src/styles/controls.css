@@ -56,23 +56,6 @@
 }
 
 
-/* Tight: the same button with less side padding on narrow screens (the header) */
-@media (max-width: 480px) {
-  .btn-tight {
-    padding-inline: var(--s-3);
-  }
-
-  .btn-tight .btn-arrow {
-    display: none;
-  }
-}
-
-@media (max-width: 420px) {
-  .btn-tight {
-    padding-inline: var(--s-2);
-  }
-}
-
 /* Disabled: no red, no hover, no press */
 .btn:disabled,
 .btn[aria-disabled="true"] {

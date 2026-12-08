@@ -12,13 +12,14 @@ export const NAV = [
 
 export const PLAN_LABEL = "Get a plan for your team";
 export const PLAN_HREF = "#contact";
+export const PLAN_SHORT = "Get a plan";
 
 export const HERO = {
   label: "AI training and consulting for teams",
   title: ["Your team has the AI tools.", "Let’s make them pay off."],
   lead: "We train your people to use Copilot, ChatGPT, Claude and Gemini on the reports, emails, spreadsheets and meetings they already deal with. Sessions use your own documents, and we keep coaching after launch.",
   second: { href: "#how", label: "How it works" },
-  note: "Online or on site. Half-day workshops to multi-week programmes.",
+  note: "Online or on site. Half‑day workshops to multi‑week programmes.",
   caption: { n: 1, name: "Robot hand, X-ray" },
 };
 
@@ -39,10 +40,10 @@ export const SERVICES = {
       fig: { n: 2, name: "Keyboard", figure: "Keyboard" as Figure, label: "A keyboard whose keys sink under the pointer" },
       line: "Live, hands-on sessions people use the same day.",
       items: [
-        "Microsoft Copilot in Word, Excel, PowerPoint, Outlook and Teams.",
-        "ChatGPT, Claude and Gemini for daily work.",
-        "Prompt writing that gets reliable results.",
-        "Tracks for managers, HR, finance, sales and operations.",
+        "Microsoft Copilot in Word, Excel, PowerPoint, Outlook and Teams",
+        "ChatGPT, Claude and Gemini for daily work",
+        "Prompt writing that gets reliable results",
+        "Tracks for managers, HR, finance, sales and operations",
       ],
     },
     {
@@ -50,10 +51,10 @@ export const SERVICES = {
       fig: { n: 3, name: "Loupe", figure: "Loupe" as Figure, label: "A loupe moving over a ruled sheet" },
       line: "Advice on where AI is worth paying for, and where it isn’t.",
       items: [
-        "AI readiness assessment.",
-        "Use cases ranked by cost and impact.",
-        "Tool and licence review.",
-        "Policy, privacy and responsible-use guidelines.",
+        "AI readiness assessment",
+        "Use cases ranked by cost and impact",
+        "Tool and licence review",
+        "Policy, privacy and responsible-use guidelines",
       ],
     },
     {
@@ -61,10 +62,10 @@ export const SERVICES = {
       fig: { n: 4, name: "Settle", figure: "Settle" as Figure, label: "Scattered tiles settling into a tree around a hub" },
       line: "From the first pilot team to the whole company.",
       items: [
-        "Workflow redesign and automation.",
-        "Pilot teams and internal AI champions.",
-        "Adoption tracking.",
-        "Support after launch.",
+        "Workflow redesign and automation",
+        "Pilot teams and internal AI champions",
+        "Adoption tracking",
+        "Support after launch",
       ],
     },
   ],

@@ -57,8 +57,13 @@
   }
 }
 
-.header-cta {
+.header-cta,
+.header-cta-short {
   flex: none;
+}
+
+.header-cta-short {
+  display: none;
 }
 
 .menu-btn {
@@ -102,6 +107,23 @@
     display: none;
   }
 
+  .header-cta {
+    display: none;
+  }
+
+  .header-cta-short {
+    display: inline-flex;
+    transition:
+      opacity var(--dur) var(--ease),
+      visibility var(--dur) var(--ease),
+      background-color var(--dur) var(--ease);
+  }
+
+  .header[data-hero-cta="true"] .header-cta-short {
+    visibility: hidden;
+    opacity: 0;
+  }
+
   .menu-btn {
     display: inline-flex;
   }
@@ -110,12 +132,5 @@
 @media (min-width: 901px) {
   .header-panel {
     display: none;
-  }
-}
-
-/* Wordmark, the full button label and Menu share 350 px at 390 wide */
-@media (max-width: 420px) {
-  .header-bar {
-    gap: var(--s-1);
   }
 }
