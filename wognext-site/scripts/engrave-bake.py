@@ -137,7 +137,7 @@ def lines(u, width, fwu):  # as the shader: a line thinner than a pixel fades wi
 
 # Stage two of the cut (src/figures/engrave.ts, CUT; the hero's light: ENGRAVE_LIGHT 0.35, gain 6), lit from
 # where the light rests (LIGHT_AT_REST: a quarter of his width left of him, 0.35 of his height above)
-CUT = dict(paperAbove=0.985, paperFrom=0.92, rimPx=10.0, hatchBelow=0.1, hatchAngle=22.0, sweepBelow=0.35, sweepAngle=40.0)
+CUT = dict(paperAbove=0.999, paperFrom=0.988, minWidth=0.2, density=1.15, rimPx=10.0, hatchBelow=0.1, hatchAngle=22.0, sweepBelow=0.35, sweepAngle=40.0)
 LIGHT, GAIN = 0.35, 6.0
 Wc, Hc = display_w, display_w * H / W  # his size in CSS px
 lx, ly = -0.25 * Wc, -0.35 * Hc
@@ -157,6 +157,7 @@ ndl = (nx * Lx + ny * Ly + Lz) / (nn * Ln)
 lit = np.clip((ndl - Lz / Ln) * GAIN, -LIGHT, LIGHT)
 d = np.clip(dark2 * (1 - lit), 0, 1)
 d = d * (0.7 + 0.3 * np.clip(xx / (WRIST * display_w), 0, 1))  # the arm leads the eye to the hand
+d = np.clip(d * CUT["density"], 0, 1)
 smooth = lambda e0, e1, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - e0) / (e1 - e0), 0, 1))
 # the contour: heavier on the side away from the light, gone where the edge faces it
 ox, oy = tap(sdfn, k, 0) - tap(sdfn, -k, 0), tap(sdfn, 0, k) - tap(sdfn, 0, -k)
@@ -169,7 +170,7 @@ contour = np.clip((cw - np.abs(sdf_css)) / aa1 + 0.5, 0, 1) * np.clip(cw * 2 / a
 light = 1 - d
 opn = 1 - smooth(CUT["paperFrom"], CUT["paperAbove"], light)
 opn = np.maximum(opn, 0.8 * (1 - smooth(CUT["rimPx"] * 0.4, CUT["rimPx"], -sdf_css)))
-wid = opn * np.minimum(0.10 + 0.5 * d, 0.55)
+wid = opn * np.clip(0.10 + 0.5 * d, CUT["minWidth"], 0.55)
 ink = lines(u, wid * g2, uw)
 ink = np.maximum(ink, lines(u + 0.5, wid * g2, uw) * np.clip((0.6 - g2) / 0.15, 0, 1))
 per = FLOW_PERIOD * display_w / W / rings  # CSS px between the lines
