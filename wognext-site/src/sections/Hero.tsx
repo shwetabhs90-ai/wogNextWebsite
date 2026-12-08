@@ -99,8 +99,8 @@ function gapMidpoint(band: HTMLElement, filmPlays: boolean) {
 /* Adam's arm, upper arm to fingertip: engraved from a baked tone texture (scripts/engrave-bake.py), or
    the baked engraving itself when still. The tip matches --hand-tip-x and --hand-tip-y in hero.css. */
 const ADAM = {
-  tone: "/media/adam-arm-tone.png",
-  flow: "/media/adam-arm-flow.png",
+  tone: "/media/adam-arm-tone.webp",
+  flow: "/media/adam-arm-flow.webp",
   still: "/media/adam-arm-engrave.webp",
   width: 1544,
   height: 446,
@@ -556,7 +556,7 @@ export function Hero() {
             tip={ADAM.tip}
             wrist={ADAM.wrist}
             poster={poster}
-            mask="/media/hero-wide-mask.png"
+            mask="/media/hero-wide-mask.webp"
             reveal={{ on: reached("arrive") || hurried, ms: ENGRAVE.ms, instant: hurried }}
             generate={{ on: reached("arrive") || hurried, ms: GENERATE.ms, instant: hurried }}
             warm={{ on: isMet, ms: WARM.ms }}

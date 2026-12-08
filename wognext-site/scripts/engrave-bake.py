@@ -69,6 +69,8 @@ dark = dark + 0.35 * (dark * dark * (3 - 2 * dark) - dark)  # a gentle S-curve
 
 tone = np.stack([dark, np.zeros_like(dark), np.clip(0.5 + sdf / (2 * SDF_RANGE), 0, 1)], -1)
 Image.fromarray((tone * 255 + 0.5).astype(np.uint8), "RGB").save(pre + "-tone.png")
+# what the page loads: the same pixels as lossless WebP, about 40 % smaller (8586b58)
+Image.open(pre + "-tone.png").save(pre + "-tone.webp", "WEBP", lossless=True, exact=True, method=6)
 
 # The flow: geodesic distance from the shoulder (the left edge), inside the silhouette, at half resolution.
 s = 2
@@ -104,6 +106,7 @@ spread = np.clip(np.hypot(gx, gy), 0.2, 1.0)[iy, ix]  # < 1 where the rings spre
 th = 2 * np.pi * geo / FLOW_PERIOD
 flow = np.stack([0.5 + 0.5 * np.cos(th), 0.5 + 0.5 * np.sin(th), spread], -1)
 Image.fromarray((flow * 255 + 0.5).astype(np.uint8), "RGB").save(pre + "-flow.png")
+Image.open(pre + "-flow.png").save(pre + "-flow.webp", "WEBP", lossless=True, exact=True, method=6)
 
 # The rest state, the same maths as the shader, from the saved 8-bit textures, at 2x for a display width on a
 # 2x screen (3 CSS px lines).

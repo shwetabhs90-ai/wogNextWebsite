@@ -31,4 +31,7 @@ haze = np.clip(haze / max(np.percentile(haze, 99), 1e-6), 0, 1) ** 0.9
 rg = np.stack([soft, mid, haze], -1)
 small = Image.fromarray((rg * 255 + 0.5).astype(np.uint8), "RGB").resize((W // 4, H // 4), Image.LANCZOS)
 small.save(out)
+# what the page loads: the same pixels as lossless WebP (8586b58)
+if out.endswith(".png"):
+    small.save(out[:-4] + ".webp", "WEBP", lossless=True, exact=True, method=6)
 print("ok", small.size)
