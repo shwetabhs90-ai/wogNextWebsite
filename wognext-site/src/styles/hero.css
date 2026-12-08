@@ -452,6 +452,39 @@
   outline-offset: 0;
 }
 
+/* E2 (docs/MICRO.md): with a pointer that hovers, the ring is a cue that comes when you near the gap: a
+   hairline that grows from 0.85 and fades in over a beat (on touch it stays, there is no hover) */
+@media (hover: hover) and (pointer: fine) {
+  .gap-bridge::before {
+    transform: scale(0.85);
+    transition:
+      opacity var(--dur) var(--ease-out),
+      transform var(--dur) var(--ease-out);
+  }
+
+  .hero[data-ready] .gap-bridge::before {
+    opacity: 0;
+  }
+
+  .hero .gap-bridge:is(:hover, :focus-visible)::before {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+}
+
+/* E1: hovering or focusing "Get a plan for your team" warms the machine's waiting tip (the canvas leans
+   both fingertips in); after contact it only leans */
+@media (hover: hover) and (pointer: fine) {
+  .hero[data-ready]:has(#hero-cta:is(:hover, :focus-visible)) .tip-glow {
+    animation: none;
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.3);
+    transition:
+      opacity var(--dur) var(--ease-out),
+      transform var(--dur) var(--ease-out);
+  }
+}
+
 /* Development only (?replay) */
 .hero-replay {
   position: fixed;

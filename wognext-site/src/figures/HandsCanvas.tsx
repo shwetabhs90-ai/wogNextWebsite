@@ -1,6 +1,6 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { springFor } from "../motion";
-import { ENGRAVE_GLSL, LIGHT_AT_REST, SDF_RANGE, contourWidth, linePeriod, rings } from "./engrave";
+import { ENGRAVE_GLSL, LIGHT_AT_REST, LOUPE, SDF_RANGE, contourWidth, linePeriod, rings } from "./engrave";
 import { WAVE, WAVE_GLSL, onWave, setWaveUniforms, waveNow } from "./wave";
 import { adamPose, onReach, reachNow } from "./reach";
 
@@ -72,6 +72,7 @@ uniform sampler2D uFilm;
 uniform sampler2D uMask;   // the X-ray's blurred silhouette (scripts/film-mask.py): where the churn may be
 uniform float uMaskOk;
 uniform float uLean;       // px the fingertips lean toward the gap (the arms follow less)
+uniform float uLeanA;      // px Adam's index alone lifts toward the gap: hovering his arm, he is ready to reach
 uniform vec2 uArc[10];     // the spark between the fingertips, as a jagged line, in canvas CSS px
 uniform float uArcA;
 uniform float uFilmOk;
@@ -199,7 +200,7 @@ vec4 scene(vec2 css, vec2 at) {
   vec2 local = (uAdamInv * vec3(css, 1.0)).xy;
   // the lean: his fingertip moves toward the gap most, his arm less
   float alongA = clamp(local.x / (uTip.x * uAdamSize.x), 0.0, 1.0);
-  local.x -= uLean * pow(alongA, 3.0);
+  local.x -= (uLean + uLeanA) * pow(alongA, 3.0);
   vec2 adam = vec2(0.0);
   if (local.x > -2.0 && local.y > -2.0 && local.x < uAdamSize.x + 2.0 && local.y < uAdamSize.y + 2.0) adam = adamInk(local);
   float a = adam.x;
@@ -261,6 +262,8 @@ const PAYOFF = {
   sparkReach: 40, // px: the cursor in the gap
   sparkFadeMs: 2 * 125,
   crackleGap: 24, // px: before contact, the spark starts crackling as the gap closes past this (v3.1)
+  ctaLeanPx: 5, // E1: hovering or focusing the call to action leans the fingertips this far toward each other
+  hoverLiftPx: 3, // hovering his arm, his index lifts this far toward the gap
   afterDragMs: 300, // after a drag ends, the cursor waits this long before it leans or sparks
 };
 
@@ -334,7 +337,7 @@ export function HandsCanvas({ adam, film, video, tone, flow, toneSize, tip, wris
       tone: u("uTone"), toneOk: u("uToneOk"), adamInv: u("uAdamInv"), adamSize: u("uAdamSize"), light: u("uLight"),
       reveal: u("uReveal"), warm: u("uWarm"), tip: u("uTip"), wrist: u("uWrist"), rings: u("uRings"), period: u("uPeriod"), flowTex: u("uFlow"), sdf: u("uSdfCss"),
       contour: u("uContour"), mask: u("uMask"), maskOk: u("uMaskOk"),
-      lean: u("uLean"), arc: u("uArc"), arcA: u("uArcA"), film: u("uFilm"), filmOk: u("uFilmOk"), filmRect: u("uFilmRect"), gen: u("uGen"),
+      lean: u("uLean"), leanA: u("uLeanA"), loupe: u("uLoupe"), arc: u("uArc"), arcA: u("uArcA"), film: u("uFilm"), filmOk: u("uFilmOk"), filmRect: u("uFilmRect"), gen: u("uGen"),
       time: u("uTime"), robotWrist: u("uRobotWrist"), robotTip: u("uRobotTip"), wave: u("uWave"), wave2: u("uWave2"),
     };
     const css = getComputedStyle(film.current?.closest(".creation-in") ?? band); // the hands' own measurements
@@ -403,11 +406,31 @@ export function HandsCanvas({ adam, film, video, tone, flow, toneSize, tip, wris
     };
     // Adam needs both his textures, the tone and the flow, before he is drawn
     let adamWait = 2;
+    const shape: { data: Uint8ClampedArray | null; w: number; h: number } = { data: null, w: 0, h: 0 };
+    /** Is a point in his own CSS px on (or within 12 texture px of) his silhouette? (B: the signed distance) */
+    const onAdam = (x: number, y: number, w: number, h: number) => {
+      if (!shape.data || x < 0 || y < 0 || x >= w || y >= h) return false;
+      const i = (Math.floor((y / h) * shape.h) * shape.w + Math.floor((x / w) * shape.w)) * 4;
+      return shape.data[i + 2] < 0.75 * 255;
+    };
     const adamTex = (src: string, unit: number, tex: WebGLTexture | null) => {
       const img = new Image();
       img.decoding = "async";
       img.onload = () => {
         upload(unit, tex, img);
+        if (unit === 0) {
+          // his silhouette, kept on the CPU once, so the loupe knows when the cursor is on him
+          const cv = document.createElement("canvas");
+          cv.width = img.naturalWidth;
+          cv.height = img.naturalHeight;
+          const cx = cv.getContext("2d", { willReadFrequently: true });
+          if (cx) {
+            cx.drawImage(img, 0, 0);
+            shape.data = cx.getImageData(0, 0, cv.width, cv.height).data;
+            shape.w = cv.width;
+            shape.h = cv.height;
+          }
+        }
         if (--adamWait === 0) {
           toneOk = true;
           tell();
@@ -534,6 +557,12 @@ export function HandsCanvas({ adam, film, video, tone, flow, toneSize, tip, wris
     // sparks between the fingertips
     const pointer = { x: -1e4, y: -1e4, on: false, holdUntil: 0 };
     const lean = { x: 0, v: 0 };
+    // hovering his arm (fine pointers): the ink loupe follows the cursor, and his index lifts a little
+    const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const loupe = { x: 0, y: 0, vx: 0, vy: 0, a: 0, on: false, init: false };
+    const leanA = { x: 0, v: 0 };
+    // E1: hovering or focusing the hero's call to action leans both fingertips toward each other
+    const cta = { on: false };
     const spark = { a: 0, frame: 0, pts: new Float32Array(20) };
     let frame = 0;
     let visible = true;
@@ -608,11 +637,42 @@ export function HandsCanvas({ adam, film, video, tone, flow, toneSize, tip, wris
         leanGoal = Math.min(PAYOFF.leanPx, room) * Math.pow(Math.max(0, 1 - Math.abs(px - gx) / PAYOFF.leanReach), 1.5);
         inGap = Math.hypot(px - gx, py - gy) < PAYOFF.sparkReach;
       }
+      if (tips && cta.on) {
+        const room = Math.max(0, (gapNow - PAYOFF.minGap) / 2);
+        leanGoal = Math.max(leanGoal, Math.min(PAYOFF.ctaLeanPx, room));
+      }
+      // his arm under the cursor: the loupe and the index's lift
+      let onArm = false;
+      if (map && fine.matches && pointer.on && now > pointer.holdUntil) {
+        const lx = map.m[0] * (pointer.x - c.left) + map.m[3] * (pointer.y - c.top) + map.m[6];
+        const ly = map.m[1] * (pointer.x - c.left) + map.m[4] * (pointer.y - c.top) + map.m[7];
+        onArm = onAdam(lx, ly, map.w, map.h);
+        if (onArm) {
+          if (!loupe.init) {
+            loupe.x = lx;
+            loupe.y = ly;
+            loupe.init = true;
+          }
+          for (let i = 0; i < 4; i++) {
+            loupe.vx += ((lx - loupe.x) * LOUPE.k - loupe.vx * LOUPE.c) * (dt / 4);
+            loupe.vy += ((ly - loupe.y) * LOUPE.k - loupe.vy * LOUPE.c) * (dt / 4);
+            loupe.x += loupe.vx * (dt / 4);
+            loupe.y += loupe.vy * (dt / 4);
+          }
+        }
+      }
+      loupe.a = onArm ? Math.min(1, loupe.a + dt / (LOUPE.fadeMs / 1000)) : Math.max(0, loupe.a - dt / (LOUPE.fadeMs / 1000));
+      if (loupe.a === 0) loupe.init = false;
+      loupe.on = onArm;
+      gl.uniform3f(U.loupe, loupe.x, loupe.y, loupe.a);
       for (let i = 0; i < 4; i++) {
         lean.v += ((leanGoal - lean.x) * 170 - lean.v * 26) * (dt / 4);
         lean.x += lean.v * (dt / 4);
+        leanA.v += (((onArm ? PAYOFF.hoverLiftPx : 0) - leanA.x) * 170 - leanA.v * 26) * (dt / 4);
+        leanA.x += leanA.v * (dt / 4);
       }
       gl.uniform1f(U.lean, lean.x);
+      gl.uniform1f(U.leanA, leanA.x);
       spark.a = inGap ? 1 : Math.max(crackle * 0.8, spark.a - dt / (PAYOFF.sparkFadeMs / 1000));
       if (tips && spark.a > 0 && spark.frame++ % 4 === 0) {
         // a fine jagged line between the fingertips, redrawn every 4 frames (slow: copperplate, not a
@@ -636,8 +696,9 @@ export function HandsCanvas({ adam, film, video, tone, flow, toneSize, tip, wris
       setWaveUniforms(gl, U, c, wv);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       const v = video.current;
-      const leaning = Math.abs(lean.x - leanGoal) > 0.05 || Math.abs(lean.v) > 0.05;
-      const moving = p < 1 || (wt >= 0 && wt <= 1) || !settled || wv.active || Boolean(v && !v.paused) || !toneOk || leaning || spark.a > 0;
+      const leaning = Math.abs(lean.x - leanGoal) > 0.05 || Math.abs(lean.v) > 0.05 || Math.abs(leanA.x - (loupe.on ? PAYOFF.hoverLiftPx : 0)) > 0.05 || Math.abs(leanA.v) > 0.05;
+      const louping = (loupe.on && (Math.abs(loupe.vx) + Math.abs(loupe.vy) > 0.5)) || (loupe.a > 0 && loupe.a < 1);
+      const moving = p < 1 || (wt >= 0 && wt <= 1) || !settled || wv.active || Boolean(v && !v.paused) || !toneOk || leaning || louping || spark.a > 0;
       if (moving && visible) frame = requestAnimationFrame(draw);
       else light.last = 0;
     };
@@ -683,6 +744,13 @@ export function HandsCanvas({ adam, film, video, tone, flow, toneSize, tip, wris
     hero.addEventListener("pointermove", onMove as EventListener);
     hero.addEventListener("pointerleave", onLeave);
     hero.addEventListener("pointerup", onUp);
+    const ctaEl = hero.querySelector<HTMLElement>("#hero-cta");
+    const ctaOn = (e: Event) => {
+      cta.on = e.type === "pointerenter" || (e.type === "focus" && (e.target as HTMLElement).matches(":focus-visible"));
+      go();
+    };
+    const ctaEvents = ["pointerenter", "pointerleave", "focus", "blur"];
+    ctaEvents.forEach((t) => ctaEl?.addEventListener(t, ctaOn));
     const offWave = onWave(go);
     const offReach = onReach(go);
     const v = video.current;
@@ -699,6 +767,7 @@ export function HandsCanvas({ adam, film, video, tone, flow, toneSize, tip, wris
       hero.removeEventListener("pointermove", onMove as EventListener);
       hero.removeEventListener("pointerleave", onLeave);
       hero.removeEventListener("pointerup", onUp);
+      ctaEvents.forEach((t) => ctaEl?.removeEventListener(t, ctaOn));
       v?.removeEventListener("play", go);
       v?.removeEventListener("seeked", go);
       v?.removeEventListener("loadeddata", go);

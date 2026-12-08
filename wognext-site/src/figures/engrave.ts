@@ -73,6 +73,9 @@ export const CUT = {
   sweepAngle: 40,
 };
 
+/** The ink loupe under the cursor on his arm (hover, fine pointers): 90 CSS px across */
+export const LOUPE = { radius: 45, k: 120, c: 22, fadeMs: 2 * 125 };
+
 /** Where the light rests, as shares of his displayed size: above his top-left. */
 export const LIGHT_AT_REST = { x: -0.25, y: -0.35 };
 
@@ -105,6 +108,7 @@ uniform sampler2D uFlow;
 uniform float uToneOk;
 uniform float uRings;
 uniform float uPeriod;   // CSS px between the lines (linePeriod())
+uniform vec3 uLoupe;     // the ink loupe under the cursor: its centre in his CSS px, and its strength 0..1
 uniform vec2 uAdamSize;  // his whole picture, as displayed, CSS px
 uniform vec2 uLight;     // in his CSS px
 uniform float uReveal;   // 0 -> 1: the engrave-in
@@ -191,7 +195,11 @@ vec2 adamInk(vec2 css) {
   float open = 1.0 - smoothstep(${CUT.paperFrom.toFixed(2)}, ${CUT.paperAbove.toFixed(2)}, light);
   // ...except along the last few px of the edge, where the lines run on, thin, and end at the edge
   open = max(open, 0.8 * (1.0 - smoothstep(${(CUT.rimPx * 0.4).toFixed(1)}, ${CUT.rimPx.toFixed(1)}, -dist)));
-  float wid = open * clamp(0.10 + 0.5 * d, ${CUT.minWidth.toFixed(2)}, 0.55) * gate;
+  // the ink loupe (hover, fine pointers): under the cursor the lines swell to full depth and the lit side
+  // fills back in with lines, as if the burin were pressed harder there
+  float lk = uLoupe.z * (1.0 - smoothstep(${(LOUPE.radius * 0.66).toFixed(1)}, ${LOUPE.radius.toFixed(1)}, distance(css, uLoupe.xy)));
+  open = max(open, lk);
+  float wid = open * mix(clamp(0.10 + 0.5 * d, ${CUT.minWidth.toFixed(2)}, 0.55), 0.62, lk * 0.9) * gate;
   float ink = linesW(u, wid * g, fw);
   ink = max(ink, linesW(u + 0.5, wid * g, fw) * clamp((0.6 - g) / 0.15, 0.0, 1.0));
   // where the rings spread thinnest (the ends of the fingers) they give way to one oblique sweep
@@ -200,7 +208,7 @@ vec2 adamInk(vec2 css) {
   ink = mix(ink, lines(dot(css, vec2(-sin(a3), cos(a3))) / uPeriod, wid), sweep);
   // core shadow: a second set of lines about 55 degrees across the rings
   float a2 = radians(${CUT.hatchAngle.toFixed(1)});
-  float core = 1.0 - smoothstep(${(CUT.hatchBelow - 0.04).toFixed(2)}, ${(CUT.hatchBelow + 0.06).toFixed(2)}, light);
+  float core = max(1.0 - smoothstep(${(CUT.hatchBelow - 0.04).toFixed(2)}, ${(CUT.hatchBelow + 0.06).toFixed(2)}, light), lk * 0.8);
   ink = max(ink, lines(dot(css, vec2(-sin(a2), cos(a2))) / (uPeriod * 1.1), 0.32 * core * gate));
   return vec2(max(ink * cover, contour * gate) * 0.92 * inBox, edge * inBox);
 }
