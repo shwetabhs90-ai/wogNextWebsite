@@ -15,21 +15,31 @@ import "./workline.css";
  * moves it from the scroll instead. The readout and the lit faces follow the same curve here. Under
  * reduced motion (no `motion` class) it rests closed: "GAP 0 h" in red, the faces lit.
  *
- * The touch, once per close: the slider recoils, denting 2 units into the fixed jaw on a spring and
- * settling in 3 beats (added on top of where the scroll holds it), and the contact faces flash and
- * decay to their steady red over 5 beats. Scrolling back reopens it quietly.
+ * The touch, once per close: the slider recoils, denting about 4 px into the fixed jaw, springing back
+ * open about 1.5 px and settling in 4 beats (added on top of where the scroll holds it), and the
+ * contact faces bloom about 8 px past their edges and pull back into their steady red over 5 beats.
+ * Scrolling back reopens it quietly.
  */
 
-/** The recoil: a damped spring's offset along the beam, in world units, from 0 to its 2-unit dent and back. */
+/**
+ * The recoil, over 4 beats: a damped spring's offset along the beam as a share of the dent (the first
+ * trough is -1), from the touch to rest. Its damping comes from the bounce: the rebound comes back open
+ * by 1.5 px for a 4 px dent, so successive extremes fall by 0.375; two cycles leave under 0.1 px.
+ */
 const RECOIL = (() => {
-  const steps = 24;
-  const raw = Array.from({ length: steps + 1 }, (_, i) => {
-    const t = i / steps; // share of the 3 beats
-    return -Math.exp(-t / 0.22) * Math.sin(t * Math.PI * 2 * 1.6);
-  });
-  const peak = Math.min(...raw);
-  return raw.map((v) => (v / peak) * -2);
+  const steps = 40;
+  const cycles = 2;
+  const w = Math.PI * 2 * cycles;
+  const tau = Math.PI / Math.log(4 / 1.5) / w;
+  const raw = Array.from({ length: steps + 1 }, (_, i) => -Math.exp(-i / steps / tau) * Math.sin((w * i) / steps));
+  const trough = -Math.min(...raw);
+  return raw.map((v) => v / trough);
 })();
+/** At 1440 px one world unit along the beam is about 2.3 CSS px: the dent is about 4 px there. */
+const DENT = 1.75;
+/** How far the flash blooms past the jaw faces, in the drawing's units (about 8 CSS px at 1440). */
+const BLOOM = 9;
+
 type Art = typeof import("./caliper-art");
 
 /** The share of the travel the slider has closed at scroll progress p (0..1). */
@@ -68,14 +78,13 @@ export function Caliper({ hours }: { hours: number }) {
     // One world unit along the beam, on screen (OPEN is the full travel, 2 units an hour).
     const unit = { x: art.OPEN.x / (art.OPEN.hours * 2), y: art.OPEN.y / (art.OPEN.hours * 2) };
     const touch = () => {
-      const recoil = RECOIL.map((u) => ({ transform: `translate(${(unit.x * u).toFixed(2)}px, ${(unit.y * u).toFixed(2)}px)` }));
-      for (const g of sliders) g.animate(recoil, { duration: 3 * beat(), composite: "add" });
+      const recoil = RECOIL.map((u) => ({ transform: `translate(${(unit.x * u * DENT).toFixed(2)}px, ${(unit.y * u * DENT).toFixed(2)}px)` }));
+      for (const g of sliders) g.animate(recoil, { duration: 4 * beat(), composite: "add" });
       const red = getComputedStyle(el).getPropertyValue("--signal").trim();
+      const glow = (near: number, far: number, lift: number) => ({ filter: `drop-shadow(0 0 ${near}px ${red}) drop-shadow(0 0 ${far}px ${red}) brightness(${lift})` });
       for (const face of el.querySelectorAll(".cl-contact")) {
-        face.animate([{ filter: `drop-shadow(0 0 4px ${red}) brightness(1.35)` }, { filter: `drop-shadow(0 0 0 ${red}) brightness(1)` }], {
-          duration: 5 * beat(),
-          easing: curve("--ease-out"),
-        });
+        // It blooms out within a beat, then pulls back into the line.
+        face.animate([{ ...glow(0, 0, 1.2) }, { ...glow(BLOOM / 2, BLOOM, 1.4), offset: 0.2, easing: curve("--ease-out") }, { ...glow(0, 0, 1) }], { duration: 5 * beat(), easing: "linear" });
       }
     };
     const set = () => {
