@@ -37,7 +37,7 @@ function compose(f: Brief) {
 
 export function Contact({ draft }: Props) {
   const ids = { name: useId(), company: useId(), message: useId() };
-  // "What happens next" plays as a sequence when it arrives: 01, 02, 03, joined by a drawn hairline.
+  // "What happens next" plays as a sequence when it arrives: 01, 02, 03 ink in one after another.
   const [nextList, nextArrival] = useArrival<HTMLOListElement>();
   const [form, setForm] = useState<Brief>({ name: "", company: "", interest: [], message: "" });
   const [today] = useState(printedToday);
@@ -213,23 +213,18 @@ export function Contact({ draft }: Props) {
           </div>
 
           <div className="brief-send">
-            <ButtonLink href={links.gmail} target="_blank" rel="noopener noreferrer" onClick={() => setSent("gmail")}>
-              {CONTACT.send.gmail}
+            <ButtonLink href={links.app} onClick={() => setSent("app")}>
+              {CONTACT.send.app}
             </ButtonLink>
             <p className="small brief-or">
-              <span className="brief-way">
-                {CONTACT.send.or}{" "}
-                <a className="brief-alt" href={links.outlook} target="_blank" rel="noopener noreferrer" aria-label={CONTACT.sendNames.outlook} onClick={() => setSent("outlook")}>
-                  <span className="draw-line">{CONTACT.send.outlook}</span>
-                </a>
-              </span>
+              {CONTACT.send.or}{" "}
+              <a className="brief-alt" href={links.gmail} target="_blank" rel="noopener noreferrer" aria-label={CONTACT.sendNames.gmail} onClick={() => setSent("gmail")}>
+                <span>{CONTACT.send.gmail}</span>
+              </a>
               <span className="brief-dot" aria-hidden="true">·</span>
-              <span className="brief-way">
-                {CONTACT.send.or}{" "}
-                <a className="brief-alt" href={links.app} aria-label={CONTACT.sendNames.app} onClick={() => setSent("app")}>
-                  <span className="draw-line">{CONTACT.send.app}</span>
-                </a>
-              </span>
+              <a className="brief-alt" href={links.outlook} target="_blank" rel="noopener noreferrer" aria-label={CONTACT.sendNames.outlook} onClick={() => setSent("outlook")}>
+                <span>{CONTACT.send.outlook}</span>
+              </a>
             </p>
           </div>
           <p className="small contact-note" role="status" data-sent={sent ? "true" : "false"}>

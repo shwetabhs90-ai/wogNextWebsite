@@ -213,14 +213,16 @@ export const CONTACT = {
   fromCalculator: "From the savings calculator",
   interests: ["AI training", "AI consulting", "AI transformation", "Not sure yet"],
   sendLabel: "Send with",
-  send: { gmail: "Send with Gmail", outlook: "Outlook", app: "your mail app", or: "or" },
-  sendNames: { outlook: "Send with Outlook", app: "Send with your mail app" },
+  // The red button opens the visitor's own mail app (the buyers live in Microsoft 365); Gmail and
+  // Outlook on the web are the two text links after one "or"
+  send: { app: "Send by email", gmail: "Gmail", outlook: "Outlook", or: "or use" },
+  sendNames: { gmail: "Send with Gmail on the web", outlook: "Send with Outlook on the web" },
   sent: {
     gmail: "Gmail opened in a new tab with your message. Press send there.",
     outlook: "Outlook opened in a new tab with your message. Press send there.",
     app: "Your email app should open with your message. Press send there.",
   },
-  note: "Each button opens a ready email. Nothing is sent until you press send there.",
+  note: "Each opens a ready email, in your mail app or on the web. Nothing is sent until you press send there.",
   emailLabel: "Or write to us",
   copy: "Copy address",
   copied: "Copied",
