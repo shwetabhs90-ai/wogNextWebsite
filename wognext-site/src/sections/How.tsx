@@ -4,7 +4,7 @@ import { Section } from "../components/Section";
 import { HOW, PLAN_HREF, PLAN_LABEL } from "../content";
 import { WorkLineFrame } from "../figures/workline-frame";
 import { useNear } from "../figures/workline-near";
-import { useCount, usePanelMotion, useSeen } from "../figures/workline-motion";
+import { useCount, usePanelMotion, useSeen, useTabUnderline } from "../figures/workline-motion";
 import "./how.css";
 import { RANKED, READOUT, STATIONS, TASKS, TOTAL_NOW, TOTAL_SAVED, rankOf, saved, trayAtStation } from "../workline.model";
 
@@ -64,14 +64,22 @@ function useSteps(count: number, ref: RefObject<HTMLDivElement | null>) {
 // Which tables have counted their numbers up already: each does it on its first view only.
 const COUNTED = new Set<string>();
 
-/** A table number: it counts up from zero on its table's first view (mono, tabular). */
-function Num({ value, kind, go }: { value: number; kind: string; go: boolean }) {
+/**
+ * A table's total: it counts up from zero on its table's first view (mono, tabular). Screen readers
+ * get the real value; the counting digits are hidden from them.
+ */
+function Total({ value, kind, go }: { value: number; kind: string; go: boolean }) {
   const [fresh] = useState(() => !COUNTED.has(kind));
   const shown = useCount(value, go, fresh);
   useEffect(() => {
     if (go) COUNTED.add(kind);
   }, [go, kind]);
-  return <>{shown}</>;
+  return (
+    <>
+      <span className="visually-hidden">{value}</span>
+      <span aria-hidden="true">{shown}</span>
+    </>
+  );
 }
 
 function StepTable({ kind, go }: { kind: "map" | "ranked"; go: boolean }) {
@@ -89,9 +97,7 @@ function StepTable({ kind, go }: { kind: "map" | "ranked"; go: boolean }) {
           {TASKS.map((task) => (
             <tr key={task.name}>
               <td className="step-task">{task.name}</td>
-              <td className="number num">
-                <Num value={task.now} kind={kind} go={go} />
-              </td>
+              <td className="number num">{task.now}</td>
             </tr>
           ))}
         </tbody>
@@ -99,7 +105,7 @@ function StepTable({ kind, go }: { kind: "map" | "ranked"; go: boolean }) {
           <tr>
             <td className="label">{t.total}</td>
             <td className="number num">
-              <Num value={TOTAL_NOW} kind={kind} go={go} />
+              <Total value={TOTAL_NOW} kind={kind} go={go} />
             </td>
           </tr>
         </tfoot>
@@ -122,9 +128,7 @@ function StepTable({ kind, go }: { kind: "map" | "ranked"; go: boolean }) {
           <tr key={task.name}>
             <td className="number num">{rankOf(task)}</td>
             <td className="step-task">{task.name}</td>
-            <td className="number num">
-              <Num value={saved(task)} kind={kind} go={go} />
-            </td>
+            <td className="number num">{saved(task)}</td>
             <td className="step-tool">{task.tool}</td>
             <td className="step-tool">{task.setup}</td>
           </tr>
@@ -135,7 +139,7 @@ function StepTable({ kind, go }: { kind: "map" | "ranked"; go: boolean }) {
           <td />
           <td className="label">{t.total}</td>
           <td className="number num">
-            <Num value={TOTAL_SAVED} kind={kind} go={go} />
+            <Total value={TOTAL_SAVED} kind={kind} go={go} />
           </td>
           <td />
           <td />
@@ -149,12 +153,16 @@ export function How() {
   const figureRef = useRef<HTMLDivElement>(null);
   const { step, picked, pick, hold } = useSteps(HOW.steps.length, figureRef);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  const tablist = useRef<HTMLDivElement>(null);
+  const underline = useRef<HTMLSpanElement>(null);
   const current = HOW.steps[step];
   const near = useNear(figureRef);
   // The panel crossfades on a switch; its rows settle in one by one; its numbers count up on first view.
   const panelRef = useRef<HTMLDivElement>(null);
   const panelSeen = useSeen(panelRef);
   usePanelMotion(panelRef, step, panelSeen);
+  // The selected tab's underline slides between tabs on the spring.
+  useTabUnderline(tablist, underline, step);
   const station = STATIONS[step % STATIONS.length];
   const waiting = (
     <WorkLineFrame fig={HOW.fig.n} title={HOW.fig.name} hint={HOW.fig.hint} readout={READOUT[station](trayAtStation(station, 0).task)}>
@@ -181,7 +189,7 @@ export function How() {
       </div>
 
       <div className="how-body">
-        <div className="step-tabs" role="tablist" aria-label="Steps">
+        <div ref={tablist} className="step-tabs" role="tablist" aria-label="Steps">
           {HOW.steps.map((s, i) => (
             <button
               key={s.n}
@@ -202,6 +210,7 @@ export function How() {
               <span>{s.name}</span>
             </button>
           ))}
+          <span ref={underline} className="step-underline" aria-hidden="true" />
         </div>
 
         <div ref={figureRef}>

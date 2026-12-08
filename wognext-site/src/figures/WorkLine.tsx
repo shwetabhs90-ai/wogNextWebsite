@@ -94,7 +94,7 @@ export function WorkLine({ step, picked, fig, title, hint }: Props) {
       s.frame = s.visible && !s.still ? requestAnimationFrame(tick) : 0;
     };
     const start = () => {
-      if (s.frame || !s.visible || s.still) return;
+      if (s.frame || !s.visible || s.still || document.hidden) return;
       s.last = 0;
       s.frame = requestAnimationFrame(tick);
     };
@@ -119,6 +119,9 @@ export function WorkLine({ step, picked, fig, title, hint }: Props) {
     };
     motion.addEventListener("change", apply);
     phone.addEventListener("change", apply);
+    // A tab put away pauses it too; it picks up where it was when the tab comes back.
+    const onVisibility = () => (document.hidden ? stop() : start());
+    document.addEventListener("visibilitychange", onVisibility);
 
     // It starts when half in view, and pauses only once it is off screen.
     const io = new IntersectionObserver(
@@ -139,6 +142,7 @@ export function WorkLine({ step, picked, fig, title, hint }: Props) {
     return () => {
       io.disconnect();
       motion.removeEventListener("change", apply);
+      document.removeEventListener("visibilitychange", onVisibility);
       phone.removeEventListener("change", apply);
       stop();
       line.dispose();

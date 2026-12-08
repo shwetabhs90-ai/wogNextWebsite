@@ -22,3 +22,24 @@
 .how-body .step-panel[data-wait] .step-table :is(tbody, tfoot) tr {
   opacity: 0;
 }
+
+/* The selected tab's 2 px underline is one bar that slides between the tabs on the spring
+   (workline-motion.ts moves it by transform). The tabs' own underline stays clear. */
+.how-body .step-tabs {
+  position: relative;
+}
+
+.how-body .step-tab[aria-selected="true"] {
+  border-bottom-color: transparent;
+}
+
+.how-body .step-underline {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: var(--s-8);
+  height: var(--focus-ring);
+  background: var(--ink);
+  transform-origin: left center;
+  pointer-events: none;
+}
