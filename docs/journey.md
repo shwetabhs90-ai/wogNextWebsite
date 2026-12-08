@@ -135,11 +135,35 @@ scroll-linked close was measured in Chrome (0.02 entering, 1.00 at the centre) a
 - The band at three scroll positions (`docs/shots/end/sheet-band-1440.png`), or a short scroll capture of the close.
 - The brief empty, then filled with ticks (`docs/shots/end/sheet-brief-footer-1440.png`).
 
+### The editor's pass: looking instead of reading reports (2026-12-09)
+
+**The itch:** the owner, after the left hand turned to "a blob of pixels": "act like an editor and empirically check
+the quality, you aren't doing a good job at all".
+
+**How we found it:** every section captured at 1440 and 390 on the real GPU, close-ups at 100 %, and each control
+driven by hand. The worst defect was in the hero. Adam's engraving used straight lines at fixed angles, so it showed
+tone but not shape, and the fingers filled with black.
+
+**The system behind it:** the engraving was judged by its numbers (line width, contrast) and at full-page size, where
+it passes. Nobody looked at the fingers at 100 %. One hook also waited for an element to be wholly on screen, so on a
+phone the hour counter read zeros while you were looking at it.
+
+**What we chose:** lines that follow the form, as a copperplate engraver cuts them: rings across the arm that bend
+into each finger, from a geodesic distance field baked once. A prototype proved the look before the brief went out.
+The rest is ranked in `docs/EDIT-1.md`.
+
+**Proof so far:** before and after at 100 %: `docs/notes/edit-1/engrave-now-hand.png` and
+`docs/notes/edit-1/engrave-flow-ref-hand.png`. The calculator checked by hand (120 people × 2 h × 46 weeks = 11,040 h).
+
+### Media hooks
+- Adam's hand before and after, side by side at 100 % (the two pictures above).
+
 ## Open gaps
 - Proof that only WogNext can supply: trainer names, a city, a phone number, named clients, a sample agenda, prices.
 - A booking link, so "Get a plan for your team" can go straight to a calendar.
 - Answers to the buyer questions only WogNext can give: NDAs and data handling (DPDP), batch sizes, on-site cities.
 - The example team in How it works uses illustrative numbers. Real ones from a client would be stronger.
+- Adam's engraving still uses straight lines on the live page; the form-following version is briefed (EDIT-1, item 1).
 - The hero film is not rendered yet. It's re-rigged, the stills are with the owner, and the render waits for their OK.
 
 ## Shipped · 2026-W50
