@@ -72,6 +72,50 @@ Google Fonts request.
   in more than two sections.
 - Corner radius 3 px everywhere. No pills. No shadows: plates are `--plate` with a 1 px `--rule` border.
 
+### Rhythm and hierarchy
+
+Owner, 2026-12-08: "you haven't cared at all about the footer and the form, and a lot of rhythm is not good; no good
+space and typography hierarchy in the end". The cause: spacing was picked component by component with no shared
+rule, and the type scale jumped from 11 px mono labels to 17 px body with no step between, so everything secondary
+was set at body size and the end of the page went flat. The fix is a system that every section uses.
+
+**Type steps** (add the missing middle):
+- Display, h2, h3: as above.
+- Body 17/1.55 `--ink-2`: lead paragraphs and answers.
+- **Small 15/1.5**: secondary prose (form notes, footer links and text, FAQ answers on mobile, list rows).
+- **Fine 13/1.5 `--ink-3`**: small print (the colophon, copyright).
+- Label 11 mono uppercase `--ink-3`: eyebrows and field labels only.
+Hierarchy at any point on the page reads in at most three steps, and neighbours are never one step apart in both size
+and colour without a reason.
+
+**Vertical rhythm** (tokens, multiples of 8):
+- Between sections: 128 desktop, 96 tablet, 72 phone, measured from the end of one section's content to the next
+  section's divider. The divider rule sits at the top of that space; the next section's head starts 64 below it.
+- **Section head:** eyebrow label, then 12 px, then the h2, then 16 px, then the lead, then 48 px, then the content.
+  The eyebrow belongs to its heading (12 px away), not to the rule.
+- **Groups inside a column:** 48 px apart (for example Contact's "What happens next" and "Or write to us").
+- **Inside a group:** label then 12 px, then content; list rows have 16 px vertical padding with a rule between rows.
+- **Forms:** field label then 8 px, then the input; fields 24 px apart; a fieldset (the interest tiles) 32 px from
+  the field above; the message box then 32 px, then the send buttons, then 16 px, then the note (Small, `--ink-3`).
+- **Alignment:** in two-column sections, the top of the h2's cap height lines up with the top of the right column's
+  first element.
+
+**The end of the page:**
+- FAQ: the eyebrow and h2 on the left (columns 1–4); the questions on the right (columns 5–12) start level with the
+  h2's cap height. Questions in Body 17/560 `--ink`; answers in Body `--ink-2` at most 62ch, 12 px under the
+  question, rows padded 20 px.
+- Contact, left column: the section head, then (48) "What happens next", then (48) "Or write to us" with the
+  address in Body `--ink` and "Copy" as a small text button beside it (mono 11, underline on hover), not a boxed
+  button. The form plate on the right starts level with the h2's cap height and has 32 px inner padding.
+- **Footer**, on the page's 12 columns, between a top rule and a bottom rule:
+  - Columns 1–6: the wordmark at 20/640 `--ink`, then 8, then the tagline in Small `--ink-2`.
+  - Columns 7–9: ON THIS PAGE (label), then 12, then the links in Small `--ink`, 8 px apart.
+  - Columns 10–12: CONTACT (label), then 12, then the address in Small `--ink`, then 8, then "Online or on site" in
+    Small `--ink-2`.
+  - Then 64, then the bottom band: the colophon in Fine across columns 1–8; the © and "Back to top" in mono 11 on the
+    right; 32 px of padding under it.
+  - Phone: one column, in the order wordmark and tagline, links, contact, then the colophon and © together at the end.
+
 ### Motion: one tempo, and every move means something
 
 Owner, 2026-12-08: "the motion you have added is ass, it has no rhythm, it's not semantically aligned to anything".
