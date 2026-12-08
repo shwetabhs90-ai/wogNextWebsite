@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { BEAT, LINE, LOOP, READOUT, STATIONS, ease, nextAction, nextActionFor, trayAtStation, type Station } from "../workline.model";
 import { WORKLINE_SVG } from "./workline-art";
 import { mountLine } from "./workline-engine";
-import { HEIGHT, WIDTH, phoneFrame } from "./workline-geometry";
+import { HEIGHT, P, STATION_BOX, WIDTH, phoneFrame } from "./workline-geometry";
+import { iso } from "./workline-kit";
 import { WorkLineFrame } from "./workline-frame";
 import "./workline.css";
 
@@ -17,7 +18,36 @@ type Props = {
   want?: { task: string; n: number } | null;
   /** Told the task whose tray is in the lit station, whenever it changes (the table marks its row). */
   onTray?: (task: string) => void;
+  /** A station clicked on the drawing: pick its step (W2). */
+  onPick?: (step: number) => void;
 };
+
+/** W2: which drawn parts belong to each station, by the build's item names. */
+const PARTS: Record<Station, string[]> = {
+  discover: ["arch", "scan", "tags", "gauge"],
+  prioritise: ["lanes", "pusher"],
+  build: ["press"],
+  sustain: ["gate", "gantry", "rack0", "rack1", "counter", "adopt", "drive"],
+};
+
+/** A station's hit area: the outline on screen of its box in the world (a convex hull). */
+function hitPath(station: Station) {
+  const b = STATION_BOX[station];
+  const pts: number[][] = [];
+  for (const x of [b.x0, b.x1]) for (const y of [b.y0, b.y1]) for (const z of [b.z0, b.z1]) pts.push(iso([x, y, z], P));
+  pts.sort((a, c) => a[0] - c[0] || a[1] - c[1]);
+  const cross = (o: number[], a: number[], c: number[]) => (a[0] - o[0]) * (c[1] - o[1]) - (a[1] - o[1]) * (c[0] - o[0]);
+  const half = (list: number[][]) => {
+    const h: number[][] = [];
+    for (const p of list) {
+      while (h.length >= 2 && cross(h[h.length - 2], h[h.length - 1], p) <= 0) h.pop();
+      h.push(p);
+    }
+    return h.slice(0, -1);
+  };
+  const hull = [...half(pts), ...half([...pts].reverse())];
+  return `M${hull.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L")}Z`;
+}
 
 const FULL = `0 0 ${WIDTH} ${HEIGHT}`;
 /** Phones see one station at a time, framed from the same drawing (phoneFrame), all at one aspect. */
@@ -37,7 +67,7 @@ const STILL: Record<Station, number> = {
  * carriage and gauge, the pushers, the press, the gantry and the adoption gauge. It runs only while
  * on screen, and holds a still pose per step under reduced motion.
  */
-export function WorkLine({ step, picked, fig, title, hint, want, onTray }: Props) {
+export function WorkLine({ step, picked, fig, title, hint, want, onTray, onPick }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const station = STATIONS[step % STATIONS.length];
   const [readout, setReadout] = useState(() => READOUT[station](trayAtStation(station, 0).task));
@@ -61,6 +91,35 @@ export function WorkLine({ step, picked, fig, title, hint, want, onTray }: Props
   });
   const trayRef = useRef(onTray);
   trayRef.current = onTray;
+  const pickRef = useRef(onPick);
+  pickRef.current = onPick;
+
+  // W2: each station's parts are marked, and a hit area over each takes hover and click. The tabs stay
+  // the keyboard's way to pick a step, so the areas are hidden from screen readers.
+  useEffect(() => {
+    const root = host.current;
+    const svg = root?.querySelector("svg");
+    if (!root || !svg) return;
+    for (const station of STATIONS) {
+      for (const prefix of PARTS[station]) svg.querySelectorAll(`g.it[data-name^="${prefix}"]`).forEach((g) => g.setAttribute("data-station", station));
+    }
+    const NS = "http://www.w3.org/2000/svg";
+    const layer = document.createElementNS(NS, "g");
+    layer.setAttribute("class", "wl-hits");
+    layer.setAttribute("aria-hidden", "true");
+    // The large areas first, so the smaller ones lie on top where they overlap.
+    for (const station of ["sustain", "prioritise", "discover", "build"] as Station[]) {
+      const path = document.createElementNS(NS, "path");
+      path.setAttribute("d", hitPath(station));
+      path.setAttribute("class", "wl-hit");
+      path.addEventListener("pointerenter", () => (root.dataset.hover = station));
+      path.addEventListener("pointerleave", () => delete root.dataset.hover);
+      path.addEventListener("click", () => pickRef.current?.(STATIONS.indexOf(station)));
+      layer.append(path);
+    }
+    svg.append(layer);
+    return () => layer.remove();
+  }, []);
 
   // Build the live parts once, find the static ones, and run.
   useEffect(() => {

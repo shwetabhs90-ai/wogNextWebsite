@@ -330,3 +330,23 @@
   outline: var(--focus-ring) solid var(--ink);
   outline-offset: var(--focus-offset);
 }
+
+/* W2: each station on FIG. 5 takes hover and click. Its hit area is invisible; while it is hovered, the
+   station's lines step up a tone. */
+.wl .wl-hit {
+  fill: transparent;
+  stroke: none;
+  cursor: pointer;
+  pointer-events: all;
+}
+
+.wl[data-hover="discover"] [data-station="discover"] .iso-line,
+.wl[data-hover="prioritise"] [data-station="prioritise"] .iso-line,
+.wl[data-hover="build"] [data-station="build"] .iso-line,
+.wl[data-hover="sustain"] [data-station="sustain"] .iso-line {
+  stroke: var(--hairline-hi);
+}
+
+.motion .wl .iso-line {
+  transition: stroke var(--dur) var(--ease);
+}
