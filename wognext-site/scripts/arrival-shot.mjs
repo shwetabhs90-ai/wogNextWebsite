@@ -15,11 +15,11 @@ await p.goto("http://localhost:5481/", { waitUntil: "networkidle" });
 await p.mouse.move(w / 2, h / 2);
 for (let i = 0; i < 400; i++) {
   const top = await p.locator(sel).first().evaluate((el) => el.getBoundingClientRect().top);
-  if (top < 90) break;
+  if (top < Number(process.env.STOP || 90)) break;
   await p.mouse.wheel(0, Math.min(120, top - 80));
   await p.waitForTimeout(60);
 }
-await p.waitForTimeout(2000);
+await p.waitForTimeout(Number(process.env.WAIT || 2000));
 await p.screenshot({ path: `${out}/${name}-${w}.png` });
 console.log(name, w, h);
 await b.close();

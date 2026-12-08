@@ -52,18 +52,19 @@ export function ServiceFigure({ kind }: { kind: ServiceKind }) {
     };
   }, [live, kind]);
 
-  // The card arrives: once the figure is half in view it plays, a beat after the one on its left.
+  // The card arrives: once 15 % of the figure is in view it plays, a beat after the one on its left
+  // (as useArrival: a phone never waited on a blank card).
   useEffect(() => {
     const root = host.current;
     if (!root || !live || stillMotion()) return;
     let timer = 0;
     const io = new IntersectionObserver(
       ([entry]) => {
-        if (entry.intersectionRatio < 0.5) return;
+        if (entry.intersectionRatio < 0.15) return;
         io.disconnect();
         timer = window.setTimeout(() => player.current?.play(), ORDER[kind] * beat());
       },
-      { threshold: [0.5] },
+      { threshold: [0.15] },
     );
     io.observe(root);
     return () => {

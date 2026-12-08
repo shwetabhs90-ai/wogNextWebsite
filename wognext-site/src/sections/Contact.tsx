@@ -38,7 +38,7 @@ function compose(f: Brief) {
 export function Contact({ draft }: Props) {
   const ids = { name: useId(), company: useId(), message: useId() };
   // "What happens next" plays as a sequence when it arrives: 01, 02, 03, joined by a drawn hairline.
-  const [nextList, nextArrival] = useArrival<HTMLOListElement>(1);
+  const [nextList, nextArrival] = useArrival<HTMLOListElement>();
   const [form, setForm] = useState<Brief>({ name: "", company: "", interest: [], message: "" });
   const [today] = useState(printedToday);
   const [sent, setSent] = useState<keyof typeof CONTACT.sent | null>(null);

@@ -39,6 +39,14 @@
 .rolling-sep,
 .rolling-digit {
   display: inline-block;
+  max-width: 1em; /* wider than any digit or comma: a folded one opens to its own width */
+  overflow: clip;
+}
+
+/* A leading digit (and the commas among them) while the number rests at 0: folded away */
+.rolling [data-lead] {
+  max-width: 0;
+  opacity: 0;
 }
 
 /* Each column is a drum's window: a little taller than the line (negative margins keep the layout),
@@ -64,7 +72,15 @@
   transition: transform var(--dur-reveal) var(--roll-ease, var(--ease-out));
 }
 
-.motion .rolling[data-landing] .rolling-strip {
+/* the folded digits open over the first third of the roll, as the number grows into them */
+.motion .rolling-sep,
+.motion .rolling-digit {
+  transition:
+    max-width calc(var(--dur-reveal) / 3) var(--ease-out),
+    opacity calc(var(--dur-reveal) / 3) var(--ease-out);
+}
+
+.motion .rolling[data-landing] :is(.rolling-strip, .rolling-sep, .rolling-digit) {
   transition: none;
 }
 

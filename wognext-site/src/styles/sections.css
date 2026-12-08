@@ -124,13 +124,18 @@
   flex: none;
 }
 
-/* The three MOST ASKED tags light one after another when the list arrives, one beat apart */
+/* The three MOST ASKED tags are printed at rest in the labels' grey; when the list arrives they light to
+   ink one after another, one beat apart. Only the highlight moves, never whether they are there. */
+.topics-list .topic-tag {
+  color: var(--ink);
+}
+
 .motion .topics-list[data-arrival="waiting"] .topic-tag {
-  opacity: 0;
+  color: var(--ink-3);
 }
 
 .motion .topics-list[data-arrival="now"] .topic-tag {
-  transition: opacity var(--dur) var(--ease-out) calc(var(--i) * var(--stagger));
+  transition: color var(--dur) var(--ease-out) calc(var(--i) * var(--stagger));
 }
 
 /* ---------- How it works ---------- */

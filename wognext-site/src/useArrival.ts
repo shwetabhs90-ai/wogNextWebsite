@@ -13,11 +13,11 @@ const FILLS = 0.6;
 const STEPS = Array.from({ length: 21 }, (_, i) => i / 20);
 
 /**
- * Arrives when `threshold` of the element is visible (all of it by default) or when it fills 60 % of
- * the viewport's height, whichever comes first, so an element taller than the screen, or one a small
- * screen never shows whole, still arrives (docs/EDIT-1.md, fix 4).
+ * Arrives when `threshold` of the element is in view (15 % by default, docs/EDIT-1.md: neon's check) or
+ * when it fills 60 % of the viewport's height, whichever comes first, so an element much taller than the
+ * screen still arrives. Early enough that a reader never waits on a blank or zeroed state.
  */
-export function useArrival<T extends Element>(threshold = 1) {
+export function useArrival<T extends Element>(threshold = 0.15) {
   const ref = useRef<T>(null);
   const [arrival, setArrival] = useState<Arrival>(() => (reducedMotion() ? "still" : "waiting"));
   useEffect(() => {

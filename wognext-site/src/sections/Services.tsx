@@ -9,8 +9,8 @@ const FIGURE: Record<"fit" | "scan" | "output", ServiceKind> = { fit: "typewrite
 
 export function Services() {
   const { topics } = SERVICES;
-  // The three MOST ASKED tags light one after another when the list arrives.
-  const [list, arrival] = useArrival<HTMLUListElement>(1);
+  // The three MOST ASKED tags are there at rest and light up one after another when the list arrives.
+  const [list, arrival] = useArrival<HTMLUListElement>();
   return (
     <Section id="services" labelledBy="services-title">
       <SectionHead eyebrow={SERVICES.name} title={SERVICES.title} titleId="services-title" lead={SERVICES.lead} />
