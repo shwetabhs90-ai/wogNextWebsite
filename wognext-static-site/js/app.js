@@ -26,7 +26,7 @@ const FAQ = [
   ["Do you work with non-technical staff?", "Yes. Most of our learners are business users with no coding background."],
   ["Can you help after the training ends?", "Yes. We offer follow-up coaching, champion programmes and adoption tracking."],
 ];
-const EMAIL = "Enquires@wognext.com";
+const EMAIL = "enquiries@wognext.com";
 
 function Section({ id, title, lead, children }) {
   return html`<section id=${id}><div className="wrap">

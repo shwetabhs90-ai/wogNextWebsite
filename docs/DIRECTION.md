@@ -208,7 +208,7 @@ can answer yes to each:
 
 ## 8. Needed from the owner (not blocking the build)
 
-- The contact address is spelled `Enquires@wognext.com`. Kept as is. Is it meant to be `enquiries@`?
+- The contact address is `enquiries@wognext.com` (the old site had `Enquires@`; fixed on the owner's word, 2026-12-08).
 - Proof is what would lift conversion most, and none can be invented: trainer or founder names, a city or office,
   a phone or WhatsApp number, past clients who agree to be named, a sample workshop agenda, a starting price.
 - A booking link (Cal.com or Calendly) would let "Get a plan for your team" go straight to a calendar.
