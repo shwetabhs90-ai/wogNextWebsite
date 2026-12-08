@@ -1,6 +1,6 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { springFor } from "../motion";
-import { ENGRAVE_GLSL, LIGHT_AT_REST, LOUPE, SDF_RANGE, contourWidth, linePeriod, rings } from "./engrave";
+import { ENGRAVE_GLSL, LIGHT_AT_REST, LOUPE, PAINT, SDF_RANGE, contourWidth, linePeriod, rings } from "./engrave";
 import { WAVE, WAVE_GLSL, onWave, setWaveUniforms, waveNow } from "./wave";
 import { adamPose, onReach, reachNow } from "./reach";
 
@@ -208,21 +208,17 @@ vec4 scene(vec2 css, vec2 at) {
   float alongA = clamp(local.x / (uTip.x * uAdamSize.x), 0.0, 1.0);
   local.x -= (uLean + uLeanA) * pow(alongA, 3.0);
   vec2 adam = vec2(0.0);
+  gPaint = 0.0;
   if (local.x > -2.0 && local.y > -2.0 && local.x < uAdamSize.x + 2.0 && local.y < uAdamSize.y + 2.0) adam = adamInk(local);
-  // the fresco window: under the cursor the burin lines thin into Michelangelo's paint, over the outer
-  // ${LOUPE.edge * 100} % of the radius; the paint is graded for skin (scripts/fresco-grade.py), lifted a little to sit on the paper
-  float rk = 0.0;
+  // the painted arm (hover): Michelangelo's paint wherever adamInk says it has come (gPaint), graded for skin
+  // (scripts/fresco-grade.py), lifted a little to sit on the paper, and a little of the pointer's light on it
+  float rk = gPaint;
   vec4 fresco = vec4(0.0);
-  if (uLoupe.z > 0.001 && uColourOk > 0.5) {
-    rk = uLoupe.z * (1.0 - smoothstep(${(LOUPE.radius * (1 - LOUPE.edge)).toFixed(1)}, ${LOUPE.radius.toFixed(1)}, distance(local, uLoupe.xy)));
-    vec2 fuv = local / uAdamSize;
-    if (rk > 0.0 && fuv.x >= 0.0 && fuv.y >= 0.0 && fuv.x <= 1.0 && fuv.y <= 1.0) fresco = texture2D(uColour, fuv);
-  }
-  // the lines are drawn over the paint, thinning toward the centre (adamInk): in the outer ring the
-  // engraving lies on the painting and dissolves into it
+  if (rk > 0.001 && uColourOk > 0.5) fresco = texture2D(uColour, clamp(local / uAdamSize, 0.0, 1.0));
   float a = adam.x;
   float pa = fresco.a * rk;
-  vec3 paint = mix(fresco.rgb / max(fresco.a, 1e-3), vec3(1.0), 0.06) * uPaper;
+  float glow = 1.0 + ${PAINT.glow.toFixed(2)} * uLoupe.z * (1.0 - smoothstep(0.0, ${PAINT.glowPx.toFixed(1)}, distance(local, uLoupe.xy)));
+  vec3 paint = mix(fresco.rgb / max(fresco.a, 1e-3), vec3(1.0), 0.06) * glow * uPaper;
   float behind = waveBehind(at);
   float flash = waveFlash(at);
   vec3 m = vec3(1.0);
@@ -365,7 +361,7 @@ export function HandsCanvas({ adam, film, video, tone, flow, colour, toneSize, t
       tone: u("uTone"), toneOk: u("uToneOk"), adamInv: u("uAdamInv"), adamSize: u("uAdamSize"), light: u("uLight"),
       reveal: u("uReveal"), warm: u("uWarm"), tip: u("uTip"), wrist: u("uWrist"), rings: u("uRings"), period: u("uPeriod"), flowTex: u("uFlow"), sdf: u("uSdfCss"),
       contour: u("uContour"), mask: u("uMask"), maskOk: u("uMaskOk"),
-      lean: u("uLean"), leanA: u("uLeanA"), loupe: u("uLoupe"), colour: u("uColour"), colourOk: u("uColourOk"), neg: u("uNeg"), arc: u("uArc"), arcA: u("uArcA"), film: u("uFilm"), filmOk: u("uFilmOk"), filmRect: u("uFilmRect"), gen: u("uGen"),
+      lean: u("uLean"), leanA: u("uLeanA"), loupe: u("uLoupe"), paint: u("uPaint"), colour: u("uColour"), colourOk: u("uColourOk"), neg: u("uNeg"), arc: u("uArc"), arcA: u("uArcA"), film: u("uFilm"), filmOk: u("uFilmOk"), filmRect: u("uFilmRect"), gen: u("uGen"),
       time: u("uTime"), robotWrist: u("uRobotWrist"), robotTip: u("uRobotTip"), wave: u("uWave"), wave2: u("uWave2"), wave3: u("uWave3"),
     };
     const css = getComputedStyle(film.current?.closest(".creation-in") ?? band); // the hands' own measurements
@@ -464,10 +460,17 @@ export function HandsCanvas({ adam, film, video, tone, flow, colour, toneSize, t
     let adamWait = 2;
     const shape: { data: Uint8ClampedArray | null; w: number; h: number } = { data: null, w: 0, h: 0 };
     /** Is a point in his own CSS px on (or within 12 texture px of) his silhouette? (B: the signed distance) */
-    const onAdam = (x: number, y: number, w: number, h: number) => {
-      if (!shape.data || x < 0 || y < 0 || x >= w || y >= h) return false;
-      const i = (Math.floor((y / h) * shape.h) * shape.w + Math.floor((x / w) * shape.w)) * 4;
-      return shape.data[i + 2] < 0.75 * 255;
+    const texel = (x: number, y: number, w: number, h: number) =>
+      !shape.data || x < 0 || y < 0 || x >= w || y >= h ? -1 : (Math.floor((y / h) * shape.h) * shape.w + Math.floor((x / w) * shape.w)) * 4;
+    /** within `px` texels of his silhouette (B: 0.5 + distance / 48, positive outside) */
+    const onAdam = (x: number, y: number, w: number, h: number, px = 12) => {
+      const i = texel(x, y, w, h);
+      return i >= 0 && shape.data![i + 2] < (0.5 + px / (2 * SDF_RANGE)) * 255;
+    };
+    /** his geodesic distance from the shoulder at a point, 0..1 (G) */
+    const geoAt = (x: number, y: number, w: number, h: number) => {
+      const i = texel(x, y, w, h);
+      return i >= 0 ? shape.data![i + 1] / 255 : 0.5;
     };
     const adamTex = (src: string, unit: number, tex: WebGLTexture | null) => {
       const img = new Image();
@@ -616,6 +619,9 @@ export function HandsCanvas({ adam, film, video, tone, flow, colour, toneSize, t
     // hovering his arm (fine pointers): the ink loupe follows the cursor, and his index lifts a little
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
     const loupe = { x: 0, y: 0, vx: 0, vy: 0, a: 0, on: false, init: false };
+    // the painted arm: 0 engraved, 1 painted (spreading from d0 since t0), 2 being re-engraved
+    const paint = { mode: 0, d0: 0.5, t0: 0, off: 0, block: false };
+    if (import.meta.env.DEV) (window as unknown as { __paint: unknown }).__paint = paint; // for the proofs
     const leanA = { x: 0, v: 0 };
     // E1: hovering or focusing the hero's call to action leans both fingertips toward each other
     const cta = { on: false };
@@ -697,12 +703,17 @@ export function HandsCanvas({ adam, film, video, tone, flow, colour, toneSize, t
         const room = Math.max(0, (gapNow - PAYOFF.minGap) / 2);
         leanGoal = Math.max(leanGoal, Math.min(PAYOFF.ctaLeanPx, room));
       }
-      // his arm under the cursor: the loupe and the index's lift
+      // his arm under the cursor: the painted arm, the pointer's light on it and the index's lift
       let onArm = false;
+      let near = false;
+      let cursor = { x: 0, y: 0 };
       if (map && fine.matches && pointer.on && now > pointer.holdUntil) {
         const lx = map.m[0] * (pointer.x - c.left) + map.m[3] * (pointer.y - c.top) + map.m[6];
         const ly = map.m[1] * (pointer.x - c.left) + map.m[4] * (pointer.y - c.top) + map.m[7];
+        cursor = { x: lx, y: ly };
         onArm = onAdam(lx, ly, map.w, map.h);
+        near = onAdam(lx, ly, map.w, map.h, 40); // staying is looser than entering: the gaps between fingers
+
         if (onArm) {
           if (!loupe.init) {
             loupe.x = lx;
@@ -721,6 +732,32 @@ export function HandsCanvas({ adam, film, video, tone, flow, colour, toneSize, t
       if (loupe.a === 0) loupe.init = false;
       loupe.on = onArm;
       gl.uniform3f(U.loupe, loupe.x, loupe.y, loupe.a);
+      // The painted arm: entering spreads the paint from the cursor along the arm (5 beats, ease-out);
+      // leaving for 150 ms (or a drag's release) has the burin cut it back, the engrave-in front again
+      if (paint.block && !near) paint.block = false;
+      if (paint.mode !== 1 && onArm && colourOk && map && !paint.block) {
+        paint.mode = 1;
+        paint.d0 = geoAt(cursor.x, cursor.y, map.w, map.h);
+        paint.t0 = now;
+        paint.off = 0;
+        const ec = engraveClock.current; // re-entering mid re-engrave: the lines are whole again under the new paint
+        ec.prog = ec.from = ec.to = 1;
+        ec.ms = 1;
+      } else if (paint.mode === 1) {
+        if (near && !paint.block) paint.off = 0;
+        else if (!paint.off) paint.off = now;
+        else if (now - paint.off > 150 || paint.block) {
+          paint.mode = 2;
+          const ec = engraveClock.current;
+          ec.prog = ec.from = 0;
+          ec.to = 1;
+          ec.at = now;
+          ec.ms = PAINT.reengraveMs;
+        }
+      } else if (paint.mode === 2 && engraveClock.current.prog >= 1) paint.mode = 0;
+      const spread = paint.mode === 1 ? Math.min(1, (now - paint.t0) / PAINT.spreadMs) : 1;
+      const reach = (1 - Math.pow(1 - spread, 2)) * (Math.max(paint.d0, 1 - paint.d0) + PAINT.feather); // ease-out, even enough to watch it travel
+      gl.uniform4f(U.paint, paint.d0, reach, PAINT.feather, paint.mode);
       gl.uniform1f(U.colourOk, colourOk ? 1 : 0);
       for (let i = 0; i < 4; i++) {
         lean.v += ((leanGoal - lean.x) * 170 - lean.v * 26) * (dt / 4);
@@ -754,7 +791,8 @@ export function HandsCanvas({ adam, film, video, tone, flow, colour, toneSize, t
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       const v = video.current;
       const leaning = Math.abs(lean.x - leanGoal) > 0.05 || Math.abs(lean.v) > 0.05 || Math.abs(leanA.x - (loupe.on ? PAYOFF.hoverLiftPx : 0)) > 0.05 || Math.abs(leanA.v) > 0.05;
-      const louping = (loupe.on && (Math.abs(loupe.vx) + Math.abs(loupe.vy) > 0.5)) || (loupe.a > 0 && loupe.a < 1);
+      const louping =
+        (loupe.on && (Math.abs(loupe.vx) + Math.abs(loupe.vy) > 0.5)) || (loupe.a > 0 && loupe.a < 1) || (paint.mode === 1 && (spread < 1 || paint.off > 0)) || paint.mode === 2;
       const moving = p < 1 || (wt >= 0 && wt <= 1) || !settled || wv.active || Boolean(v && !v.paused) || !toneOk || leaning || louping || spark.a > 0;
       if (moving && visible) frame = requestAnimationFrame(draw);
       else light.last = 0;
@@ -797,6 +835,7 @@ export function HandsCanvas({ adam, film, video, tone, flow, colour, toneSize, t
     // a drag on Adam's hand has just ended: the cursor is in the gap, but it waits before leaning or sparking
     const onUp = () => {
       pointer.holdUntil = performance.now() + PAYOFF.afterDragMs;
+      if (paint.mode === 1) paint.block = true; // a drag's release re-engraves him, until the cursor leaves and comes back
       window.setTimeout(go, PAYOFF.afterDragMs + 16);
     };
     hero.addEventListener("pointermove", onMove as EventListener);

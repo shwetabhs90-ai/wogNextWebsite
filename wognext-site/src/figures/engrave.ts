@@ -72,11 +72,16 @@ export const CUT = {
 };
 
 /**
- * The fresco window under the cursor on his arm (hover, fine pointers; the owner: "hovering on the left hand
- * reveals its coloured texture"): 140 CSS px across, where the engraving dissolves into Michelangelo's own
- * paint over the outer 40 % of the radius: the lines thin toward the centre over the paint. It follows on a soft spring, opens over 2 beats, closes over 3.
+ * Hovering his arm paints it (fine pointers; the owner rejected the small window: "it's so small that I
+ * can't get a glimpse of what's behind"). The whole engraved plate turns into Michelangelo's painted arm: the
+ * colour spreads from the cursor's point along the arm's geodesic distance (tone G), so the front runs up
+ * the forearm and down into each finger, the lines thinning into the paint as it passes, over 5 beats. While
+ * hovered the arm stays painted, with a little of the pointer's light on the paint. On leave the burin cuts it
+ * back: the engrave-in front again, shoulder to fingertip, its cutting edge glowing, over 8 beats.
+ * LOUPE is the cursor's follow (its spring) and the glow's strength.
  */
-export const LOUPE = { radius: 70, edge: 0.4, k: 120, c: 22, openMs: 2 * 125, closeMs: 3 * 125 };
+export const PAINT = { spreadMs: 5 * 125, feather: 0.08, reengraveMs: 8 * 125, glowPx: 260, glow: 0.06 };
+export const LOUPE = { k: 120, c: 22, openMs: 2 * 125, closeMs: 3 * 125 };
 
 /** Where the light rests, as shares of his displayed size: above his top-left. */
 export const LIGHT_AT_REST = { x: -0.25, y: -0.35 };
@@ -111,7 +116,10 @@ uniform sampler2D uFlow;
 uniform float uToneOk;
 uniform float uRings;
 uniform float uPeriod;   // CSS px between the lines (linePeriod())
-uniform vec3 uLoupe;     // the fresco window under the cursor: its centre in his CSS px, and its strength 0..1
+uniform vec3 uLoupe;     // the cursor on his arm: its point in his CSS px, and how much it is there 0..1
+uniform vec4 uPaint;     // the painted arm: x the cursor's geodesic distance (0..1, tone G), y the paint front's
+                         // reach from it, z its feather, w the mode (0 none, 1 spreading or held, 2 re-engraving)
+float gPaint;            // set by adamInk: how much of the painting shows at the point (0..1)
 uniform vec2 uAdamSize;  // his whole picture, as displayed, CSS px
 uniform vec2 uLight;     // in his CSS px
 uniform float uReveal;   // 0 -> 1: the engrave-in
@@ -199,8 +207,13 @@ vec2 adamInk(vec2 css) {
   float onePx = 1.0 / max(uPeriod * uDpr, 1.0);
   float full = clamp(0.10 + 0.5 * d, max(${CUT.minWidth.toFixed(2)}, onePx), 0.55);
   float wid = mix(max(${CUT.hairline.toFixed(2)}, onePx), full, smoothstep(0.0, ${CUT.hairlineBelow.toFixed(2)}, d));
-  // the fresco window: toward its centre the lines thin to nothing over the paint (HandsCanvas.tsx draws it)
-  float rk = uLoupe.z * (1.0 - smoothstep(${(LOUPE.radius * (1 - LOUPE.edge)).toFixed(1)}, ${LOUPE.radius.toFixed(1)}, distance(css, uLoupe.xy)));
+  // the painted arm: where the paint has come, the lines thin to nothing over it (HandsCanvas.tsx draws the
+  // paint). Spreading, it reaches out from the cursor along the arm's geodesic distance; re-engraving, it is
+  // wherever the burin has not cut yet
+  float rk = 0.0;
+  if (uPaint.w > 0.5 && uPaint.w < 1.5) rk = 1.0 - smoothstep(uPaint.y - uPaint.z, uPaint.y, abs(t.g - uPaint.x));
+  else if (uPaint.w > 1.5) rk = 1.0 - gate;
+  gPaint = rk * inBox;
   wid *= gate * (1.0 - rk);
   float ink = linesW(u, wid * g, fw);
   ink = max(ink, linesW(u + 0.5, wid * g, fw) * clamp((0.6 - g) / 0.15, 0.0, 1.0));

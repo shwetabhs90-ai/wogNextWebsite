@@ -2,7 +2,8 @@
 
 usage: python3 -I scripts/engrave-bake.py <cut-out.png> <out-prefix> <display-width-css> [wrist-x-share]
 Writes:
-  <out-prefix>-tone.png      at 1x: R = darkness, G = unused (0), B = signed distance to the silhouette.
+  <out-prefix>-tone.png      at 1x: R = darkness, G = geodesic distance from the shoulder (0 to 1, for the
+                             hover's paint), B = signed distance to the silhouette.
   <out-prefix>-flow.png      at 1x: the direction the lines run. R, G = cos and sin of 2 pi d / FLOW_PERIOD, where d is
                              the geodesic distance from the shoulder inside the silhouette, smoothed; B = how far the
                              rings spread apart there (|grad d|, 0.2 to 1). The shader draws a line where the phase
@@ -67,11 +68,6 @@ lo, hi = np.percentile(lum[shape], 3), np.percentile(lum[shape], 97)
 dark = np.clip((hi - lum) / (hi - lo), 0, 1) ** 1.1
 dark = dark + 0.35 * (dark * dark * (3 - 2 * dark) - dark)  # a gentle S-curve
 
-tone = np.stack([dark, np.zeros_like(dark), np.clip(0.5 + sdf / (2 * SDF_RANGE), 0, 1)], -1)
-Image.fromarray((tone * 255 + 0.5).astype(np.uint8), "RGB").save(pre + "-tone.png")
-# what the page loads: the same pixels as lossless WebP, about 40 % smaller (8586b58)
-Image.open(pre + "-tone.png").save(pre + "-tone.webp", "WEBP", lossless=True, exact=True, method=6)
-
 # The flow: geodesic distance from the shoulder (the left edge), inside the silhouette, at half resolution.
 s = 2
 sm = np.asarray(Image.fromarray(shape.astype(np.uint8)).resize((W // s, H // s), Image.NEAREST)).astype(bool)
@@ -105,6 +101,13 @@ gy, gx = np.gradient(geo)
 spread = np.clip(np.hypot(gx, gy), 0.2, 1.0)[iy, ix]  # < 1 where the rings spread apart
 th = 2 * np.pi * geo / FLOW_PERIOD
 flow = np.stack([0.5 + 0.5 * np.cos(th), 0.5 + 0.5 * np.sin(th), spread], -1)
+# The tone: R darkness, G the geodesic distance from the shoulder (0 at the shoulder, 1 at the farthest
+# fingertip; the hover paints the arm outward from the cursor along it), B the signed distance.
+geo_n = np.clip(geo / max(float(geo[shape].max()), 1.0), 0, 1)
+tone = np.stack([dark, geo_n, np.clip(0.5 + sdf / (2 * SDF_RANGE), 0, 1)], -1)
+Image.fromarray((tone * 255 + 0.5).astype(np.uint8), "RGB").save(pre + "-tone.png")
+# what the page loads: the same pixels as lossless WebP, about 40 % smaller (8586b58)
+Image.open(pre + "-tone.png").save(pre + "-tone.webp", "WEBP", lossless=True, exact=True, method=6)
 Image.fromarray((flow * 255 + 0.5).astype(np.uint8), "RGB").save(pre + "-flow.png")
 Image.open(pre + "-flow.png").save(pre + "-flow.webp", "WEBP", lossless=True, exact=True, method=6)
 # and at half size for phones (7fd72d5): a phone draws Adam about 850 device px wide, and the fields are the
