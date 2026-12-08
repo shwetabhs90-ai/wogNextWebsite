@@ -5,7 +5,7 @@
  *
  * ENGRAVE_GLSL holds hash1, noise1, lines(u, w) and vec2 adamInk(vec2 css), with the uniforms adamInk
  * reads. Splice it into a fragment shader after `#extension GL_OES_standard_derivatives : enable` and
- * `precision highp float;`. adamInk takes a point in Adam's own CSS px (his picture at its displayed
+ * `precision highp float;`, in a shader that declares `uniform float uDpr` (its device pixel ratio). adamInk takes a point in Adam's own CSS px (his picture at its displayed
  * size, uAdamSize) and returns the ink coverage (x) and how near the burin's cutting edge it is (y).
  *
  * Defines (optional, before the splice): ENGRAVE_LIGHT, how far the light may move the density (0.15),
@@ -82,13 +82,14 @@ export const LOUPE = { radius: 70, edge: 0.4, k: 120, c: 22, openMs: 2 * 125, cl
 export const LIGHT_AT_REST = { x: -0.25, y: -0.35 };
 
 /**
- * Line spacing in CSS px, by device pixels: fewer, bolder lines read as engraving, and 3 px at 1x is
- * grey. Under 1.5 DPR 4 px, under 2.5 3 px, else 2.5 px; a hand narrower than 560 px takes 0.75 of
+ * Line spacing in CSS px, by device pixels: fewer, bolder lines read as engraving, and 3 or 4 px at 1x
+ * reads grey and breaks into moire (most office Windows laptops are 1x or 1.25x). Under 1.5 DPR 5 px,
+ * under 2.5 3 px, else 2.5 px; a hand narrower than 560 px takes 0.75 of
  * that (never under 2 px), so it keeps enough lines to describe its form.
  */
 export function spacing(handWidth: number) {
   const dpr = window.devicePixelRatio || 1;
-  const p = dpr < 1.5 ? 4 : dpr < 2.5 ? 3 : 2.5;
+  const p = dpr < 1.5 ? 5 : dpr < 2.5 ? 3 : 2.5; // 1x and 1.25x: 5, so a line can be a solid device pixel
   return handWidth < 560 ? Math.max(2, p * 0.75) : p;
 }
 
@@ -194,8 +195,10 @@ vec2 adamInk(vec2 css) {
   // smoothly to a hairline, never to paper. Times the spread, so a line keeps its pixel width where the
   // rings fan out; where they fan out far a half-period line fills the gap.
   float light = 1.0 - d;
-  float full = clamp(0.10 + 0.5 * d, ${CUT.minWidth.toFixed(2)}, 0.55);
-  float wid = mix(${CUT.hairline.toFixed(2)}, full, smoothstep(0.0, ${CUT.hairlineBelow.toFixed(2)}, d));
+  // never thinner than one device pixel, so on 1x screens a line stays solid ink, not grey moire
+  float onePx = 1.0 / max(uPeriod * uDpr, 1.0);
+  float full = clamp(0.10 + 0.5 * d, max(${CUT.minWidth.toFixed(2)}, onePx), 0.55);
+  float wid = mix(max(${CUT.hairline.toFixed(2)}, onePx), full, smoothstep(0.0, ${CUT.hairlineBelow.toFixed(2)}, d));
   // the fresco window: toward its centre the lines thin to nothing over the paint (HandsCanvas.tsx draws it)
   float rk = uLoupe.z * (1.0 - smoothstep(${(LOUPE.radius * (1 - LOUPE.edge)).toFixed(1)}, ${LOUPE.radius.toFixed(1)}, distance(css, uLoupe.xy)));
   wid *= gate * (1.0 - rk);
