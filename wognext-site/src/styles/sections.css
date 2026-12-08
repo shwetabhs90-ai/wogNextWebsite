@@ -36,18 +36,19 @@
 }
 
 /* ---------- Hero ----------
- * Row 1: label and h1 in columns 1 to 7; lead, buttons and note in 8 to 12, their last line level
- * with the h1's last baseline. Row 2: the film across all 12 columns.
+ * Row 1: label and h1 in columns 1 to 7; lead and buttons in 8 to 12, the lead's top level with the
+ * label and the buttons' bottom level with the h1's last baseline. Row 2: the film across all 12
+ * columns, with its caption and the note under it.
  */
 .hero {
   padding-block: var(--s-8) var(--s-9);
   row-gap: var(--s-7);
-  align-items: last baseline;
 }
 
 .hero-title {
   grid-column: 1 / 8;
   display: grid;
+  align-content: space-between;
   gap: var(--s-5);
 }
 
@@ -57,14 +58,26 @@
 
 .hero-copy {
   grid-column: 8 / -1;
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
   gap: var(--s-5);
+  /* the h1's line box runs about 8 px past its last baseline; stop the buttons on the baseline */
+  padding-bottom: var(--s-2);
 }
 
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--s-3);
+}
+
+.hero-caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s-2) var(--s-5);
 }
 
 .hero-note {
@@ -361,6 +374,10 @@
 
   .film {
     aspect-ratio: 4 / 5;
+  }
+
+  .hero-caption {
+    flex-direction: column;
   }
 
   .step-cols,
