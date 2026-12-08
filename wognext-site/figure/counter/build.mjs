@@ -17,11 +17,17 @@ const SITE = join(HERE, "..", "..");
 const WIDTH = 600;
 const HEIGHT = 420;
 
-import { counterBounds, counterParts, DRUMS, PITCH, RATE } from "./geometry.mjs";
+import * as A from "../kit/audit.mjs";
+import { counterBounds, counterParts, useAudit, DRUMS, PITCH, RATE } from "./geometry.mjs";
 import { CAMERA } from "../../src/figures/camera.ts";
 
 const P = k.fitProjection(counterBounds(true), WIDTH, HEIGHT, { pad: 26, azimuth: CAMERA.azimuth, elevation: CAMERA.elevation });
-const body = counterParts(P, { id: "hc", withPlate: true });
+// The turned parts and the blocks they touch are recorded with their true shapes; their drawing
+// order is settled from those shapes, and \`--audit\` proves the geometry.
+useAudit(A);
+const R = A.recorder(P);
+const body = counterParts(P, { id: "hc", withPlate: true, audit: R });
+A.auditOrExit(R, P);
 
 const svg = k.figureSvg({
   width: WIDTH,

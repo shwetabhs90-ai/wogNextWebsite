@@ -129,3 +129,38 @@
 .hc .hc-spacer {
   fill: var(--hairline-edge);
 }
+
+/* The digits above and below fade into the drum as it turns away */
+.hc .hc-drum-stop {
+  stop-color: var(--signal);
+}
+
+/* Inside the housing, seen through the opening in the top cover */
+.hc .hc-inside {
+  stroke: none;
+}
+
+.hc .hc-inside[data-shade="0"] {
+  fill: var(--figure-shade-0);
+}
+
+.hc .hc-inside[data-shade="1"] {
+  fill: var(--figure-shade-1);
+}
+
+.hc .hc-inside[data-shade="2"] {
+  fill: var(--figure-shade-0);
+}
+
+/* The drum barrels: the lit part, in the same red as the window */
+.hc .hc-barrel :is(.iso-fill, .iso-top) {
+  fill: var(--signal);
+}
+
+.hc .hc-barrel .iso-shade {
+  fill: var(--signal-hover);
+}
+
+.hc .hc-barrel .iso-line {
+  stroke: var(--hairline-hi);
+}
