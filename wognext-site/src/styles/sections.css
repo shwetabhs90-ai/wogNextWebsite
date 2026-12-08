@@ -60,12 +60,23 @@
 }
 
 .plate.figure-card > :not(.figure-corners, .cl-payoff) {
+  min-width: 0; /* a drawing with a fixed ratio (the caliper) would otherwise widen the column past the card */
   padding: var(--s-5);
 }
 
-/* The caliper's payoff is laid over its drawing: above the well, not under its veil */
+/* The caliper's payoff is laid over its drawing: above the well, not under its veil. On phones too it stays
+   inside the impression, top right, where the drawing is empty (close.css set it in the flow, which with the
+   captions outside would print it on the open paper); laid over, it still moves nothing at the touch. */
 .plate.figure-card > .cl-payoff {
   z-index: 1;
+}
+
+@media (max-width: 640px) {
+  .plate.figure-card > .cl-payoff {
+    position: absolute;
+    top: 15%;
+    right: var(--s-5);
+  }
 }
 
 /* On paper the press leaves no shadow: a plate prints as a 0.5 pt hairline frame round the drawing */

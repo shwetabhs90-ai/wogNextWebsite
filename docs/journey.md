@@ -314,7 +314,9 @@ tops lift off it. Captions moved out onto the paper around the impression, like 
 print the plate is a 0.5 pt hairline. Neon also caught that the figures' through-holes and edge fades were filled
 with the old card white; they now use the well. It went first to the 404 and Services, then to every figure through
 one shared rule. On the caliper the well's veil was painted over the "+50 hours back" and greyed it out; the
-payoff now sits above it. Proof: `docs/shots/plate/proto/` and `docs/shots/plate/dpr1/` (every section at 1440 on
+payoff now sits above it, and on phones it stays inside the drawing instead of dropping onto the open paper. The
+caliper's drawing keeps a fixed ratio, and once the padding moved onto it, it widened the figure 27 px past its
+card at every width; it is now allowed to shrink. Proof: `docs/shots/plate/proto/` and `docs/shots/plate/dpr1/` (every section at 1440 on
 a 1x screen, with corner crops: all four edges read).
 
 ### Media hooks
