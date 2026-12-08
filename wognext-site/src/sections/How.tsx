@@ -1,9 +1,10 @@
-import { Suspense, lazy, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { Suspense, lazy, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { ButtonLink } from "../components/Button";
 import { Section } from "../components/Section";
 import { HOW, PLAN_HREF, PLAN_LABEL } from "../content";
 import { WorkLineFrame } from "../figures/workline-frame";
 import { useNear } from "../figures/workline-near";
+import { useCount, usePanelMotion, useSeen } from "../figures/workline-motion";
 import "./how.css";
 import { RANKED, READOUT, STATIONS, TASKS, TOTAL_NOW, TOTAL_SAVED, rankOf, saved, trayAtStation } from "../workline.model";
 
@@ -16,21 +17,27 @@ const TOUR_MS = 6000;
  * The step tabs drive the work line; a tour moves on every 6 s until someone picks a step, and waits
  * while the pointer or focus is inside the panel (someone is reading it).
  */
-function useSteps(count: number) {
+function useSteps(count: number, ref: RefObject<HTMLDivElement | null>) {
   const [step, setStep] = useState(0);
   const [touched, setTouched] = useState(false);
   const [picked, setPicked] = useState(0);
   const [visible, setVisible] = useState(false);
   const [reading, setReading] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.25 });
+    // The tour starts when the figure is half in view, and stops once it is off screen.
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.intersectionRatio >= 0.5) setVisible(true);
+        else if (!e.isIntersecting) setVisible(false);
+      },
+      { threshold: [0, 0.5] },
+    );
     io.observe(el);
     return () => io.disconnect();
-  }, []);
+  }, [ref]);
 
   useEffect(() => {
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -51,10 +58,23 @@ function useSteps(count: number) {
     onFocus: () => setReading(true),
     onBlur: () => setReading(false),
   };
-  return { step, picked, pick, hold, ref };
+  return { step, picked, pick, hold };
 }
 
-function StepTable({ kind }: { kind: "map" | "ranked" }) {
+// Which tables have counted their numbers up already: each does it on its first view only.
+const COUNTED = new Set<string>();
+
+/** A table number: it counts up from zero on its table's first view (mono, tabular). */
+function Num({ value, kind, go }: { value: number; kind: string; go: boolean }) {
+  const [fresh] = useState(() => !COUNTED.has(kind));
+  const shown = useCount(value, go, fresh);
+  useEffect(() => {
+    if (go) COUNTED.add(kind);
+  }, [go, kind]);
+  return <>{shown}</>;
+}
+
+function StepTable({ kind, go }: { kind: "map" | "ranked"; go: boolean }) {
   const t = HOW.tables;
   if (kind === "map") {
     return (
@@ -69,14 +89,18 @@ function StepTable({ kind }: { kind: "map" | "ranked" }) {
           {TASKS.map((task) => (
             <tr key={task.name}>
               <td className="step-task">{task.name}</td>
-              <td className="number num">{task.now}</td>
+              <td className="number num">
+                <Num value={task.now} kind={kind} go={go} />
+              </td>
             </tr>
           ))}
         </tbody>
         <tfoot>
           <tr>
             <td className="label">{t.total}</td>
-            <td className="number num">{TOTAL_NOW}</td>
+            <td className="number num">
+              <Num value={TOTAL_NOW} kind={kind} go={go} />
+            </td>
           </tr>
         </tfoot>
       </table>
@@ -98,7 +122,9 @@ function StepTable({ kind }: { kind: "map" | "ranked" }) {
           <tr key={task.name}>
             <td className="number num">{rankOf(task)}</td>
             <td className="step-task">{task.name}</td>
-            <td className="number num">{saved(task)}</td>
+            <td className="number num">
+              <Num value={saved(task)} kind={kind} go={go} />
+            </td>
             <td className="step-tool">{task.tool}</td>
             <td className="step-tool">{task.setup}</td>
           </tr>
@@ -108,7 +134,9 @@ function StepTable({ kind }: { kind: "map" | "ranked" }) {
         <tr>
           <td />
           <td className="label">{t.total}</td>
-          <td className="number num">{TOTAL_SAVED}</td>
+          <td className="number num">
+            <Num value={TOTAL_SAVED} kind={kind} go={go} />
+          </td>
           <td />
           <td />
         </tr>
@@ -118,11 +146,15 @@ function StepTable({ kind }: { kind: "map" | "ranked" }) {
 }
 
 export function How() {
-  const { step, picked, pick, hold, ref } = useSteps(HOW.steps.length);
+  const figureRef = useRef<HTMLDivElement>(null);
+  const { step, picked, pick, hold } = useSteps(HOW.steps.length, figureRef);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const current = HOW.steps[step];
-  const figureRef = useRef<HTMLDivElement>(null);
   const near = useNear(figureRef);
+  // The panel crossfades on a switch; its rows settle in one by one; its numbers count up on first view.
+  const panelRef = useRef<HTMLDivElement>(null);
+  const panelSeen = useSeen(panelRef);
+  usePanelMotion(panelRef, step, panelSeen);
   const station = STATIONS[step % STATIONS.length];
   const waiting = (
     <WorkLineFrame fig={HOW.fig.n} title={HOW.fig.name} hint={HOW.fig.hint} readout={READOUT[station](trayAtStation(station, 0).task)}>
@@ -148,7 +180,7 @@ export function How() {
         <p className="lead">{HOW.lead}</p>
       </div>
 
-      <div ref={ref} className="how-body">
+      <div className="how-body">
         <div className="step-tabs" role="tablist" aria-label="Steps">
           {HOW.steps.map((s, i) => (
             <button
@@ -182,7 +214,7 @@ export function How() {
           )}
         </div>
 
-        <div className="step-panel" role="tabpanel" id="step-panel" aria-labelledby={`step-tab-${step}`} {...hold}>
+        <div ref={panelRef} className="step-panel" role="tabpanel" id="step-panel" aria-labelledby={`step-tab-${step}`} {...hold}>
           <div className="step-cols">
             <div className="step-col">
               <h3 className="label">{HOW.doLabel}</h3>
@@ -193,7 +225,7 @@ export function How() {
               <p className="step-get">{current.getText}</p>
             </div>
           </div>
-          {current.table && <StepTable kind={current.table} />}
+          {current.table && <StepTable key={current.table} kind={current.table} go={panelSeen} />}
         </div>
         <p className="how-note">{HOW.note}</p>
       </div>

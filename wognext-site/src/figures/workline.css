@@ -324,3 +324,9 @@
 .wl[data-lit="build"] [data-part="ram"] > .wl-lit-part > .iso-edge {
   stroke: var(--signal-hover);
 }
+
+/* The Services close-ups take keyboard focus, which plays their station's action. */
+.wl-station:focus-visible {
+  outline: var(--focus-ring) solid var(--ink);
+  outline-offset: var(--focus-offset);
+}

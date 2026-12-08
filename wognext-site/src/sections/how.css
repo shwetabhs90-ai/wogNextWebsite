@@ -16,3 +16,9 @@
     white-space: nowrap;
   }
 }
+
+/* Until the step panel first comes into view, its table rows wait out of sight; they settle in one
+   by one from there (workline-motion.ts). Under reduced motion they never wait. */
+.how-body .step-panel[data-wait] .step-table :is(tbody, tfoot) tr {
+  opacity: 0;
+}
