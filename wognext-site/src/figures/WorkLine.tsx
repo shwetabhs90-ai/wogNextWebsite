@@ -10,6 +10,7 @@ import {
   TRAYS,
   ease,
   gantryAt,
+  lastWeekAt,
   nextAction,
   pushersAt,
   stationsAt,
@@ -19,7 +20,7 @@ import {
 } from "../workline.model";
 import { ADOPT, COUNTER_PITCH, GAUGE, PRESS, WORKLINE_SVG } from "./workline-art";
 import { CART, HEIGHT, OUT, STATION_BOX, WIDTH, cartridgeAt, depth, frameOf, gripperSvg, seamD, shift, slotOf, traySvg } from "./workline-geometry";
-import { byPress, scene, toolIndex } from "./workline-scene";
+import { CARRY_GAP, byPress, scene, toolIndex } from "./workline-scene";
 import { WorkLineFrame } from "./workline-frame";
 import "./workline.css";
 
@@ -92,12 +93,16 @@ export function WorkLine({ step, picked, fig, title, hint }: Props) {
     const slots = new Map<string, SVGGElement>();
     svg.querySelectorAll<SVGGElement>("[data-slot]").forEach((g) => slots.set(g.dataset.slot!, g));
 
-    const trays = TRAYS.map((plan) => {
-      const el = document.createElementNS(SVG_NS, "g");
-      el.setAttribute("class", "wl-tray");
-      return { plan, el, key: "", slot: "", depth: 0, move: "" };
-    });
+    // This week's six trays, and last week's six, which stand in the output rack until it clears.
+    const trays = [false, true].flatMap((last) =>
+      TRAYS.map((plan) => {
+        const el = document.createElementNS(SVG_NS, "g");
+        el.setAttribute("class", "wl-tray");
+        return { plan, last, el, key: "", slot: "", depth: 0, move: "" };
+      }),
+    );
     const seams = q<SVGPathElement>('[data-part="seams"]');
+    const chain = q<SVGPathElement>('[data-part="chain"]');
     const scan = q<SVGGElement>('[data-part="scan"]');
     const gauge = q<SVGPathElement>('[data-part="gauge-needle"] path');
     const adopt = q<SVGPathElement>('[data-part="adopt-needle"] path');
@@ -144,21 +149,24 @@ export function WorkLine({ step, picked, fig, title, hint }: Props) {
       const at = scene(t);
       const st = stationsAt(t);
       set(seams, "d", seamD(LINE.beltV + s.belt));
+      // The chain to the counter runs with the belt, geared down.
+      if (chain) chain.style.strokeDashoffset = (-(s.belt * 0.08) % 28.0).toFixed(2);
 
       // The trays: built when their look changes, moved, and kept in their slot far to near.
       const pressed = byPress.filter((tr) => t >= tr.at.seat).pop();
       const changed = new Set<SVGGElement>();
       for (const tray of trays) {
-        const p = trayAt(tray.plan, t);
+        const p = tray.last ? lastWeekAt(tray.plan, t) : trayAt(tray.plan, t);
         const hidden = p.gone >= 0.995;
         tray.el.style.display = hidden ? "none" : "";
         if (hidden) continue;
-        const litCart = lit === "build" && !at.carrying && pressed === tray.plan;
+        const litCart = !tray.last && lit === "build" && !at.carrying && pressed === tray.plan;
+        const fitted = tray.last || t >= tray.plan.at.seat ? 1 : 0;
         const look = {
           height: Math.round(p.height * 10) / 10,
           tag: Math.round(p.tag * 50) / 50,
-          seated: t >= tray.plan.at.seat ? 1 : 0,
-          cartridge: t >= tray.plan.at.seat ? 1 : 0,
+          seated: fitted,
+          cartridge: fitted,
           litCartridge: litCart,
         };
         const key = JSON.stringify(look);
@@ -217,7 +225,7 @@ export function WorkLine({ step, picked, fig, title, hint }: Props) {
           ramCart.innerHTML = tool < 0 ? "" : cartridgeAt(tool, [PRESS.x - w / 2, PRESS.y - d / 2, PRESS.magZ + 2], true);
         }
         // It rides in the ram, its top on the chuck, which rests 2 above the pocket it comes from.
-        set(ramCart, "transform", `translate(${shift([0, 0, 2]).map((n) => n.toFixed(2)).join(" ")})`);
+        set(ramCart, "transform", `translate(${shift([0, 0, CARRY_GAP]).map((n) => n.toFixed(2)).join(" ")})`);
         flag(ramCart, "data-cartridge-lit", lit === "build" && tool >= 0);
       }
 

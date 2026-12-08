@@ -12,7 +12,7 @@ export const WIDTH = 1200;
 export const HEIGHT = 620;
 
 // ---------- The world ----------
-export const BENCH = { x: 0, y: -132, w: 950, d: 236, r: 10 };
+export const BENCH = { x: 22, y: -132, w: 928, d: 234, r: 10 };
 export const BENCH_H = 14;
 export const FOOT_H = 6;
 
@@ -29,7 +29,7 @@ export const PAPER = { x0: -21, x1: 8, y0: -15, y1: 13 };
 export const SOCKET = { x0: 12, x1: 22, y0: -15, y1: -3, h: 4 };
 export const HOLDER = { x0: 12, x1: 22, y0: 10, y1: 16, h: 4 };
 export const TAG = { x0: 13.5, x1: 20.5, y: 12.6, t: 0.8, h: 9 };
-export const CART = { x0: 13.2, x1: 20.8, y0: -13.6, y1: -4.4, h: 13 };
+export const CART = { x0: 12.6, x1: 21.4, y0: -14.4, y1: -3.6, h: 16 };
 
 export const P = k.fitProjection(
   [
@@ -41,7 +41,7 @@ export const P = k.fitProjection(
   ],
   WIDTH,
   HEIGHT,
-  { pad: 22, azimuth: CAMERA.azimuth, elevation: CAMERA.elevation },
+  { pad: 12, azimuth: CAMERA.azimuth, elevation: CAMERA.elevation },
 );
 
 export const at = (p: k.Point3) => k.iso(p, P);

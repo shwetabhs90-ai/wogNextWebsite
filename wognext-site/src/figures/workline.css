@@ -299,5 +299,28 @@
 
 .wl[data-lit="discover"] .wl-emitter {
   stroke: var(--signal);
-  stroke-width: calc(var(--hairline-stroke) * 2px);
+  stroke-width: calc(var(--hairline-stroke) * 3px);
+}
+
+/* Station 1's scan curtain: the emitter's light through the paper, only while Discover is selected. */
+.wl .wl-scan {
+  opacity: 0;
+  transition: opacity var(--dur) var(--ease);
+}
+
+.wl .wl-scan-stop {
+  stop-color: var(--signal);
+}
+
+.wl[data-lit="discover"] .wl-scan {
+  opacity: 1;
+}
+
+/* Station 3: the ram's chuck lights with the cartridge it carries. */
+.wl[data-lit="build"] [data-part="ram"] > .wl-lit-part > :is(.iso-top, .iso-shade) {
+  fill: var(--signal);
+}
+
+.wl[data-lit="build"] [data-part="ram"] > .wl-lit-part > .iso-edge {
+  stroke: var(--signal-hover);
 }

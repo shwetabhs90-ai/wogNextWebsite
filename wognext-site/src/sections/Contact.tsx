@@ -11,7 +11,7 @@ function compose(f: { name: string; company: string; interest: string; message: 
   const body = [
     `Name: ${f.name}`,
     `Company: ${f.company}`,
-    `Interested in: ${f.interest}`,
+    `Interested in: ${f.interest || "not chosen yet"}`,
     "",
     f.message,
   ].join("\n");
@@ -25,7 +25,9 @@ function compose(f: { name: string; company: string; interest: string; message: 
 
 export function Contact({ draft }: Props) {
   const ids = { name: useId(), company: useId(), interest: useId(), message: useId() };
-  const [form, setForm] = useState({ name: "", company: "", interest: CONTACT.interests[0], message: "" });
+  const [form, setForm] = useState({ name: "", company: "", interest: "", message: "" });
+  const [sent, setSent] = useState<keyof typeof CONTACT.sent | null>(null);
+  const [fromCalc, setFromCalc] = useState(false);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "manual">("idle");
   const nameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLAnchorElement>(null);
@@ -35,12 +37,16 @@ export function Contact({ draft }: Props) {
   useEffect(() => {
     if (!draft) return;
     setForm((f) => ({ ...f, message: draft.text }));
+    setFromCalc(true);
     // The page has already scrolled here; take the visitor to the first field without a second jump.
     nameRef.current?.focus({ preventScroll: true });
   }, [draft]);
 
-  const update = (key: keyof typeof form) => (e: { target: { value: string } }) =>
+  const update = (key: keyof typeof form) => (e: { target: { value: string } }) => {
     setForm((f) => ({ ...f, [key]: e.target.value }));
+    setSent(null);
+    if (key === "message") setFromCalc(false);
+  };
   const links = compose(form);
 
   // Copy the address; where the clipboard is refused, select it so the visitor can copy it by hand.
@@ -71,11 +77,40 @@ export function Contact({ draft }: Props) {
   return (
     <Section id="contact" name={CONTACT.name} labelledBy="contact-title">
       <div className="grid contact">
-        <div className="contact-head">
-          <h2 id="contact-title" className="h2">
-            {CONTACT.title}
-          </h2>
-          <p className="lead">{CONTACT.lead}</p>
+        <div className="contact-side">
+          <div className="contact-head">
+            <h2 id="contact-title" className="h2">
+              {CONTACT.title}
+            </h2>
+            <p className="lead">{CONTACT.lead}</p>
+          </div>
+
+          <div className="contact-next">
+            <h3 className="label">{CONTACT.nextLabel}</h3>
+            <ol className="next-list">
+              {CONTACT.next.map((step) => (
+                <li key={step.n}>
+                  <span className="number">{step.n}</span>
+                  <span>{step.text}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          <div className="contact-direct">
+            <h3 className="label">{CONTACT.emailLabel}</h3>
+            <a ref={emailRef} className="contact-email" href={`mailto:${EMAIL}`}>
+              {EMAIL}
+            </a>
+            <div>
+              <Button variant="second" onClick={copy}>
+                {copyLabel}
+              </Button>
+            </div>
+            <span className="visually-hidden" role="status">
+              {copyState === "idle" ? "" : copyLabel}
+            </span>
+          </div>
         </div>
 
         <form className="plate contact-form" onSubmit={(e) => e.preventDefault()}>
@@ -99,50 +134,58 @@ export function Contact({ draft }: Props) {
               />
             </div>
           </div>
-          <div className="field">
-            <label className="label" htmlFor={ids.interest}>
-              {CONTACT.fields.interest}
-            </label>
-            <select id={ids.interest} className="input" value={form.interest} onChange={update("interest")}>
-              {CONTACT.interests.map((i) => (
-                <option key={i}>{i}</option>
+
+          <fieldset className="field choices">
+            <legend className="label">{CONTACT.fields.interest}</legend>
+            <div className="choice-grid">
+              {CONTACT.interests.map((option) => (
+                <label key={option} className="choice">
+                  <input
+                    type="radio"
+                    name={ids.interest}
+                    value={option}
+                    checked={form.interest === option}
+                    onChange={update("interest")}
+                  />
+                  <span className="choice-box" aria-hidden="true" />
+                  <span>{option}</span>
+                </label>
               ))}
-            </select>
-          </div>
+            </div>
+          </fieldset>
+
           <div className="field">
-            <label className="label" htmlFor={ids.message}>
-              {CONTACT.fields.message}
-            </label>
-            <textarea id={ids.message} className="input" rows={5} value={form.message} onChange={update("message")} />
+            <div className="field-label">
+              <label className="label" htmlFor={ids.message}>
+                {CONTACT.fields.message}
+              </label>
+              {fromCalc && <span className="label from-calc">{CONTACT.fromCalculator}</span>}
+            </div>
+            <textarea
+              id={ids.message}
+              className="input"
+              rows={5}
+              placeholder={CONTACT.placeholder}
+              value={form.message}
+              onChange={update("message")}
+            />
           </div>
+
           <div className="contact-send">
-            <ButtonLink href={links.gmail} target="_blank" rel="noopener noreferrer">
+            <ButtonLink href={links.gmail} target="_blank" rel="noopener noreferrer" onClick={() => setSent("gmail")}>
               {CONTACT.send.gmail}
             </ButtonLink>
-            <ButtonLink variant="second" href={links.outlook} target="_blank" rel="noopener noreferrer">
+            <ButtonLink variant="second" href={links.outlook} target="_blank" rel="noopener noreferrer" onClick={() => setSent("outlook")}>
               {CONTACT.send.outlook}
             </ButtonLink>
-            <ButtonLink variant="second" href={links.app}>
+            <ButtonLink variant="second" href={links.app} onClick={() => setSent("app")}>
               {CONTACT.send.app}
             </ButtonLink>
           </div>
-          <p className="contact-note">{CONTACT.note}</p>
+          <p className="contact-note" role="status" data-sent={sent ? "true" : "false"}>
+            {sent ? CONTACT.sent[sent] : CONTACT.note}
+          </p>
         </form>
-
-        <aside className="contact-aside" aria-label={CONTACT.emailLabel}>
-          <p className="label">{CONTACT.emailLabel}</p>
-          <a ref={emailRef} className="contact-email" href={`mailto:${EMAIL}`}>
-            {EMAIL}
-          </a>
-          <div>
-            <Button variant="second" onClick={copy}>
-              {copyLabel}
-            </Button>
-          </div>
-          <span className="visually-hidden" role="status">
-            {copyState === "idle" ? "" : copyLabel}
-          </span>
-        </aside>
       </div>
     </Section>
   );

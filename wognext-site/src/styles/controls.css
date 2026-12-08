@@ -137,6 +137,92 @@ select.input {
   cursor: not-allowed;
 }
 
+/* ---------- Choices: a set of options shown at once, one picked ---------- */
+.choices {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.choices > legend {
+  padding: 0;
+  margin-bottom: var(--s-2);
+}
+
+.choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-2);
+}
+
+.choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: var(--control-h);
+  padding: var(--s-2) var(--s-4);
+  background: var(--plate);
+  border: var(--hairline) solid var(--rule-strong);
+  border-radius: var(--radius);
+  color: var(--ink-2);
+  cursor: pointer;
+  transition:
+    border-color var(--dur) var(--ease),
+    color var(--dur) var(--ease);
+}
+
+.choice > input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.choice-box {
+  flex: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  border: var(--hairline) solid var(--ink-3);
+  border-radius: var(--radius);
+  padding: var(--track);
+  background: var(--plate) content-box;
+  transition:
+    background-color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease);
+}
+
+.choice:has(input:checked) {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.choice:has(input:checked) .choice-box {
+  background-color: var(--ink);
+  border-color: var(--ink);
+}
+
+.choice:has(input:focus-visible) {
+  outline: var(--focus-ring) solid var(--ink);
+  outline-offset: var(--focus-offset);
+}
+
+.choice:active {
+  transform: translateY(var(--press));
+}
+
+.choice:has(input:disabled) {
+  border-color: var(--rule);
+  color: var(--ink-3);
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .choice-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* ---------- Range ---------- */
 .range {
   --fill: 50%;
@@ -209,6 +295,10 @@ select.input {
   }
 
   .input:hover:not(:disabled, :focus) {
+    border-color: var(--ink-3);
+  }
+
+  .choice:hover:not(:has(input:checked, input:disabled)) {
     border-color: var(--ink-3);
   }
 

@@ -180,20 +180,43 @@ export const CONTACT = {
   name: "Contact",
   title: "Tell us about your team",
   lead: "Say what you want to change, and we’ll reply with a suggested plan.",
+  // Proposed copy (2026-12-08), for the art director's approval: the next steps, the placeholder,
+  // the send states and the calculator tag.
+  nextLabel: "What happens next",
+  next: [
+    { n: "01", text: "You send this from your own email, so you keep a copy." },
+    { n: "02", text: "We read it and reply with a suggested plan for your team." },
+    { n: "03", text: "If the plan fits, we set up a call to shape it around your people and tools." },
+  ],
   fields: {
     name: "Your name",
     company: "Company",
     interest: "I’m interested in",
     message: "What would you like to improve?",
   },
+  placeholder: "For example: our finance team loses most of Monday to the weekly MIS report.",
+  fromCalculator: "From the savings calculator",
   interests: ["AI training", "AI consulting", "AI transformation programme", "Not sure yet"],
+  sendLabel: "Send with",
   send: { gmail: "Send with Gmail", outlook: "Send with Outlook", app: "Use my email app" },
+  sent: {
+    gmail: "Gmail opened in a new tab with your message. Press send there.",
+    outlook: "Outlook opened in a new tab with your message. Press send there.",
+    app: "Your email app should open with your message. Press send there.",
+  },
   note: "Each button opens a ready email. Nothing is sent until you press send there.",
-  emailLabel: "Email",
+  emailLabel: "Or write to us",
   copy: "Copy address",
   copied: "Copied",
   copyByHandMac: "Press ⌘C to copy",
   copyByHand: "Press Ctrl+C to copy",
 };
 
-export const FOOTER = { copyright: "© 2026 WogNext" };
+export const FOOTER = {
+  copyright: "© 2026 WogNext",
+  line: "AI training and consulting for teams",
+  siteLabel: "On this page",
+  contactLabel: "Contact",
+  top: "Back to top",
+  links: [...NAV, { href: "#contact", label: "Contact" }],
+};

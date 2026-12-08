@@ -5,7 +5,7 @@ import { CART } from "./workline-geometry.ts";
 import { DWELL, LINE, TOOLS, TRAYS, ease, type TrayPlan } from "../workline.model.ts";
 
 /** The press: where the ram's chuck rests and where its magazine sits (the build draws it to these). */
-export const PRESS_AT = { x: LINE.press + 17, y: LINE.beltV - 9, magZ: 90, pitch: 10, chuckRest: 107 } as const;
+export const PRESS_AT = { x: LINE.press + 17, y: LINE.beltV - 9, magZ: 86, pitch: 11, chuckRest: 107 } as const;
 
 /** The scan bar's sweep along x, relative to the arch: over the paper, short of the tag magazine. */
 export const SWEEP = { from: -24, to: 2 } as const;
@@ -54,4 +54,6 @@ export function scene(t: number) {
 
 // The chuck's bottom when the cartridge under it is seated: the tray's socket top, less the 4 it sinks, plus the cartridge.
 export const CHUCK_SEAT = LINE.beltTop + 3 + 5 + 4 - 4 + CART.h;
+/** The gap between a cartridge's top in its pocket and the chuck at rest: it rides that far below the chuck. */
+export const CARRY_GAP = PRESS_AT.chuckRest - (PRESS_AT.magZ + 2 + CART.h);
 

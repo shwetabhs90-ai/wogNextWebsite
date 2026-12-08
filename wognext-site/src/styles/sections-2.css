@@ -148,19 +148,48 @@
   color: var(--ink-2);
 }
 
-/* ---------- Contact ---------- */
+/* ---------- Contact ----------
+ * The side column (1 to 5): the heading, what happens next, and the address. The form (7 to 12) on a
+ * plate. Both columns start on the section's first line.
+ */
 .contact {
   row-gap: var(--s-7);
 }
 
+.contact-side {
+  grid-column: 1 / 6;
+  display: grid;
+  align-content: start;
+  gap: var(--s-7);
+}
+
 .contact-head {
-  grid-column: 1 / 9;
   display: grid;
   gap: var(--s-5);
 }
 
+.contact-next,
+.contact-direct {
+  display: grid;
+  gap: var(--s-3);
+}
+
+.next-list {
+  border-bottom: var(--hairline) solid var(--rule);
+}
+
+.next-list > li {
+  display: grid;
+  grid-template-columns: var(--s-7) 1fr;
+  align-items: baseline;
+  padding-block: var(--s-3);
+  border-top: var(--hairline) solid var(--rule);
+  color: var(--ink-2);
+}
+
 .contact-form {
-  grid-column: 1 / 9;
+  grid-column: 7 / -1;
+  align-self: start;
   display: grid;
   gap: var(--s-5);
   padding: var(--s-6);
@@ -172,23 +201,24 @@
   gap: var(--s-5);
 }
 
+.from-calc {
+  color: var(--ink);
+}
+
 .contact-send {
   display: flex;
   flex-wrap: wrap;
   gap: var(--s-3);
-  margin-top: var(--s-3);
+  margin-top: var(--s-2);
 }
 
 .contact-note {
   color: var(--ink-3);
+  text-wrap: pretty;
 }
 
-.contact-aside {
-  grid-column: 9 / -1;
-  align-self: start;
-  display: grid;
-  gap: var(--s-3);
-  padding-top: var(--s-6);
+.contact-note[data-sent="true"] {
+  color: var(--ink);
 }
 
 .contact-email {
@@ -200,28 +230,77 @@
   overflow-wrap: anywhere;
 }
 
-/* ---------- Footer ---------- */
+/* ---------- Footer ----------
+ * Between two rules: the wordmark and what WogNext does, the page's sections, the address; then the
+ * small print and a way back to the top.
+ */
 .footer {
+  padding-top: var(--s-7);
+  border-top: var(--hairline) solid var(--rule);
+}
+
+.footer-main {
+  row-gap: var(--s-6);
+  padding-bottom: var(--s-7);
+}
+
+.footer-brand {
+  grid-column: 1 / 6;
+  display: grid;
+  align-content: start;
+  gap: var(--s-3);
+}
+
+.footer-nav,
+.footer-contact {
+  display: grid;
+  align-content: start;
+  gap: var(--s-3);
+}
+
+.footer-nav {
+  grid-column: 7 / 10;
+}
+
+.footer-contact {
+  grid-column: 10 / -1;
+}
+
+.footer-links {
+  display: grid;
+  gap: var(--s-2);
+}
+
+.footer-link {
+  color: var(--ink-2);
+  border-radius: var(--radius);
+  transition: color var(--dur) var(--ease);
+}
+
+.footer-base {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--s-3);
   padding-block: var(--s-5);
   margin-bottom: var(--s-8);
-  border-block: var(--hairline) solid var(--rule);
+  border-top: var(--hairline) solid var(--rule);
 }
 
 .footer-text {
   color: var(--ink-3);
 }
 
-.footer-email {
+.footer-email,
+.footer-top {
   border-radius: var(--radius);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .contact-email:hover,
-  .footer-email:hover {
+  .footer-email:hover,
+  .footer-link:hover,
+  .footer-top:hover {
     color: var(--ink);
     text-decoration: underline;
     text-underline-offset: var(--s-1);
@@ -234,9 +313,11 @@
   .savings-figure,
   .faq-title,
   .faq-list,
-  .contact-head,
+  .contact-side,
   .contact-form,
-  .contact-aside {
+  .footer-brand,
+  .footer-nav,
+  .footer-contact {
     grid-column: 1 / -1;
   }
 
@@ -282,8 +363,38 @@
     margin-bottom: var(--s-6);
   }
 
-  .contact-aside {
-    padding-top: 0;
+}
+
+@media (max-width: 900px) {
+  /* One column: the heading, then the form, then what happens next and the address */
+  .contact-side {
+    display: contents;
+  }
+
+  .contact > * {
+    grid-column: 1 / -1;
+  }
+
+  .contact-head {
+    order: 1;
+  }
+
+  .contact-form {
+    order: 2;
+  }
+
+  .contact-next {
+    order: 3;
+  }
+
+  .contact-direct {
+    order: 4;
+  }
+}
+
+@media (max-width: 480px) {
+  .contact-send > .btn {
+    flex: 1 1 100%;
   }
 }
 

@@ -20,6 +20,7 @@ import * as SC from "../../src/figures/workline-scene.ts";
 import * as HC from "../counter/geometry.mjs";
 import * as G from "./kit/lathe.mjs";
 import * as A from "./kit/audit.mjs";
+import { tubePieces, tubeSvg } from "./kit/tube.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SITE = join(HERE, "..", "..");
@@ -84,7 +85,7 @@ function bench() {
   put("stand.bench", [B.x + B.w / 2, B.y + B.d / 2, z0], S(k.slabOf(B, z0, W.BENCH_H, P, 10, 1.6), { tone: "mid", inner: L(seam, { tone: "faint" }) }) + top.join(""), [slab], { bias: -5000 });
 
   // The ruler strip along the front edge, ticked every 4 with a major every 5th.
-  const strip = plan(196, 716, B.y + B.d - 17, B.y + B.d - 9, 1);
+  const strip = plan(196, 688, B.y + B.d - 17, B.y + B.d - 9, 1);
   const ticks = k.topTicks(strip.x + 4, strip.x + strip.w - 4, 4, 5, strip.y + 0.8, 0.7, [2, 3.8], P);
   box("bench.ruler", strip, 0, 0.7, { tone: "lo", crease: "none" }, { bevel: 0, extra: L(ticks.minor, { tone: "lo" }) + L(ticks.major, { tone: "mid" }) + D([at([strip.x + 2, strip.y + 4, 0.7]), at([strip.x + strip.w - 2, strip.y + 4, 0.7])], { size: 0.45 }), bias: -4000 });
 
@@ -277,6 +278,10 @@ function arch() {
     D([at([x - 2.5, -4, beamZ - 4]), at([x + 2.5, 4, beamZ - 4])], { size: 0.45 }),
     S(k.slabOf(plan(x - 1.2, x + 1.2, -1.2, 1.2, 0.5), barZ + 3, beamZ - 9 - barZ - 3, P, 2), { tone: "mid", crease: "none" }),
     S(k.slabOf(bar, barZ, 3, P, 3, 0.3), { tone: "hi" }),
+    // The scan curtain: light falling from the emitter through the paper to the pallet, fading out.
+    // It shows only while Discover is selected (workline.css).
+    `<defs><linearGradient id="wl-scan-fade" gradientUnits="userSpaceOnUse" x1="${W.f2(at([x, 0, barZ])[0])}" y1="${W.f2(at([x, 0, barZ])[1])}" x2="${W.f2(at([x, 0, BT + 8])[0])}" y2="${W.f2(at([x, 0, BT + 8])[1])}"><stop offset="0" class="wl-scan-stop" stop-opacity="0.34"/><stop offset="1" class="wl-scan-stop" stop-opacity="0"/></linearGradient></defs>`,
+    `<path class="wl-scan" fill="url(#wl-scan-fade)" d="${k.pathOf([at([x + 1.8, bar.y + 1, barZ]), at([x + 1.8, bar.y + bar.d - 1, barZ]), at([x + 1.8, bar.y + bar.d - 1, BT + 8]), at([x + 1.8, bar.y + 1, BT + 8])], true)}"/>`,
     // The emitter: a line along the bar's lower front edge, end to end.
     L(k.segment([x + 1.8, bar.y + 0.8, barZ + 0.15], [x + 1.8, bar.y + bar.d - 0.8, barZ + 0.15], P), { tone: "hi", className: "wl-emitter" }),
     D([yBack + r + 6, 0, yFront - r - 6].map((y) => at([x, y, barZ + 3])), { size: 0.4, tone: "mid" }),
@@ -333,7 +338,7 @@ function arch() {
 // puts the trays back on the belt, rank 1 first. Lane k (from the near end) holds rank 6 − k.
 const LANES = { x0: M.laneU(6) - M.LINE.laneStep / 2, x1: M.laneU(1) + M.LINE.laneStep / 2, y0: -98, y1: W.FRAME.back, z: BT - 6 };
 const DIV = { t: 2.4, y0: LANES.y0 + 2, y1: LANES.y1 - 2, h: 9 };
-const PUSH = { z: 31, r: 5.5, rod: 1.6, plate: { w: 12, t: 3, z0: 25.5, z1: 36.5 }, frontBody: [48, 84], backBody: [-128, -100] };
+const PUSH = { z: 31, r: 3.4, cap: 0.9, rod: 1.4, plate: { w: 12, t: 3, z0: 25.5, z1: 36.5 }, frontBody: [48, 76], backBody: [-128, -100], rail: { z0: 16, z1: 24 } };
 const laneItems = []; // painted in order after the back layer: divider, back pusher, lane slot, …
 function lanes() {
   const { x0, x1, y0, y1, z } = LANES;
@@ -372,58 +377,92 @@ function lanes() {
     }
   }
   for (let rank = 1; rank <= 6; rank++) frontPusher(rank);
+  pusherRail("front");
+  pusherRail("back");
 }
 
 const clipOf = (id, x0, x1, y0, y1, z0, z1, hold = false) =>
   `<clipPath id="${id}"><path${hold ? ' data-hold=""' : ""} d="${k.pathOf(G.hullOf(k.boxCorners(plan(x0, x1, y0, y1, 0), z0, z1).map(at)), true)}"/></clipPath>`;
 
-/** A pneumatic pusher: a pedestal, a cylinder along y, and a rod with a plate the page moves along y. */
+/**
+ * A pneumatic pusher: a slim barrel with end caps, clamped on its row's shared rail, a rod with a
+ * push plate the page moves along y, and an air line from a fitting on the barrel to a clip on the rail.
+ */
 function pusher(rank, side) {
   const x = M.laneU(rank);
-  const { z, r, rod, plate } = PUSH;
+  const { z, r, cap, rod, plate } = PUSH;
   const front = side === "front";
   const [b0, b1] = front ? PUSH.frontBody : PUSH.backBody;
   const owner = `pusher.${side}.${rank}`;
   const shapes = [];
-  const pedestal = plan(x - 7, x + 7, b0 + 4, b1 - 4, 1);
-  shapes.push(rec(A.slab(pedestal, 0, z - r, { name: `${owner}.pedestal`, owner }, 3)));
-  const foot = plan(x - 10, x + 10, b0 + 1, b1 - 1, 1);
-  shapes.push(rec(A.slab(foot, 0, 1.4, { name: `${owner}.foot`, owner }, 3)));
-  const footSvg = S(k.slabOf(foot, 0, 1.4, P, 3), { tone: "lo", crease: "none" }) + D(k.corners(foot, 2.6).map(([px, py]) => at([px, py, 1.4])), { size: 0.45 });
-  const pedSvg = S(k.slabOf(pedestal, 1.4, z - r - 1.4, P, 3, 0.4), { tone: "mid" });
-  // The body, with its end caps and two air ports on top.
+  // The clamp that holds the barrel on the rail.
+  const mid = (b0 + b1) / 2;
+  const clamp = plan(x - 4.5, x + 4.5, mid - 4, mid + 4, 0.8);
+  shapes.push(rec(A.slab(clamp, PUSH.rail.z1, z - r - PUSH.rail.z1, { name: `${owner}.clamp`, owner }, 3)));
+  const clampSvg = S(k.slabOf(clamp, PUSH.rail.z1, z - r - PUSH.rail.z1, P, 3, 0.3), { tone: "mid" }) + D([at([x - 3, mid, PUSH.rail.z1 + 1.8]), at([x + 3, mid + 4, PUSH.rail.z1 + 1.8])], { size: 0.4 });
+  // The barrel and its two end caps.
   const Fb = ALONG_Y(x, b0, z);
   const len = b1 - b0;
-  const body = [[0, r + 0.8], [3, r + 0.8], [3, r], [len - 3, r], [len - 3, r + 0.8], [len, r + 0.8]];
+  const body = [[0, r + cap], [2.4, r + cap], [2.4, r], [len - 2.4, r], [len - 2.4, r + cap], [len, r + cap]];
   shapes.push(rec(A.solid(Fb, body, { name: `${owner}.body`, owner })));
-  const bodySvg =
-    S(G.solidOf(body, Fb, P, { steps: 24 }), { tone: "mid" }) +
-    [6, len - 6].map((s) => S(k.cylinder(x, b0 + s, 1.3, z + r - 0.4, 2.8, P, 12), { tone: "mid" })).join("") +
-    D([4, len - 4].map((s) => at([x, b0 + s, z + r + 0.8])), { size: 0.45 });
-  // The rod and its plate at rest, the rod clipped where it goes into the body.
+  const bodySvg = S(G.solidOf(body, Fb, P, { steps: 28 }), { tone: "mid" }) + D([0.9, len - 0.9].flatMap((s) => [at([x - r, b0 + s, z + 1.6]), at([x + r, b0 + s, z + 1.6])]), { size: 0.35 });
+  // The air fitting on the barrel's far end, and its line down to a clip on the rail.
+  const fy = front ? b1 - 5 : b0 + 5;
+  const fz = z + r - 0.3;
+  shapes.push(rec(A.cylinder(x, fy, 1.1, fz, 2.4, { name: `${owner}.fitting`, owner })));
+  const fittingSvg = S(k.cylinder(x, fy, 1.1, fz, 2.4, P, 14), { tone: "mid" });
+  const railY = front ? mid + 6 : mid - 6;
+  const clip = plan(x + 7, x + 10, railY - 1.5, railY + 1.5, 0.4);
+  shapes.push(rec(A.slab(clip, PUSH.rail.z1, 2, { name: `${owner}.clip`, owner }, 2)));
+  const clipSvg = S(k.slabOf(clip, PUSH.rail.z1, 2, P, 2), { tone: "mid" });
+  const route = G.fillet([[x, fy, fz + 2.4], [x, fy, fz + 6], [x + 8.5, railY, fz + 6], [x + 8.5, railY, PUSH.rail.z1 + 2]], 2.4, 7, { P, tube: 0.7 });
+  R.route(`${owner}.air`, route, 0.7, {});
+  const airSvg = tubePieces(route, 0.7, P, { maxLength: 400 }).map((piece) => tubeSvg(piece, { tone: "mid" })).join("");
+  // The rod and its plate at rest, the rod clipped where it goes into the barrel.
   const rest = front ? M.PUSHER.front : M.PUSHER.back; // the plate's working face
   const p0 = front ? rest : rest - plate.t;
   const p1 = p0 + plate.t;
-  const plateSvg = S(k.slabOf(plan(x - plate.w, x + plate.w, p0, p1, 0.6), plate.z0, plate.z1 - plate.z0, P, 2, 0.3), { tone: "hi", lit: true, className: "wl-lit-part" });
+  const plateSvg = S(k.slabOf(plan(x - plate.w, x + plate.w, p0, p1, 0.6), plate.z0, plate.z1 - plate.z0, P, 2, 0.3), { tone: "hi", lit: true, className: "wl-lit-part" }) +
+    D([at([x - plate.w + 3, front ? p0 : p1, z]), at([x + plate.w - 3, front ? p0 : p1, z])], { size: 0.4, tone: "mid" });
   shapes.push(rec(A.slab(plan(x - plate.w, x + plate.w, p0, p1, 0.6), plate.z0, plate.z1 - plate.z0, { name: `${owner}.plate`, owner }, 2)));
   const rodFrom = front ? p1 : p0 - 90;
   const Fr = ALONG_Y(x, rodFrom, z);
   const rodPaths = G.solidOf([[0, rod], [90, rod]], Fr, P, { steps: 12 });
-  shapes.push(rec(A.solid(ALONG_Y(x, front ? p1 : b1, z), [[0, rod], [front ? b0 - p1 + 6 : p0 - b1, rod]], { name: `${owner}.rod`, owner })));
+  shapes.push(rec(A.solid(ALONG_Y(x, front ? p1 : b1, z), [[0, rod], [front ? b0 - p1 + 4 : p0 - b1, rod]], { name: `${owner}.rod`, owner })));
   const clipId = `wl-rod-${side}-${rank}`;
   // The clip stays where the gland is while the rod moves: the page holds its path still.
-  const clip = front ? clipOf(clipId, x - 10, x + 10, -140, b0 + 4, z - 6, z + 6, true) : clipOf(clipId, x - 10, x + 10, b1 + 0.5, 140, z - 6, z + 6, true);
-  const rodSvg = `${clip}<g clip-path="url(#${clipId})">${S(rodPaths, { tone: "mid", lit: true, className: "wl-lit-part" })}</g>`;
+  const rodClip = front ? clipOf(clipId, x - 10, x + 10, -140, b1 - 1, z - 6, z + 6, true) : clipOf(clipId, x - 10, x + 10, b1 + 0.5, 140, z - 6, z + 6, true);
+  const rodSvg = `${rodClip}<g clip-path="url(#${clipId})">${S(rodPaths, { tone: "mid", lit: true, className: "wl-lit-part" })}</g>`;
   const moving = `<g data-part="push-${side}-${rank}">${front ? plateSvg + rodSvg : rodSvg + plateSvg}</g>`;
-  // Painted: foot, pedestal, then (front) the plate and rod behind the body, or (back) the body then
-  // the rod and plate in front of it. A back pusher's base goes behind the lane deck; its rod and plate
-  // are painted in its lane, on the deck.
-  if (front) return { name: owner, svg: footSvg + pedSvg + moving + bodySvg, shapes, at: [x, (b0 + b1) / 2, z] };
+  const fixed = clampSvg + bodySvg + fittingSvg + clipSvg + airSvg;
+  // Painted: (front) the plate and rod behind the barrel, then the barrel and its parts; (back) the
+  // barrel behind the lane deck, its rod and plate in its lane, on the deck.
+  if (front) return { name: owner, svg: moving + fixed, shapes, at: [x, mid, z] };
   const movingShapes = shapes.filter((sh) => /plate|rod/.test(sh.name));
   const baseShapes = shapes.filter((sh) => !/plate|rod/.test(sh.name));
-  put(`${owner}.base`, [x, (b0 + b1) / 2, z], footSvg + pedSvg + bodySvg, baseShapes);
+  put(`${owner}.base`, [x, mid, z], fixed, baseShapes);
   return { name: owner, svg: moving, shapes: movingShapes, at: [x, M.PUSHER.back, z] };
 }
+
+/** A row's shared rail: a beam on three posts, the clamps of its six cylinders bolted along it. */
+function pusherRail(side) {
+  const front = side === "front";
+  const [b0, b1] = front ? PUSH.frontBody : PUSH.backBody;
+  const mid = (b0 + b1) / 2;
+  const x0 = M.laneU(6) - 22;
+  const x1 = M.laneU(1) + 22;
+  const rail = plan(x0, x1, mid - 7, mid + 7, 1.2);
+  const { z0, z1 } = PUSH.rail;
+  const bolts = [];
+  for (let rank = 1; rank <= 6; rank++) bolts.push(at([M.laneU(rank) - 7, front ? mid + 7 : mid + 7, z1 - 2]), at([M.laneU(rank) + 13, front ? mid + 7 : mid + 7, z1 - 2]));
+  box(`${side}.rail`, rail, z0, z1 - z0, { tone: "mid" }, { bevel: 0.6, layer: front ? "front" : "back", inner: L(k.sideSeam(rail, z0 + 3, P, 3), { tone: "faint" }), extra: D(bolts, { size: 0.4, tone: "mid" }) });
+  for (const px of [x0 + 14, (x0 + x1) / 2, x1 - 14]) {
+    box(`${side}.rail.post.${px}`, plan(px - 3, px + 3, mid - 4, mid + 4, 0.6), 1.6, z0 - 1.6, { tone: "mid" }, { bevel: 0.3, layer: front ? "front" : "back" });
+    const foot = plan(px - 6, px + 6, mid - 6, mid + 6, 1);
+    box(`${side}.rail.foot.${px}`, foot, 0, 1.6, { tone: "lo", crease: "none" }, { bevel: 0, layer: front ? "front" : "back", extra: D(k.corners(foot, 2).map(([fx, fy]) => at([fx, fy, 1.6])), { size: 0.4 }) });
+  }
+}
+
 const frontPusher = (rank) => {
   const p = pusher(rank, "front");
   put(p.name, p.at, p.svg, p.shapes, { layer: "front" });
@@ -435,7 +474,7 @@ const backPusher = (rank) => pusher(rank, "back");
 // carries a magazine of six cartridges (one per tool, told apart by their notch codes) on a shuttle
 // that slides the matching one over the ram; the ram seats it in the tray's socket (the lit part)
 // and the paper presses down to its "after" height.
-export const PRESS = { ...SC.PRESS_AT, armZ: 140, arm: 12, mag: 16 };
+export const PRESS = { ...SC.PRESS_AT, armZ: 140, arm: 12, mag: 20 };
 function press() {
   const { x, y, armZ, arm, magZ, mag, pitch } = PRESS;
   const col = plan(x - 13, x + 13, -104, -80, 2);
@@ -456,8 +495,16 @@ function press() {
   // A cross plate under the arm carries the rail on two hangers.
   const cross = plan(x - 46, x + 46, y - 16, y - 8, 1);
   box("press.rail.plate", cross, armZ - 3, 3, { tone: "mid" }, { layer: "front", bevel: 0.3, extra: D([at([x - 42, y - 12, armZ]), at([x + 42, y - 12, armZ])], { size: 0.45 }) });
-  box("press.rail.hanger.near", plan(x - 44, x - 40, y - 15, y - 9, 0.6), magZ + mag + 4, armZ - 3 - magZ - mag - 4, { tone: "mid" }, { layer: "front", bevel: 0 });
-  box("press.rail.hanger.far", plan(x + 40, x + 44, y - 15, y - 9, 0.6), magZ + mag + 4, armZ - 3 - magZ - mag - 4, { tone: "mid" }, { layer: "front", bevel: 0 });
+  // A pair of guide rods carries the rail, each with a collar under the cross plate.
+  for (const gx of [x - 42, x + 42]) {
+    post(`press.guiderod.${gx}`, gx, y - 12, 1.5, magZ + mag + 4, armZ - 3 - magZ - mag - 4 - 3, { tone: "mid", crease: "none" }, { layer: "front", owner: "press.rail" });
+    post(`press.guiderod.collar.${gx}`, gx, y - 12, 2.6, armZ - 6, 3, { tone: "mid" }, { layer: "front", owner: "press.rail" });
+  }
+  // Two tie rods in front of the column, nutted to the base and under the arm.
+  for (const tx of [x - 9, x + 9]) {
+    post(`press.tierod.${tx}`, tx, -77, 1.8, 8.5, armZ - 2.5 - 8.5, { tone: "mid", crease: "none" }, { layer: "mid", owner: "press.tierods" });
+    for (const nz of [6, armZ - 2.5]) post(`press.tierod.nut.${tx}.${nz}`, tx, -77, 3, nz, 2.5, { tone: "mid" }, { layer: "mid", owner: "press.tierods", steps: 6 });
+  }
   const shuttle = [];
   const n = M.TOOLS.length;
   const sx0 = x - (n * pitch) / 2;
@@ -465,6 +512,10 @@ function press() {
   // The shuttle's carrier, riding the rail behind the magazine.
   shuttle.push(S(k.slabOf(plan(sx0 + 4, sx0 + n * pitch - 4, y - 10, y - 8, 0.4), magZ, mag + 7, P, 2), { tone: "mid", crease: "none" }));
   shuttle.push(S(k.slabOf(frame, magZ, 2, P, 3), { tone: "mid" }));
+  for (let i = 0; i <= n; i++) {
+    const px = sx0 + i * pitch;
+    shuttle.push(S(k.slabOf(plan(px - 0.6, px + 0.6, y - 8, y - 5, 0.2), magZ + 2, mag - 4, P, 2), { tone: "mid", crease: "none" }));
+  }
   const pockets = [];
   for (let i = 0; i < n; i++) {
     const cx = sx0 + (i + 0.5) * pitch;
@@ -472,11 +523,8 @@ function press() {
   }
   shuttle.push(pockets.join(""));
   shuttle.push(S(k.slabOf(plan(sx0 - 2, sx0 + n * pitch + 2, y - 8, y + 8, 1), magZ + mag - 2, 2, P, 3, 0.3), { tone: "mid" }));
-  for (let i = 0; i <= n; i++) {
-    const px = sx0 + i * pitch;
-    shuttle.push(S(k.slabOf(plan(px - 0.8, px + 0.8, y + 6.4, y + 8, 0.2), magZ + 2, mag - 4, P, 2), { tone: "mid", crease: "none" }));
-  }
-  shuttle.push(D(Array.from({ length: n + 1 }, (_, i) => at([sx0 + i * pitch, y + 8, magZ + mag - 1])), { size: 0.4 }));
+  // The pockets are open at the front, so the six cartridges show; their dividers stand at the back.
+  shuttle.push(D(Array.from({ length: n + 1 }, (_, i) => at([sx0 + i * pitch, y + 8, magZ + mag])), { size: 0.4 }));
   const shuttleShapes = [
     rec(A.slab(plan(sx0 + 4, sx0 + n * pitch - 4, y - 10, y - 8, 0.4), magZ, mag + 7, { name: "press.shuttle.carrier", owner: "press.shuttle" }, 2)),
     rec(A.slab(frame, magZ, 2, { name: "press.shuttle.floor", owner: "press.shuttle" }, 3)),
@@ -569,6 +617,59 @@ function sustain() {
   const hi = world(Math.max(...xs), Math.max(...ys), Math.max(...zs));
   const counter = HC.counterParts(P, { origin, scale: s, id: "wl-hc" });
   put("counter", [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2], `<g class="wl-counter">${counter}</g>`, [rec(A.box(lo, hi, { name: "counter", owner: "counter" }))], { layer: "mid" });
+  drive(world(142, 18.6, 63));
+}
+
+/**
+ * The belt drives the counter: a right-angle gearbox on the far drum's back end turns its drive along
+ * the line, a line shaft on two pillow blocks carries it past the counter's plinth, and a chain climbs
+ * from a sprocket on its end to one on the counter's own drive shaft. The chain runs with the belt.
+ */
+function drive([xe, yc, zc]) {
+  const F = W.FRAME;
+  const x = W.BELT.x1;
+  const y = -48;
+  const z = W.DRUM_Z;
+  const gear = plan(x - 7, x + 7, F.back - 10 - 14, F.back - 10, 1.2);
+  box("drive.gearbox", gear, 1.4, z + 10 - 1.4, { tone: "mid" }, {
+    layer: "mid",
+    bevel: 0.5,
+    owner: "drive",
+    inner: L(k.sideSeam(gear, z + 2, P, 3), { tone: "faint" }),
+    extra: D([at([x - 4, gear.y + 3, z + 10]), at([x + 4, gear.y + gear.d - 3, z + 10])], { size: 0.45 }) + D([at([x + 7, y, z])], { size: 0.7, tone: "mid" }),
+  });
+  const Fx = G.frameOf([x + 7, y, z], [1, 0, 0], [0, 1, 0], [0, 0, 1]);
+  const len = xe - 2 - (x + 7);
+  turned("drive.shaft", Fx, [[0, 1.8], [len, 1.8]], { tone: "mid" }, { layer: "mid", owner: "drive" });
+  for (const px of [x + 40, xe - 16]) {
+    const block = plan(px - 5, px + 5, y - 5, y + 5, 1);
+    box(`drive.pillow.${Math.round(px)}`, block, 0, z - 1.8, { tone: "mid" }, { layer: "mid", bevel: 0.4, owner: "drive", extra: D([at([px - 3.5, y + 5, 2]), at([px + 3.5, y + 5, 2])], { size: 0.4 }) });
+  }
+  // The two sprockets, on the line shaft's end and on the counter's shaft end, and the chain between.
+  const R0 = 5;
+  for (const [name, sy, sz, owner] of [["drive.sprocket.low", y, z, "drive"], ["drive.sprocket.high", yc, zc, "counter"]]) {
+    const Fs = G.frameOf([xe - 2, sy, sz], [1, 0, 0], [0, 1, 0], [0, 0, 1]);
+    turned(name, Fs, [[0, R0], [1.6, R0]], { tone: "mid" }, { layer: "mid", owner, extra: D(G.dotsOf(Fs, 1.6, R0 - 1.2, 10, P, { all: true }), { size: 0.35, tone: "mid" }) });
+  }
+  const cx = xe + 0.8; // just in front of the sprockets' faces
+  const [ay, az, by, bz] = [y, z, yc, zc];
+  const len2 = Math.hypot(by - ay, bz - az);
+  const [dy, dz] = [(by - ay) / len2, (bz - az) / len2];
+  const [ny, nz] = [-dz, dy];
+  const rr = R0 - 0.6; // on the sprockets' teeth
+  const pts = [];
+  const arc = (oy, oz, from, to) => {
+    for (let i = 0; i <= 12; i++) {
+      const a = from + ((to - from) * i) / 12;
+      pts.push([cx, oy + rr * Math.cos(a), oz + rr * Math.sin(a)]);
+    }
+  };
+  const base = Math.atan2(nz, ny);
+  arc(by, bz, base, base - Math.PI); // round the top sprocket, from the +n side to the −n side
+  arc(ay, az, base - Math.PI, base - 2 * Math.PI); // and round the bottom one, back to +n
+  const chain = k.pathOf(pts.map(at), true);
+  const links = R.route("drive.chain", pts, 0.5, { closed: true, owner: "counter", limp: true });
+  put("drive.chain", [cx, (ay + by) / 2, (az + bz) / 2], L(chain, { tone: "mid" }) + `<path class="iso-line" data-tone="lo" data-part="chain" style="stroke-dasharray:0.6 2.2;stroke-width:2.2" d="${chain}"/>`, links, { layer: "mid", bias: 2 });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -581,7 +682,7 @@ function output() {
   const { w, d } = W.TRAY_PLAN;
   M.LINE.outV.forEach((by, bay) => {
     const layer = bay === 0 ? "front" : "mid";
-    const floor = plan(x - w / 2 - 6, x + w / 2 + 6, by - d / 2 - 6, by + d / 2 + 6, 2);
+    const floor = plan(x - w / 2 - 6, x + w / 2 + 6, by - d / 2 - 4, by + d / 2 + 4, 2);
     box(`rack${bay}.floor`, floor, BT - 4, 4, { tone: "mid" }, { layer, bevel: 0.6, extra: L(k.planOutline(k.insetPlan(floor, 3.5), BT, P, 3), { tone: "faint" }) });
     for (const [px, py] of byDepth(k.corners(floor, 5))) post(`rack${bay}.leg.${px}.${py}`, px, py, 2.6, 0, BT - 4, { tone: "mid", crease: "none" }, { layer });
     // Corner guides: angle irons standing at the floor's corners. The near ones cover the stack.
@@ -595,7 +696,7 @@ function output() {
     }
   });
   // The gantry: two posts on the bench, a beam across the line above both bays.
-  const [yF, yB] = [M.LINE.outV[0] + 36, M.LINE.outV[1] - 36];
+  const [yF, yB] = [M.LINE.outV[0] + 30, M.LINE.outV[1] - 36];
   for (const [side, py, layer] of [["back", yB, "mid"], ["front", yF, "top"]]) {
     const foot = plan(x - 9, x + 9, py - 7, py + 7, 1.4);
     box(`gantry.${side}.foot`, foot, 0, 2.4, { tone: "lo" }, { layer, bevel: 0, extra: D(k.corners(foot, 2.6).map(([px, pp]) => at([px, pp, 2.4])), { size: 0.45 }) });
@@ -760,12 +861,13 @@ function posed(svg, t) {
     const w = W.CART.x1 - W.CART.x0;
     const d = W.CART.y1 - W.CART.y0;
     const cart = W.cartridgeAt(SC.toolIndex(sc.carrying), [PRESS.x - w / 2, PRESS.y - d / 2, PRESS.magZ + 2], true);
-    out = out.replace('<g data-part="ram-cart"></g>', `<g data-part="ram-cart" data-cartridge-lit="" transform="${tr([0, 0, 2])}">${cart}</g>`);
+    out = out.replace('<g data-part="ram-cart"></g>', `<g data-part="ram-cart" data-cartridge-lit="" transform="${tr([0, 0, SC.CARRY_GAP])}">${cart}</g>`);
   }
   for (const [side, faces, rest] of [["front", push.front, M.PUSHER.front], ["back", push.back, M.PUSHER.back]]) {
     faces.forEach((face, i) => {
       const [dx, dy] = W.shift([0, face - rest, 0]);
-      attr(`push-${side}-${i + 1}`, `translate(${W.f2(dx)} ${W.f2(dy)})`);
+      const lit = push.active?.rank === i + 1 && push.active.side === side ? ' data-pusher-lit=""' : "";
+      out = out.replace(`data-part="push-${side}-${i + 1}"`, `data-part="push-${side}-${i + 1}"${lit} transform="translate(${W.f2(dx)} ${W.f2(dy)})"`);
       out = out.replace(`<clipPath id="wl-rod-${side}-${i + 1}"><path data-hold=""`, `<clipPath id="wl-rod-${side}-${i + 1}"><path data-hold="" transform="translate(${W.f2(-dx)} ${W.f2(-dy)})"`);
     });
   }
@@ -790,13 +892,14 @@ function idleSeams(svg, t) {
 /** The trays at time t, each in its slot, far to near. */
 function traysAt(t, litCartridge = false, keep = () => true) {
   const slots = {};
-  const poses = M.TRAYS.map((tray) => ({ tray, pose: M.trayAt(tray, t) })).filter(({ pose }) => pose.gone < 0.99 && keep(pose));
+  const poses = [...M.TRAYS.map((tray) => ({ tray, pose: M.trayAt(tray, t), last: false })), ...M.TRAYS.map((tray) => ({ tray, pose: M.lastWeekAt(tray, t), last: true }))].filter(({ pose }) => pose.gone < 0.99 && keep(pose));
   poses.sort((a, b) => W.depth([a.pose.u, a.pose.v, a.pose.z]) - W.depth([b.pose.u, b.pose.v, b.pose.z]));
   const last = SC.byPress.filter((tray) => t >= tray.at.seat).pop();
-  for (const { tray, pose } of poses) {
+  for (const { tray, pose, last: before } of poses) {
     const [dx, dy] = W.shift([pose.u, pose.v, pose.z]);
-    const lit = litCartridge && last === tray;
-    const look = { height: pose.height, tag: pose.tag, seated: t >= tray.at.seat ? 1 : 0, cartridge: t >= tray.at.seat ? 1 : 0, litCartridge: lit };
+    const lit = litCartridge && !before && last === tray;
+    const fitted = before || t >= tray.at.seat ? 1 : 0;
+    const look = { height: pose.height, tag: pose.tag, seated: fitted, cartridge: fitted, litCartridge: lit };
     const slot = W.slotOf(pose);
     slots[slot] = (slots[slot] ?? "") + `<g transform="translate(${W.f2(dx)} ${W.f2(dy)})"${lit ? ' data-cartridge-lit=""' : ""} opacity="${W.f2(1 - pose.gone)}">${W.traySvg(tray.task, look)}</g>`;
   }
@@ -864,23 +967,19 @@ console.log(`wrote src/figures/workline-art.ts (${R.items.length} items, ${(art.
 // A still at time t for the checks: the trays drawn in their slot, sorted far to near.
 if (process.argv.includes("--page")) {
   const t = Number(arg("--at", "6.2"));
-  const poses = M.TRAYS.map((tray) => ({ tray, pose: M.trayAt(tray, t) })).filter(({ pose }) => pose.gone < 0.99);
-  poses.sort((a, b) => W.depth([a.pose.u, a.pose.v, a.pose.z]) - W.depth([b.pose.u, b.pose.v, b.pose.z]));
-  const trays = {};
-  for (const { tray, pose } of poses) {
-    const [dx, dy] = W.shift([pose.u, pose.v, pose.z]);
-    const look = { height: pose.height, tag: pose.tag, seated: pose.seated, cartridge: t >= tray.at.seat - 0.3 ? 1 : 0 };
-    const slot = W.slotOf(pose);
-    trays[slot] = (trays[slot] ?? "") + `<g transform="translate(${W.f2(dx)} ${W.f2(dy)})" opacity="${W.f2(1 - pose.gone)}">${W.traySvg(tray.task, look)}</g>`;
-  }
-  const css = ["src/styles/tokens.css", "src/figures/workline.css"].map((f) => readFileSync(join(SITE, f), "utf8")).join("\n");
   const station = M.STATIONS[Number(arg("--step", "0"))];
+  const trays = traysAt(t, station === "build");
+  // --frame shows one station as a phone does: the same drawing in that station's own viewBox.
+  const frame = arg("--frame", "");
+  const framed = (svg) => (frame ? svg.replace(`viewBox="0 0 ${W.WIDTH} ${W.HEIGHT}"`, `viewBox="${W.frameOf(W.STATION_BOX[frame], 8, 1.1).join(" ")}"`) : svg);
+  const css = ["src/styles/tokens.css", "src/figures/workline.css"].map((f) => readFileSync(join(SITE, f), "utf8")).join("\n");
   const tray = M.trayAtStation(station, t);
   const body = `<style>${css} body{background:var(--paper)} .iso-plate{background:var(--plate);box-shadow:0 0 0 1px var(--rule)}</style>` +
-    k.plateHtml({ fig: "Fig. 5", title: "The work line", hint: "Pick a step, or let it run", readout: M.READOUT[station](tray.task), body: `<div class="iso-stage wl" data-lit="${station}">${minify(posed(svgOf(trays), t))}</div>` });
+    k.plateHtml({ fig: "Fig. 5", title: "The work line", hint: "Pick a step, or let it run", readout: M.READOUT[station](tray.task), body: `<div class="iso-stage wl" data-lit="${station}">${framed(minify(posed(svgOf(trays), t)))}</div>` });
   writeFileSync(join(HERE, "workline-light.html"), k.pageHtml({ title: "The work line", theme: "light", body, width: 1320 }));
   console.log(`wrote figure/workline/workline-light.html at t = ${t}`);
 }
 
-// The ram's rod runs up inside its guide, clipped there; what shows of it at rest is its chuck.
-A.auditOrExit(R, P, { cover: ["press.ram"] });
+// The ram's rod runs up inside its guide, clipped there; what shows of it at rest is its chuck. The
+// scan carriage draws its curtain of light below the bar, which is light, not a solid.
+A.auditOrExit(R, P, { cover: ["press.ram", "scan.carriage"] });

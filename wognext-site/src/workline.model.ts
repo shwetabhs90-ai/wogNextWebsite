@@ -73,7 +73,7 @@ export const LINE = {
   beltTop: 24, // the belt's top face, which the trays and the rank lanes stand on
   beltV: 4, // the belt's centre line across
   laneV: -62, // a tray's centre once it is pushed into its rank lane
-  outV: [66, -64] as const, // the output rack's two bays: in front of the belt and behind it
+  outV: [64, -64] as const, // the output rack's two bays: in front of the belt and behind it
   speed: 104, // belt speed, units a second
   ramp: 0.22, // seconds a tray takes to come up to belt speed or stop
   spawn: 100, // where a tray waits inside the in-feed hood
@@ -245,10 +245,10 @@ export function trayAt(tray: TrayPlan, t: number): TrayPose {
   const seated = ease((t - (tray.at.seat - 0.3)) / 0.3);
   const height = stackHeight(tray.task.now) + (stackHeight(tray.task.after) - stackHeight(tray.task.now)) * seated;
   // Out with the stack at the reset, and in again (inside the hood) as the next week starts.
-  // Hidden in the in-feed until its turn, and out with the stack at the reset.
-  const out = ease((t - RESET_AT) / 0.9);
+  // Hidden in the in-feed until its turn. Once stacked it stays in the rack through the reset, and
+  // at the loop's wrap last week's copy (lastWeekAt) takes its place there.
   const waiting = t < tray.u[0].t0 ? 1 : 0;
-  return { u, v, z, tag, seated, height, gone: Math.max(out, waiting) };
+  return { u, v, z, tag, seated, height, gone: waiting };
 }
 
 /** Station actions at time t, for the parts that move on their own. Each runs 0..1 while it acts. */
@@ -351,3 +351,13 @@ export function gantryAt(t: number) {
 /** The Services close-ups idle: their belt creeps at this share of its running speed, and the scan
  * gauge's needle settles about its reading by this many degrees over this many seconds. */
 export const IDLE = { belt: 0.12, needle: 1.2, period: 4.8 } as const;
+
+/** Last week's fitted trays stand in the output rack until just before this week's first one is placed. */
+// It clears as this week's first tray is lifted, before the gantry carries it over the bay.
+export const CLEAR_AT = Math.min(...TRAYS.map((tr) => tr.at.lift)) + LIFT.up - 0.05;
+
+/** Where last week's copy of a tray is at loop time t: in its bay, fitted, clearing just before CLEAR_AT. */
+export function lastWeekAt(tray: TrayPlan, t: number): TrayPose {
+  const gone = t >= CLEAR_AT ? 1 : ease((t - (CLEAR_AT - 0.7)) / 0.7);
+  return { u: LINE.out, v: LINE.outV[tray.bay], z: tray.stackZ, tag: 1, seated: 1, height: stackHeight(tray.task.after), gone };
+}
