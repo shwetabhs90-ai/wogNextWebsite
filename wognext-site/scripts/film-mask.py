@@ -29,7 +29,7 @@ mid = np.clip(mid / max(np.percentile(mid, 99.5), 1e-6), 0, 1)
 haze = gaussian_filter(ink, 40, mode="nearest")
 haze = np.clip(haze / max(np.percentile(haze, 99), 1e-6), 0, 1) ** 0.9
 rg = np.stack([soft, mid, haze], -1)
-small = Image.fromarray((rg * 255 + 0.5).astype(np.uint8), "RGB").resize((W // 4, H // 4), Image.LANCZOS)
+small = Image.fromarray((rg * 255 + 0.5).astype(np.uint8), "RGB").resize((W // 8, H // 8), Image.LANCZOS)  # 270 x 108 from the 2160 frame: the blurs span many texels
 small.save(out)
 # what the page loads: the same pixels as lossless WebP (8586b58)
 if out.endswith(".png"):
