@@ -340,6 +340,10 @@ a 1x screen, with corner crops: all four edges read).
 - Redeployed at 3f3bd18 (2026-12-09). Hovering Adam now paints the whole arm in Michelangelo's colour, and leaving
   re-engraves it, replacing the small circle the owner rejected ("a toy with no value"). The print sheet is 9 pages.
   Measured live: 881 KB on the first screen at 1440 and 483 KB at 390.
+- Redeployed at 57ee5b2 (2026-12-09). The owner asked why the figures looked like cards rather than paper. Every
+  figure is now a copperplate plate mark pressed into one grained sheet, with its captions printed in the margins,
+  after an independent review by neon. The 404 page is a plan chest whose drawers link to each section. Measured
+  live: 892 KB on the first screen at 1440 and 496 KB at 390.
 - The page prints as an A4 document a buyer can forward, and a mistyped link lands on a missing sheet,
   not a blank page ([The page as paper](#the-page-as-paper-a-missing-sheet-and-small-things-for-the-curious-2026-12-09)).
 - The brief, the FAQ, the header and the footer answer your hand: the calculator's trace plays where you can
