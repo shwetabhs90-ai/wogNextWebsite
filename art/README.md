@@ -19,3 +19,12 @@ The site uses `wognext-site/public/media/adam-hand.png` and `.webp` (666 × 344)
 plaster by its cool colour (Lab b below 145, a below 131.5; flesh is b 147 and up) and sky by hue. It upscales 2× and
 writes `adam-arm.png` (1544 × 446, fingertip at x 0.9981, y 0.4417). The hero uses it so the arm runs off the left
 edge of the screen, and it is the engraving shader's source.
+
+`scripts/compose-adam-arm.py` puts the sharp hand (from the detail, `adam-hand.png`) onto the long arm (from the
+full fresco), because the full fresco is too low-resolution for the fingers, and the engraving merged them into one
+lump. It registers the hand by silhouette (scale 1.05, IoU 0.896, tips aligned), matches tone in the overlap, and
+crossfades silhouette and colour across the forearm. It fills small enclosed flecks, keeps the one connected shape,
+and overwrites `adam-arm.png` (fingertip at x 0.9981, y 0.4428; wrist at about x 0.746).
+
+    python3 -I art/scripts/cut-adam-arm.py art/source/creation-of-adam-cropped.jpg <tmp>
+    python3 -I art/scripts/compose-adam-arm.py <tmp>/adam-arm.png wognext-site/public/media/adam-hand.png <out>
