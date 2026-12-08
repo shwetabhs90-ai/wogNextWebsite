@@ -251,10 +251,43 @@
   gap: var(--s-3);
 }
 
+.footer-mark {
+  display: grid;
+  gap: var(--s-3);
+}
+
 .footer-colophon {
   max-width: var(--body-measure);
   margin-top: var(--s-5);
   text-wrap: pretty;
+}
+
+/* On a phone the links come first: the colophon moves to the end, just above the small print */
+@media (max-width: 640px) {
+  .footer-brand {
+    display: contents;
+  }
+
+  .footer-brand > * {
+    grid-column: 1 / -1;
+  }
+
+  .footer-mark {
+    order: 1;
+  }
+
+  .footer-nav {
+    order: 2;
+  }
+
+  .footer-contact {
+    order: 3;
+  }
+
+  .footer-colophon {
+    order: 4;
+    margin-top: 0;
+  }
 }
 
 .footer-nav,

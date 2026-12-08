@@ -5,10 +5,12 @@ export function Footer() {
     <footer className="container footer">
       <div className="grid footer-main">
         <div className="footer-brand">
-          <a className="wordmark" href="#top">
-            WogNext
-          </a>
-          <p className="footer-text">{FOOTER.line}</p>
+          <div className="footer-mark">
+            <a className="wordmark" href="#top">
+              WogNext
+            </a>
+            <p className="footer-text">{FOOTER.line}</p>
+          </div>
           <p className="footer-text footer-colophon">{FOOTER.colophon}</p>
         </div>
         <nav className="footer-nav" aria-label="Footer">
