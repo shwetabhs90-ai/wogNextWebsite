@@ -50,9 +50,9 @@ export function kitFor(P) {
   const byDepth = (points) => [...points].sort((a, b) => k.depthOf([a[0], a[1], 0], P) - k.depthOf([b[0], b[1], 0], P));
 
   /** The bench plate: a cast plate on four feet, a groove, corner screws, a ruler and a label plate. */
-  function bench(PL, H, FH, { ruler, label }) {
+  function bench(PL, H, FH, { ruler, label, inset = 22 }) {
     const z0 = -H;
-    const feet = byDepth(k.corners(PL, 22));
+    const feet = byDepth(k.corners(PL, inset));
     feet.forEach(([x, y], i) => {
       const flange = rec(A.cylinder(x, y, 7.4, z0 - FH, 1.6, { name: `bench.foot${i}`, ground: true }));
       const foot = rec(A.cylinder(x, y, 5.6, z0 - FH + 1.6, FH - 1.6, { name: `bench.footpost${i}`, ground: true }));
@@ -67,11 +67,11 @@ export function kitFor(P) {
     const halo = `<path class="iso-halo" d="${k.haloOf(PL, z0 - FH, H, P)}"/>`;
     put("bench.plate", [PL.x + PL.w / 2, PL.y + PL.d / 2, z0], halo + S(k.slabOf(PL, z0, H, P, 8, 1.4), { tone: "mid", inner: L(k.sideSeam(PL, z0 + 3, P, 8), { tone: "faint" }) }) + top.join(""), [slab], { bias: -9000 });
     if (ruler) {
-      const ticks = k.topTicks(ruler.x + 4, ruler.x + ruler.w - 4, 4, 5, ruler.y + 0.8, 0.6, [2, 3.6], P);
+      const ticks = k.topTicks(ruler.x + 4, ruler.x + ruler.w - 4, 4, 5, ruler.y, 0.6, [2, 3.6], P);
       box("bench.ruler", ruler, 0, 0.6, { tone: "lo", crease: "none" }, {
         bevel: 0,
         bias: -8000,
-        extra: L(ticks.minor, { tone: "lo" }) + L(ticks.major, { tone: "mid" }) + D([at([ruler.x + 2, ruler.y + ruler.d / 2, 0.6]), at([ruler.x + ruler.w - 2, ruler.y + ruler.d / 2, 0.6])], { size: 0.45 }),
+        extra: L(ticks.minor, { tone: "lo", free: "end" }) + L(ticks.major, { tone: "mid", free: "end" }) + D([at([ruler.x + 2, ruler.y + ruler.d / 2, 0.6]), at([ruler.x + ruler.w - 2, ruler.y + ruler.d / 2, 0.6])], { size: 0.45 }),
       });
     }
     if (label) {
@@ -89,12 +89,12 @@ export function kitFor(P) {
 }
 
 /** Settle the order, prove the geometry with `--audit`, and return the figure's SVG. */
-export function emit(T, { label, className, audit = {}, defs = "" }) {
+export function emit(T, { label, className, audit = {}, defs = "", width = 500, height = 400 }) {
   const { R, P } = T;
   A.settle(R, P);
   R.items.sort((a, b) => a.key - b.key);
   const body = (defs ? `<defs>${defs}</defs>` : "") + R.items.map((item) => item.svg).join("");
-  return { svg: k.figureSvg({ width: 500, height: 400, className, label, body }), audit: () => A.audit(R, P, audit), report: A.report };
+  return { svg: k.figureSvg({ width, height, className, label, body }), audit: () => A.audit(R, P, audit), report: A.report };
 }
 
 /** A number to a tenth, as short as it can be written. */

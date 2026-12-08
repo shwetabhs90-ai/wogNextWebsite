@@ -1,122 +1,72 @@
 /* ---------- Close the gap ----------
- * Centred: the eyebrow and the h2, then the two fingertips close up, about 70 % of the container wide.
- * Each picture is placed by its tip (numbers from scripts/tips-bake.py), the tips meet at the stage's
- * middle, and the scroll closes the gap (src/sections/CloseGap.tsx).
+ * Centred: the eyebrow and the h2, then FIG. 7, the caliper, in its card. The scroll closes it
+ * (src/figures/Caliper.tsx): a view timeline on the drawing moves the slider, from the jaws fully open
+ * as the drawing enters at the bottom to shut as its middle reaches the viewport's middle.
  */
-@property --close {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 1;
-}
-
 .close-head {
   justify-items: center;
   text-align: center;
 }
 
-.tips {
-  width: 70%;
+.cl-card {
+  width: 80%;
   margin-inline: auto;
-  container-type: inline-size;
 }
 
-.tips-stage {
-  /* Measured by scripts/tips-bake.py: each window's width (cqw of the figure), height over width, and tip.
-     Adam is about 1.4x his hero size at 1440 and 1.5x on a phone; the X-ray keeps the hero's scale to him. */
-  --adam-w: 55.638cqw;
-  --adam-ratio: 0.8528;
-  --adam-tip-x: 0.9944;
-  --adam-tip-y: 0.4428;
-  --xray-w: 64.594cqw;
-  --xray-ratio: 0.7714;
-  --xray-tip-x: 0.0607;
-  --xray-tip-y: 0.4878;
-  /* The ink reaches about 18.5cqw above the tips (Adam) and 21.5cqw below (the X-ray's fingers); the stage is
-     21.5cqw each side, so its middle is where they meet */
-  --reach: 21.5cqw;
-  /* Apart: three times the hero's gap, half on each side */
-  --apart: calc(3 * clamp(var(--s-3), 1.5vw, var(--s-5)));
-  --open: calc((1 - var(--close)) * var(--apart) / 2);
+.cl {
   position: relative;
-  height: calc(2 * var(--reach));
+  aspect-ratio: 1000 / 640;
+  view-timeline-name: --cl;
+  view-timeline-axis: block;
 }
 
-.tips-hand {
-  position: absolute;
-  top: 50%;
-  display: block;
-}
-
-/* The drawing fills its window: Adam's engraving canvas (or its baked fallback), the X-ray's picture */
-.tips-art,
-.tips-art > img {
+.cl .iso-svg {
   display: block;
   width: 100%;
   height: 100%;
 }
 
-/* Each finger comes in from its own side, out of the paper: each window fades toward its outer edge, where
-   it cuts the arm. Both windows are their pictures' full height, so nothing is cut at the top or bottom. */
-.tips-adam {
-  mask-image: linear-gradient(to right, transparent, black 38%);
+/* The jaws' contact faces: plain until the jaws touch, then in --signal. */
+.cl[data-shut] .cl-contact > :is(.iso-top, .iso-fill) {
+  fill: var(--signal);
 }
 
-.tips-xray {
-  mask-image: linear-gradient(to left, transparent, black 38%);
+.cl[data-shut] .cl-contact > .iso-shade {
+  fill: var(--signal-hover);
 }
 
-.tips-adam {
-  left: calc(50% - var(--adam-w) * var(--adam-tip-x));
-  width: var(--adam-w);
-  aspect-ratio: 1 / var(--adam-ratio);
-  translate: calc(-1 * var(--open)) calc(var(--adam-tip-y) * -100%);
+.cl[data-shut] .cl-contact > .iso-edge {
+  stroke: var(--signal-hover);
 }
 
-.tips-xray {
-  left: calc(50% - var(--xray-w) * var(--xray-tip-x));
-  width: var(--xray-w);
-  aspect-ratio: 1 / var(--xray-ratio);
-  translate: var(--open) calc(var(--xray-tip-y) * -100%);
-  mix-blend-mode: multiply;
-}
-
-/* Where they meet: one 6 px red point. It lights over the last 4 % of the close, and stays. */
-.tips-point {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: calc(var(--s-1) + var(--track));
-  height: calc(var(--s-1) + var(--track));
-  border-radius: var(--radius);
-  background: var(--signal);
-  translate: -50% -50%;
-  opacity: clamp(0, (var(--close) - 0.96) * 25, 1);
-}
-
-@keyframes tips-close {
-  from {
-    --close: 0;
+/* The slider: fully open (--cl-x, --cl-y, set from the drawing) to shut. It follows the scroll for
+   70 % of the range and closes the last 15 % of its travel on --ease-out. */
+@keyframes cl-close {
+  0% {
+    transform: translate(var(--cl-x), var(--cl-y));
   }
 
-  to {
-    --close: 1;
+  70% {
+    transform: translate(calc(0.15 * var(--cl-x)), calc(0.15 * var(--cl-y)));
+    animation-timing-function: var(--ease-out);
+  }
+
+  100% {
+    transform: translate(0, 0);
   }
 }
 
-/* The scroll closes it: from the stage entering at the bottom to its middle at the viewport's middle */
 @supports (animation-timeline: view()) {
-  .motion .tips-stage {
-    animation: tips-close var(--ease-scroll) both;
-    animation-timeline: view();
+  .motion .cl [data-part="slider"] {
+    animation: cl-close var(--ease-scroll) both;
+    animation-timeline: --cl;
     animation-range: cover 0% cover 50%;
   }
 }
 
-/* Phones: the figure runs the screen's width and the hands run off its edges, as in the hero */
+/* Phones: the card runs the column's width. */
 @media (max-width: 640px) {
-  .tips {
-    width: 100vw;
-    margin-inline: calc(50% - 50vw);
-    overflow-x: clip;
+  .cl-card {
+    width: 100%;
   }
 }
