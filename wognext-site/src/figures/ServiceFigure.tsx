@@ -24,6 +24,7 @@ const LABELS: Record<ServiceKind, string> = {
 };
 
 type Live = typeof import("./services-live");
+type Player = import("./services-live").Player;
 
 export function ServiceFigure({ kind }: { kind: ServiceKind }) {
   const host = useRef<HTMLDivElement>(null);
@@ -31,7 +32,7 @@ export function ServiceFigure({ kind }: { kind: ServiceKind }) {
   // screen, so they load on the first scroll rather than alongside the film.
   const near = useNear(host, "300px 0px");
   const [live, setLive] = useState<Live | null>(null);
-  const player = useRef<{ play: () => void; dispose: () => void } | null>(null);
+  const player = useRef<Player | null>(null);
 
   useEffect(() => {
     if (!near || live) return;
@@ -77,6 +78,20 @@ export function ServiceFigure({ kind }: { kind: ServiceKind }) {
 
   const play = () => player.current?.play();
 
+  // EE3: the typewriter can be typed on while it has focus, and only then: each key a letter, Enter a
+  // carriage return. Shortcuts (with Ctrl, Cmd or Alt) and Tab pass through.
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const p = player.current;
+    if (!p?.type || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === "Enter") {
+      e.preventDefault();
+      p.enter?.();
+    } else if (e.key.length === 1) {
+      e.preventDefault();
+      p.type(e.key);
+    }
+  };
+
   // The whole card plays its machine: once each time the pointer or focus comes into it (moving
   // about inside it doesn't replay). A tap on the figure replays it on touch.
   useEffect(() => {
@@ -110,6 +125,8 @@ export function ServiceFigure({ kind }: { kind: ServiceKind }) {
       tabIndex={0}
       aria-label={LABELS[kind]}
       onClick={play}
+      onKeyDown={kind === "typewriter" ? onKeyDown : undefined}
+      onBlur={kind === "typewriter" ? () => player.current?.blur?.() : undefined}
       dangerouslySetInnerHTML={html}
     />
   );

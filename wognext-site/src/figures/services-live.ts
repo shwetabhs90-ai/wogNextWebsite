@@ -15,7 +15,14 @@ import { beat, stillMotion } from "./workline-motion.ts";
 
 export { SERVICE_SVG };
 export type Kind = keyof typeof SERVICE_SVG;
-export type Player = { play: () => void; dispose: () => void };
+export type Player = {
+  play: () => void;
+  dispose: () => void;
+  /** EE3, the typewriter only: a key typed while it has focus, Enter, and focus leaving it. */
+  type?: (ch: string) => void;
+  enter?: () => void;
+  blur?: () => void;
+};
 
 const DEG = Math.PI / 180;
 /** The swing and kick spring, from the brief: stiff, and light enough on damping to overshoot. */
@@ -291,7 +298,12 @@ function typewriter(root: HTMLElement): Player {
   let ret: null | { from: number; start: number } = null;
   const strikes: { key: number; start: number }[] = [];
   // The script: "hand" letters, then the lens lights, "fast" letters, the rest "completes", return.
-  type Mode = "rest" | "hand" | "fast" | "complete" | "return" | "idle";
+  // EE3: "typed" while a visitor types on it (each key a letter); after TAKE_OVER keys on a line the
+  // lens lights and it "finish"es the line at the fast pace (twice the hand's), then hands back.
+  type Mode = "rest" | "hand" | "fast" | "complete" | "return" | "idle" | "typed" | "finish";
+  const TAKE_OVER = 10;
+  let typed = 0;
+  let typing = false;
   let mode: Mode = "rest";
   let resume: Mode = "rest"; // what the script goes back to after a return
   let count = 0;
@@ -309,9 +321,12 @@ function typewriter(root: HTMLElement): Player {
       el.setAttribute("d", SG.lineD(SG.lineOf(i), i === line ? letter : 99, SG.LINE_W + (back + feed) * TW.line));
     });
   };
-  const strike = (now: number) => {
+  const keyOf = (ch: string) => (ch.toLowerCase().charCodeAt(0) * 7) % keys.length;
+  // A letter: the key for it dips (for a visitor's key, the key they typed), and the next stroke inks.
+  const strike = (now: number, key?: number) => {
     const ch = SG.lineOf(line)[letter] ?? " ";
-    if (ch !== " ") strikes.push({ key: (ch.toLowerCase().charCodeAt(0) * 7) % keys.length, start: now });
+    if (key !== undefined) strikes.push({ key, start: now });
+    else if (ch !== " ") strikes.push({ key: keyOf(ch), start: now });
     letter += 1;
   };
   const lineDone = () => letter >= SG.lineOf(line).length;
@@ -320,9 +335,9 @@ function typewriter(root: HTMLElement): Player {
   const lp = loop(root, (now, dt) => {
     const B = beat();
     // The script's clock.
-    if (mode !== "rest" && mode !== "return" && !sweep && now >= next) {
+    if (mode !== "rest" && mode !== "return" && mode !== "typed" && !sweep && now >= next) {
       if (lineDone()) {
-        resume = mode === "complete" ? (completes + 1 < 2 ? "fast" : "idle") : mode;
+        resume = mode === "complete" ? (completes + 1 < 2 ? "fast" : "idle") : mode === "finish" ? (typing ? "typed" : "idle") : mode;
         if (mode === "complete") completes += 1;
         mode = "return";
         ret = { from: carriage.x, start: now };
@@ -346,6 +361,9 @@ function typewriter(root: HTMLElement): Player {
       } else if (mode === "idle") {
         strike(now);
         next = now + 6 * B;
+      } else if (mode === "finish") {
+        strike(now);
+        next = now + B;
       }
     }
     if (sweep) {
@@ -376,6 +394,11 @@ function typewriter(root: HTMLElement): Player {
         mode = resume;
         count = 0;
         next = now + 2 * B;
+        // A visitor's next line starts by hand again, with the module off.
+        if (mode === "typed") {
+          typed = 0;
+          on(false);
+        }
       }
     } else spring(carriage, SG.carriageAt(letter), dt, { k: 1400, c: 75 });
     carriageEls.forEach((el) => move(el, P, [carriage.x - restC, 0, 0]));
@@ -404,6 +427,44 @@ function typewriter(root: HTMLElement): Player {
       lp.wake();
     },
     dispose: lp.dispose,
+    type: (ch: string) => {
+      // While the module finishes the line or the carriage returns, keys wait their turn.
+      if (mode === "return" || mode === "finish" || sweep) return;
+      const now = performance.now();
+      typing = true;
+      if (mode !== "typed") {
+        mode = "typed";
+        typed = 0;
+        on(false);
+      }
+      strike(now, keyOf(ch));
+      typed += 1;
+      if (lineDone()) {
+        resume = "typed";
+        mode = "return";
+        ret = { from: carriage.x, start: now };
+      } else if (typed >= TAKE_OVER) {
+        on(true);
+        mode = "finish";
+        next = now + beat();
+      }
+      lp.wake();
+    },
+    enter: () => {
+      if (mode === "return" || sweep) return;
+      typing = true;
+      resume = "typed";
+      mode = "return";
+      ret = { from: carriage.x, start: performance.now() };
+      lp.wake();
+    },
+    blur: () => {
+      typing = false;
+      if (mode === "typed") {
+        mode = "idle";
+        next = performance.now() + 6 * beat();
+      }
+    },
   };
 }
 
