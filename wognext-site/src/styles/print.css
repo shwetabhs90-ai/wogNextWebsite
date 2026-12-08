@@ -84,14 +84,24 @@
     break-inside: avoid;
   }
 
+  /* A section's head stays whole. It isn't kept with what follows: Chrome holds that strictly when the
+     next block can't split, and pushed How it works to a page of its own */
   .section-head {
     break-inside: avoid;
   }
 
-  .section-head,
   h2,
   h3 {
     break-after: avoid;
+  }
+
+  /* Services is the one head followed by blocks that can't split (the three cards): keep it with them */
+  #services > .section-head {
+    break-after: avoid;
+  }
+
+  .topics-list > li {
+    break-inside: avoid;
   }
 
   /* ---------- The hero, as a poster ---------- */
@@ -132,6 +142,49 @@
     max-width: var(--hero-measure);
   }
 
+  /* ---------- Services: the three cards side by side on one page, each kept whole ---------- */
+  .plates {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s-4);
+    max-width: none;
+  }
+
+  .service .fig-art {
+    padding: var(--s-3);
+  }
+
+  .service .sv {
+    max-height: 50mm;
+    margin-inline: auto;
+  }
+
+  .service-body {
+    padding: var(--s-4);
+    gap: var(--s-2);
+  }
+
+  .service-line {
+    margin-bottom: 0;
+  }
+
+  .service .ruled-list > li {
+    padding-block: var(--s-2);
+  }
+
+  .topics {
+    margin-top: var(--s-6);
+  }
+
+  .topics-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* FIG. 5 a little smaller on paper, so How it works shares a page with the topics */
+  #how .wl-card {
+    max-width: 120mm;
+    margin-inline: auto;
+  }
+
   /* ---------- How it works: all four steps instead of the tabs ---------- */
   #how .step-tabs,
   #how .step-panel,
@@ -170,6 +223,11 @@
 
   .print-step .step-table {
     margin-top: var(--s-4);
+  }
+
+  /* "Quick win" and "IT build" stay on one line; the task column takes the slack */
+  .print-step .step-table :is(th, td):last-child {
+    white-space: nowrap;
   }
 
   .print-steps > .how-note {
