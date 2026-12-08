@@ -70,3 +70,31 @@ section, so the drums stay in view while you move the sliders.
 Tabs, the tour, the FAQ, the sliders (120 × 2 h × 46 weeks = 11,040 h, ₹66,24,000 at ₹600), the MOST ASKED tags and
 the How-it-works total (both arrive once scrolled to; my first captures jumped past them). No console errors at
 either width, and no sideways scroll.
+
+## Neon's independent check, and what changed
+
+Neon (`docs/notes/neon-edit1.md`) made its own list before reading this one. I checked each new claim against the
+page. This read wasn't independent of me: I judged neon's points myself.
+
+**Taken, and added to the briefs:**
+- The footer colophon names our tools ("the anatomy skill", "radiograph-kit"). A buyer reads that as "an agent built
+  this". Keep the fonts and Michelangelo; drop the tools.
+- Counters and tags hide their real state until they arrive. Arrive at 15 % in view, not 100 % (this replaces the 60 %
+  rule above), never show a zero-padded value like `₹00,00,000`, and show the MOST ASKED tags at rest (only the
+  highlight animates). The gear train's blank card on a phone was the same hook.
+- The contact steps' connector stubs cross the row rules. Remove them; the rules already join the steps.
+- Gmail is the only red button, but the buyers live in Microsoft 365. The red button opens the visitor's own mail app;
+  Gmail and Outlook on the web become the two text links, and "or Outlook · or your mail app" loses its double "or".
+- The X-ray needs sharper edges along with the levels, and its red tendon must run visibly to the fingertip.
+- The engraving prototype reads as zebra stripes, with bullseyes in the fingertips. The bake must open highlights to
+  bare paper, cross-hatch only the core shadows, have no singular rings at the tips, and drop the edge-detected
+  "scar" for clean finger seams.
+- "Close the gap." gets one line saying what closes, and a CTA under the caliper.
+
+**Not taken:**
+- Keep "+50" at h2 size. Neon fears it reads as a promise, but the owner asked for a payoff, and the caption already
+  says it's an example.
+- Keep the brief's double frame (I had listed it as a defect). Neon is right that it's the most distinctive piece of
+  UI on the page; item 7's first point is withdrawn.
+- The phone hero isn't cut off. The note sits inside the hero; my capture cropped it.
+- Savings stays sticky rather than tightened. Sticky holds at every viewport height; tightening holds at one.
