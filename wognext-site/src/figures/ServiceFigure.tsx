@@ -27,7 +27,9 @@ type Live = typeof import("./services-live");
 
 export function ServiceFigure({ kind }: { kind: ServiceKind }) {
   const host = useRef<HTMLDivElement>(null);
-  const near = useNear(host);
+  // The three drawings share one 70 KB script. They sit just under the hero, about 400 px below the first
+  // screen, so they load on the first scroll rather than alongside the film.
+  const near = useNear(host, "300px 0px");
   const [live, setLive] = useState<Live | null>(null);
   const player = useRef<{ play: () => void; dispose: () => void } | null>(null);
 

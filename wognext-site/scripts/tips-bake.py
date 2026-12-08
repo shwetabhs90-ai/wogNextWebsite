@@ -24,7 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.dirname(HERE)
 MEDIA = os.path.join(SITE, "public", "media")
 
-ADAM = os.path.join(MEDIA, "adam-arm.png")  # 1544 x 446, the cut-out the hero bakes from
+ADAM = os.path.join(SITE, "art-in", "adam-arm.png")  # 1544 x 446, the cut-out the hero bakes from (kept out of public/)
 AW, AH = 1544, 446
 ADAM_TIP = (0.9981, 0.4428)  # hero.css --hand-tip-x / -y
 POSTER_TIP = (0.0315, 0.4878)  # hero.css --robot-tip-x / -y: the X-ray's tip at rest, shares of the frame
