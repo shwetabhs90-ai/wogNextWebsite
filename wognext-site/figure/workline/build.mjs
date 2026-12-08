@@ -731,8 +731,12 @@ sustain();
 output();
 
 // Settle the static order, then lay it out in layers with the live slots between them:
-//   back · lanes (divider, back pusher, lane slot …) · mid · back bay slot · belt slot · front ·
-//   front bay slot · top
+//   back · mid · back bay slot · mid2 · conveyor · lanes (divider, back pusher, lane slot …) · the press's
+//   frame · belt slot · front · front bay slot · top
+// The lanes come after the conveyor: a tray crossing between the belt and its lane stands on the belt's
+// top, so the belt is under it all the way, and so is the back pusher's plate as it reaches over the
+// belt. The press stands beside lane 1, nearer than its tray, so its frame (not its base plate) comes after the lanes. The
+// depth-order audit checks every pair of fixed parts in this order; the trays are checked by eye.
 // Keys are rewritten to the drawn order so the audit checks what is on screen.
 for (const item of laneItems) if (item.shapes) R.put({ name: item.name, at: item.at ?? [0, 0, 0], svg: item.svg, shapes: item.shapes, layer: "lanes" });
 A.settle(R, P);
@@ -741,13 +745,17 @@ const ORDER = ["back", "lanes", "mid", "mid2", "conveyor", "front", "top"];
 const byLayer = Object.fromEntries(ORDER.map((name) => [name, R.items.filter((i) => (i.layer ?? "back") === name)]));
 // The lanes keep their own order: divider, back pusher, slot, from the near end.
 const laneByName = new Map(byLayer.lanes.map((i) => [i.name, i]));
+// Its base plate lies low behind the light gate and keeps its place.
+const isPress = (i) => i.name.startsWith("press.") && i.name !== "press.base";
 const sequence = [
   ...byLayer.back,
-  ...laneItems.map((i) => (i.slot ? { slot: i.slot } : laneByName.get(i.name))),
-  ...byLayer.mid,
+  ...byLayer.mid.filter((i) => !isPress(i)),
   { slot: "stack-back" },
-  ...byLayer.mid2,
+  ...byLayer.mid2.filter((i) => !isPress(i)),
   ...byLayer.conveyor,
+  ...laneItems.map((i) => (i.slot ? { slot: i.slot } : laneByName.get(i.name))),
+  ...byLayer.mid.filter(isPress),
+  ...byLayer.mid2.filter(isPress),
   { slot: "belt" },
   ...byLayer.front,
   { slot: "stack-front" },
