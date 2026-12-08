@@ -92,10 +92,10 @@ export const SERVICES = {
 export const HOW = {
   name: "How it works",
   title: "How an engagement runs",
-  lead: "Follow an example team’s week through it. Pick a step to see what we do there and what you get.",
+  lead: "Here is one example team’s week, task by task. Pick a step to see what we do and what you keep.",
   doLabel: "What we do",
   getLabel: "What you get",
-  note: "An example team of 25. The numbers are illustrative.",
+  note: "Example: a 25-person finance and operations team. The numbers are illustrative; step 01 finds yours.",
   fig: { n: 5, name: "The work line", hint: "Pick a step, or let it run" },
   steps: [
     {
@@ -103,37 +103,40 @@ export const HOW = {
       name: "Discover",
       doText:
         "We talk to each team, look at the tools they already have, and list the work they repeat every week with the hours it takes.",
-      getText: "A map of your team’s week, task by task.",
+      getText: "A task list for each team, with the hours each task takes.",
       table: "map" as const,
     },
     {
       n: "02",
       name: "Prioritise",
-      doText: "For each task we work out how much AI can take over, which tool fits, and how hard it is to set up.",
-      getText: "A ranked list, biggest saving first.",
+      doText: "For each task we work out how much AI can draft or automate, which tool fits, and what it takes to set up.",
+      getText: "A ranked list of tasks, each with its tool and its setup.",
       table: "ranked" as const,
     },
     {
       n: "03",
       name: "Train and build",
       doText:
-        "Hands-on sessions for each role, on the tasks at the top of the list, using your own documents. Where a task is the same every week, we build an automation for it.",
-      getText: "People who use the tools on their real work, and automations for the repeat jobs.",
+        "We run hands-on sessions for each role on the top tasks, using your own files. For tasks that repeat the same way every week, we build an automation and hand it over.",
+      getText: "Sessions run on your own files, the prompts from them to reuse, and automations with handover notes.",
       table: null,
     },
     {
       n: "04",
       name: "Sustain",
-      doText: "We track who uses the tools and how much time comes back, coach your champions, and fix what isn’t working.",
-      getText: "A running count of adoption and hours returned.",
+      doText:
+        "We track how many people use the tools and the hours saved, coach your internal champions, and change the sessions where use drops.",
+      getText: "A regular report on use and hours saved, team by team.",
       table: null,
     },
   ],
   tables: {
+    rank: "Rank",
     task: "Task",
     hours: "Hours a week",
     saved: "Hours saved a week",
     tool: "Tool",
+    setup: "Setup",
     total: "Total",
   },
 };
@@ -188,6 +191,8 @@ export const CONTACT = {
   emailLabel: "Email",
   copy: "Copy address",
   copied: "Copied",
+  copyByHandMac: "Press ⌘C to copy",
+  copyByHand: "Press Ctrl+C to copy",
 };
 
 export const FOOTER = { copyright: "© 2026 WogNext" };

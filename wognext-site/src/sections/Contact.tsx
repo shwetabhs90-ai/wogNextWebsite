@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button, ButtonLink } from "../components/Button";
 import { Section } from "../components/Section";
 import { CONTACT, EMAIL } from "../content";
@@ -26,26 +26,47 @@ function compose(f: { name: string; company: string; interest: string; message: 
 export function Contact({ draft }: Props) {
   const ids = { name: useId(), company: useId(), interest: useId(), message: useId() };
   const [form, setForm] = useState({ name: "", company: "", interest: CONTACT.interests[0], message: "" });
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "manual">("idle");
+  const nameRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLAnchorElement>(null);
+  const copyTimer = useRef(0);
 
   // The Savings button writes its numbers into the message; the visitor can edit them.
   useEffect(() => {
-    if (draft) setForm((f) => ({ ...f, message: draft.text }));
+    if (!draft) return;
+    setForm((f) => ({ ...f, message: draft.text }));
+    // The page has already scrolled here; take the visitor to the first field without a second jump.
+    nameRef.current?.focus({ preventScroll: true });
   }, [draft]);
 
   const update = (key: keyof typeof form) => (e: { target: { value: string } }) =>
     setForm((f) => ({ ...f, [key]: e.target.value }));
   const links = compose(form);
 
+  // Copy the address; where the clipboard is refused, select it so the visitor can copy it by hand.
   const copy = async () => {
+    window.clearTimeout(copyTimer.current);
     try {
       await navigator.clipboard.writeText(EMAIL);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
+      setCopyState("copied");
+      copyTimer.current = window.setTimeout(() => setCopyState("idle"), 2000);
     } catch {
-      setCopied(false);
+      const el = emailRef.current;
+      const selection = window.getSelection();
+      if (el && selection) {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+      setCopyState("manual");
+      copyTimer.current = window.setTimeout(() => setCopyState("idle"), 4000);
     }
   };
+  useEffect(() => () => window.clearTimeout(copyTimer.current), []);
+  const mac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.userAgent);
+  const copyLabel =
+    copyState === "copied" ? CONTACT.copied : copyState === "manual" ? (mac ? CONTACT.copyByHandMac : CONTACT.copyByHand) : CONTACT.copy;
 
   return (
     <Section id="contact" name={CONTACT.name} labelledBy="contact-title">
@@ -63,7 +84,7 @@ export function Contact({ draft }: Props) {
               <label className="label" htmlFor={ids.name}>
                 {CONTACT.fields.name}
               </label>
-              <input id={ids.name} className="input" autoComplete="name" value={form.name} onChange={update("name")} />
+              <input ref={nameRef} id={ids.name} className="input" autoComplete="name" value={form.name} onChange={update("name")} />
             </div>
             <div className="field">
               <label className="label" htmlFor={ids.company}>
@@ -110,14 +131,17 @@ export function Contact({ draft }: Props) {
 
         <aside className="contact-aside" aria-label={CONTACT.emailLabel}>
           <p className="label">{CONTACT.emailLabel}</p>
-          <a className="contact-email" href={`mailto:${EMAIL}`}>
+          <a ref={emailRef} className="contact-email" href={`mailto:${EMAIL}`}>
             {EMAIL}
           </a>
           <div>
-            <Button variant="second" onClick={copy} aria-live="polite">
-              {copied ? CONTACT.copied : CONTACT.copy}
+            <Button variant="second" onClick={copy}>
+              {copyLabel}
             </Button>
           </div>
+          <span className="visually-hidden" role="status">
+            {copyState === "idle" ? "" : copyLabel}
+          </span>
         </aside>
       </div>
     </Section>

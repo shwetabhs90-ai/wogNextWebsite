@@ -2,20 +2,53 @@ import { useEffect, useState } from "react";
 import { NAV, PLAN_HREF, PLAN_LABEL, PLAN_SHORT } from "../content";
 import { Button, ButtonLink } from "./Button";
 
-/** True while the hero's main button is on screen (one red button per screen). */
-function useHeroCtaInView() {
+/**
+ * True while any main (red) button outside the header is on screen: one red button per screen.
+ * Every `.btn-main` in the page is watched, including ones that mount later.
+ */
+function useOtherMainInView() {
   const [inView, setInView] = useState(true);
   useEffect(() => {
-    const el = document.getElementById("hero-cta");
-    if (!el) {
-      setInView(false);
-      return;
-    }
-    const io = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), {
-      rootMargin: "-64px 0px 0px 0px",
+    const seen = new Set<Element>();
+    const visible = new Set<Element>();
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) visible.add(e.target);
+          else visible.delete(e.target);
+        }
+        setInView(visible.size > 0);
+      },
+      { rootMargin: "-64px 0px 0px 0px" },
+    );
+    const scan = () => {
+      document.querySelectorAll(".btn-main").forEach((el) => {
+        if (seen.has(el) || el.closest(".header")) return;
+        seen.add(el);
+        io.observe(el);
+      });
+      for (const el of seen) {
+        if (!el.isConnected) {
+          seen.delete(el);
+          visible.delete(el);
+          io.unobserve(el);
+        }
+      }
+      setInView(visible.size > 0);
+    };
+    scan();
+    // Rescan only when nodes with a main button come or go (the figures rewrite their own markup
+    // every frame, and that must not cost a page scan).
+    const touchesButton = (nodes: NodeList) =>
+      [...nodes].some((n) => n instanceof Element && (n.matches(".btn-main") || n.querySelector(".btn-main")));
+    const mo = new MutationObserver((records) => {
+      if (records.some((r) => touchesButton(r.addedNodes) || touchesButton(r.removedNodes))) scan();
     });
-    io.observe(el);
-    return () => io.disconnect();
+    mo.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      mo.disconnect();
+      io.disconnect();
+    };
   }, []);
   return inView;
 }
@@ -23,7 +56,7 @@ function useHeroCtaInView() {
 export function Header() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
-  const heroCta = useHeroCtaInView();
+  const otherRed = useOtherMainInView();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -45,7 +78,7 @@ export function Header() {
   }, [open]);
 
   return (
-    <header className="header" data-scrolled={scrolled} data-open={open} data-hero-cta={heroCta}>
+    <header className="header" data-scrolled={scrolled} data-open={open} data-other-red={otherRed}>
       <div className="container header-bar">
         <a className="wordmark" href="#top">
           WogNext
@@ -57,16 +90,16 @@ export function Header() {
             </a>
           ))}
         </nav>
-        {/* Desktop: outline while the hero's red button is in view, red once it has gone. */}
-        <ButtonLink href={PLAN_HREF} variant={heroCta ? "second" : "main"} arrow className="header-cta">
+        {/* Desktop: outline while another red button is in view, red when none is. */}
+        <ButtonLink href={PLAN_HREF} variant={otherRed ? "second" : "main"} arrow className="header-cta">
           {PLAN_LABEL}
         </ButtonLink>
-        {/* Under 900 px: a short red button joins only after the hero's has gone. */}
+        {/* Under 900 px: a short red button joins only when no other red button is in view. */}
         <ButtonLink
           href={PLAN_HREF}
           className="header-cta-short"
-          aria-hidden={heroCta}
-          tabIndex={heroCta ? -1 : undefined}
+          aria-hidden={otherRed}
+          tabIndex={otherRed ? -1 : undefined}
         >
           {PLAN_SHORT}
         </ButtonLink>
@@ -77,8 +110,14 @@ export function Header() {
       <div className="header-panel" id="menu-panel" inert={!open}>
         <div className="header-panel-in">
           <nav className="container panel-nav" aria-label="Main">
-            {NAV.map((item) => (
-              <a key={item.href} className="panel-link" href={item.href} onClick={() => setOpen(false)}>
+            {NAV.map((item, i) => (
+              <a
+                key={item.href}
+                className="panel-link"
+                href={item.href}
+                style={{ ["--i" as string]: i }}
+                onClick={() => setOpen(false)}
+              >
                 {item.label}
               </a>
             ))}

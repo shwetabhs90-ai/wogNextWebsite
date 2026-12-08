@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { formatRupees, hoursPerYear, valuePerYear, type Inputs } from "../model";
-import { COUNTER, COUNTER_SVG } from "./counter-art";
+import { COUNTER } from "./counter-meta";
 import "./counter.css";
 
 type Props = { inputs: Inputs; fig: number; title: string; hint: string };
@@ -26,7 +26,25 @@ export function HourCounter({ inputs, fig, title, hint }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const hours = hoursPerYear(inputs);
   const value = valuePerYear(inputs);
-  const art = useMemo(() => ({ __html: COUNTER_SVG }), []);
+  // The drawing is large: load it when the card comes within about 800 px of view. The card keeps its
+  // space (the drawing's aspect ratio) meanwhile, so nothing shifts when it arrives.
+  const card = useRef<HTMLElement>(null);
+  const [svg, setSvg] = useState<string | null>(null);
+  useEffect(() => {
+    const el = card.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        io.disconnect();
+        import("./counter-art").then((m) => setSvg(m.COUNTER_SVG));
+      },
+      { rootMargin: "800px 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  const art = useMemo(() => ({ __html: svg ?? "" }), [svg]);
 
   // Live state kept out of React: positions, velocities, targets, and the loop.
   const live = useRef({
@@ -95,7 +113,7 @@ export function HourCounter({ inputs, fig, title, hint }: Props) {
   useEffect(() => {
     const s = live.current;
     const root = host.current;
-    if (!root) return;
+    if (!root || !svg) return;
     s.drums = Array.from({ length: COUNTER.drums }, (_, i) => root.querySelector<SVGGElement>(`[data-drum="${i}"]`)!);
     s.needleEl = root.querySelector<SVGPathElement>('[data-part="needle"]');
     draw();
@@ -121,7 +139,7 @@ export function HourCounter({ inputs, fig, title, hint }: Props) {
       s.frame = 0;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [svg]);
 
   const inputsRef = useRef(inputs);
   inputsRef.current = inputs;
@@ -145,12 +163,17 @@ export function HourCounter({ inputs, fig, title, hint }: Props) {
   }, [hours, inputs.rate]);
 
   return (
-    <figure className="plate figure-card" aria-label={`Fig. ${fig}, ${title}: ${hours} hours a year`}>
+    <figure ref={card} className="plate figure-card" aria-label={`Fig. ${fig}, ${title}: ${hours} hours a year`}>
       <div className="figure-corners" aria-hidden="true">
         <span className="label">Fig. {fig}</span>
         <span className="label">{title}</span>
       </div>
-      <div ref={host} className="hc" dangerouslySetInnerHTML={art} />
+      <div
+        ref={host}
+        className="hc"
+        style={{ aspectRatio: `${COUNTER.width} / ${COUNTER.height}` }}
+        dangerouslySetInnerHTML={art}
+      />
       <div className="figure-corners">
         <span className="label">{hint}</span>
         <span className="number figure-value" aria-live="polite">

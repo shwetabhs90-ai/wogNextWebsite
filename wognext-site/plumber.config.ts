@@ -62,7 +62,7 @@ export default {
       ],
     },
     motion: {
-      from: [`${T}--dur`, `${T}--ease`], // 180 ms, cubic-bezier(0.2, 0, 0, 1)
+      from: [`${T}--dur`, `${T}--ease`, `${T}--dur-grow`, `${T}--stagger`, `${T}--ease-grow`], // 180 ms, cubic-bezier(0.2, 0, 0, 1); 220 ms menu, 30 ms stagger
     },
     z: {
       from: [`${T}--z-*`],
