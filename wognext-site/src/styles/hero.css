@@ -65,7 +65,7 @@
   --hand-tip-x: 0.98; /* Adam's index tip, as a share of his image's width and height */
   --hand-tip-y: 0.52;
   --hand-ratio: 0.5165; /* his image's height over its width (344 / 666) */
-  --robot-tip-x: 0.0315; /* the robot's index tip in hero-wide (2.5:1), at rest */
+  --robot-tip-x: 0.0319; /* the robot's index tip in hero-wide (2.5:1), at rest; the page doesn't follow its reach */
   --robot-tip-y: 0.488;
   --film-ratio: 0.4; /* hero-wide is 2.5:1 */
   /* The two scale factors: each hand's wrist-to-tip length as a share of its picture's width */

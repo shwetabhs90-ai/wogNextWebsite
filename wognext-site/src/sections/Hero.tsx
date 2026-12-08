@@ -62,8 +62,9 @@ const HANDS = { slidePx: 120, slideMs: 8 * BEAT, developMs: 8 * BEAT };
 const REACH = { pivotDeg: 1.6, forwardPx: 5, ms: 5 * BEAT, token: "var(--dur-settle)" /* the same 5 beats */ };
 /* The machine's answer */
 const ANSWER = { startAt: 2.3, rate: 1.5 };
-/** Seconds into the film when the red reaches the tip (fake until the film lands: the beat). */
-const RED_AT_TIP = ANSWER.startAt + ((TIMING.spark - TIMING.machineAnswers) / 1000) * ANSWER.rate;
+/** Seconds into the film when its red reaches the tip, measured at 1×. From 2.3 s at 1.5× that is
+ *  2.27 s after play, which lands on the 36-beat spark. */
+const RED_AT_TIP = 5.7;
 /* The spark at the gap */
 const SPARK = { ringTo: 64, ms: 6 * BEAT, fadeFrom: 0.9, loopRingTo: 40 };
 /* Payoff */
