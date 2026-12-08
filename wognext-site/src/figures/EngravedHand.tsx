@@ -22,6 +22,8 @@ type Props = {
   wrist: number; // the wrist's x, as a share of the picture: the tone falls off to its left
   reveal: { on: boolean; ms: number; instant: boolean };
   warm: { on: boolean; ms: number };
+  /** Called once it can draw (its tone has loaded), or once it knows it can't: the hero's clock waits for it. */
+  onReady?: () => void;
 };
 
 /** The distance channel covers this many texture pixels each side of the silhouette (engrave-bake.py). */
@@ -117,7 +119,7 @@ void main() {
   gl_FragColor = vec4(uInk * ink, ink); // premultiplied, onto the paper
 }`;
 
-export function EngravedHand({ tone, still, width, height, tip, wrist, reveal, warm }: Props) {
+export function EngravedHand({ tone, still, width, height, tip, wrist, reveal, warm, onReady }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [live, setLive] = useState(false);
   // The baked engraving is fetched only when the shader can't draw: reduced motion, or no WebGL.
@@ -125,6 +127,11 @@ export function EngravedHand({ tone, still, width, height, tip, wrist, reveal, w
   // What the render loop reads, outside React.
   const state = useRef({ reveal: 0, revealFrom: 0, revealAt: 0, revealMs: 0, revealTo: 0, warmAt: -1e9, warmMs: 0 });
   const kick = useRef<() => void>(() => {});
+  const ready = useRef(onReady);
+  ready.current = onReady;
+  useEffect(() => {
+    if (live || fallback) ready.current?.();
+  }, [live, fallback]);
 
   useEffect(() => {
     const el = canvas.current;

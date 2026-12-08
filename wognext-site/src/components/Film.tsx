@@ -32,7 +32,7 @@ function useMedia(query: string) {
   return match;
 }
 
-type Props = { still?: boolean; generate: { on: boolean; ms: number; instant: boolean } };
+type Props = { still?: boolean; generate: { on: boolean; ms: number; instant: boolean }; onReady?: () => void };
 
 /**
  * The hero film. It never plays by itself: the hero holds it on frame 0, then drives it
@@ -40,7 +40,7 @@ type Props = { still?: boolean; generate: { on: boolean; ms: number; instant: bo
  * drawn from the video on one surface (MachineHand), so the meeting's wave carries it. Under reduced
  * motion it shows its poster only.
  */
-export const Film = forwardRef<HTMLVideoElement | null, Props>(function Film({ still = false, generate }, ref) {
+export const Film = forwardRef<HTMLVideoElement | null, Props>(function Film({ still = false, generate, onReady }, ref) {
   const small = useMedia("(max-width: 640px)");
   const src = small && (SOURCES.small.mp4 || SOURCES.small.webm) ? SOURCES.small : SOURCES.wide;
   const poster = src.poster ?? DEV_POSTER;
@@ -49,6 +49,11 @@ export const Film = forwardRef<HTMLVideoElement | null, Props>(function Film({ s
   useImperativeHandle(ref, () => video.current as HTMLVideoElement, []);
   const [drawn, setDrawn] = useState(false);
   const onLive = useCallback((live: boolean) => setDrawn(live), []);
+  const generated = !still && Boolean(hasVideo || poster);
+  // Nothing to generate (no film yet, or reduced motion): nothing for the hero's clock to wait for
+  useEffect(() => {
+    if (!generated) onReady?.();
+  }, [generated, onReady]);
   return (
     <div className="film" data-drawn={drawn || undefined} aria-hidden="true">
       {hasVideo && (
@@ -59,7 +64,7 @@ export const Film = forwardRef<HTMLVideoElement | null, Props>(function Film({ s
       )}
       {still
         ? poster && <img className="film-media" src={poster} alt="" />
-        : (hasVideo || poster) && <MachineHand video={video} poster={poster} generate={generate} onLive={onLive} />}
+        : generated && <MachineHand video={video} poster={poster} generate={generate} onLive={onLive} onReady={onReady} />}
     </div>
   );
 });

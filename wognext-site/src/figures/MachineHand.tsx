@@ -13,6 +13,8 @@ type Props = {
   poster?: string; // the film's first frame, until the video has one of its own
   generate: { on: boolean; ms: number; instant: boolean };
   onLive?: (live: boolean) => void;
+  /** Called once it has its first frame to draw from, or once it knows it can't: the hero's clock waits for it. */
+  onReady?: () => void;
 };
 
 const VERT = `attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
@@ -59,11 +61,13 @@ void main() {
   gl_FragColor = vec4(mix(vec3(1.0), uInk, ink * 0.9), 1.0);
 }`;
 
-export function MachineHand({ video, poster, generate, onLive }: Props) {
+export function MachineHand({ video, poster, generate, onLive, onReady }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [live, setLive] = useState(false);
   const state = useRef({ from: 0, to: 0, at: 0, ms: 0, prog: 0 });
   const kick = useRef<() => void>(() => {});
+  const ready = useRef(onReady);
+  ready.current = onReady;
 
   useEffect(() => onLive?.(live), [live, onLive]);
 
@@ -71,7 +75,10 @@ export function MachineHand({ video, poster, generate, onLive }: Props) {
     const el = canvas.current;
     if (!el || reducedMotion()) return;
     const gl = el.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false });
-    if (!gl) return;
+    if (!gl) {
+      ready.current?.();
+      return;
+    }
     const shader = (type: number, src: string) => {
       const s = gl.createShader(type)!;
       gl.shaderSource(s, src);
@@ -83,7 +90,10 @@ export function MachineHand({ video, poster, generate, onLive }: Props) {
     gl.attachShader(prog, shader(gl.VERTEX_SHADER, VERT));
     gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FRAG));
     gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      ready.current?.();
+      return;
+    }
     gl.useProgram(prog);
     setLive(true); // this surface draws the machine from here on; the video element only feeds it
     const buf = gl.createBuffer();
@@ -109,6 +119,7 @@ export function MachineHand({ video, poster, generate, onLive }: Props) {
     const upload = (src: TexImageSource) => {
       gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, src);
+      if (!hasImage) ready.current?.();
       hasImage = true;
     };
     // The frame: the video's own once it has one, otherwise the poster (the same first frame).
@@ -130,8 +141,9 @@ export function MachineHand({ video, poster, generate, onLive }: Props) {
         if (!hasImage) upload(img);
         go();
       };
+      img.onerror = () => ready.current?.();
       img.src = poster;
-    }
+    } else if (!video.current) ready.current?.();
 
     let w = 0;
     let h = 0;

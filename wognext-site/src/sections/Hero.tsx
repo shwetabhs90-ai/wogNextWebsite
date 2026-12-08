@@ -46,6 +46,8 @@ const ANSWER = { startAt: 2.3, rate: 1.5 };
 const RED_AT_TIP = 5.7;
 /* The loop's small spark */
 const SPARK = { ringTo: 40, ms: 6 * BEAT, fadeFrom: 0.9, loopRingTo: 24 };
+/* The clock starts once both hands can draw (their images loaded), and never later than this */
+const READY = { maxWaitMs: 12 * BEAT };
 /* The engraving near his fingertip warms at contact */
 const WARM = { ms: 5 * BEAT };
 const HOURS = TOTAL_SAVED;
@@ -99,6 +101,20 @@ export function Hero() {
   const [skipped, setSkipped] = useState(false);
   const [still, setStill] = useState(false);
   const [run, setRun] = useState(0); // bumped by the dev replay
+  // The two drawings report when they can draw; the timeline waits for both (or READY.maxWaitMs).
+  const [adamReady, setAdamReady] = useState(false);
+  const [machineReady, setMachineReady] = useState(false);
+  const [clock, setClock] = useState(false);
+  const skippedEarly = useRef(false); // the visitor acted before the clock started
+  const onAdamReady = useCallback(() => setAdamReady(true), []);
+  const onMachineReady = useCallback(() => setMachineReady(true), []);
+  useEffect(() => {
+    if (adamReady && machineReady) setClock(true);
+  }, [adamReady, machineReady]);
+  useEffect(() => {
+    const id = window.setTimeout(() => setClock(true), READY.maxWaitMs);
+    return () => clearTimeout(id);
+  }, []);
   const root = useRef<HTMLElement>(null);
   const tint = useRef<HTMLCanvasElement>(null);
   const video = useRef<HTMLVideoElement>(null);
@@ -152,8 +168,26 @@ export function Hero() {
       endWave();
       return;
     }
+    const events = ["wheel", "touchmove", "keydown", "pointerdown"];
+    if (skippedEarly.current) {
+      setSkipped(true);
+      setStage(FINAL);
+      endWave();
+      return;
+    }
     resetWave();
     setStage(0);
+    if (!clock) {
+      // Waiting for the hands' images: acting now still means "show me the end"
+      const early = () => {
+        skippedEarly.current = true;
+        setSkipped(true);
+        setStage(FINAL);
+        endWave();
+      };
+      events.forEach((e) => window.addEventListener(e, early, { once: true, passive: true }));
+      return () => events.forEach((e) => window.removeEventListener(e, early));
+    }
     (window as unknown as { __heroT0: number }).__heroT0 = performance.now();
     const times: Record<Exclude<Stage, "idle">, number> = {
       engraves: TIMING.engraves,
@@ -186,7 +220,7 @@ export function Hero() {
       clearTimeout(done);
       ["wheel", "touchmove", "keydown", "pointerdown"].forEach((e) => window.removeEventListener(e, skip));
     };
-  }, [run]);
+  }, [run, clock]);
 
   // The machine: held on frame 0 while it is generated, then driven; back to 1× at the settle.
   useEffect(() => {
@@ -349,13 +383,19 @@ export function Hero() {
                   {...ADAM}
                   reveal={{ on: reached("engraves"), ms: ENGRAVE.ms, instant: skipped }}
                   warm={{ on: reached("contact") && !skipped, ms: WARM.ms }}
+                  onReady={onAdamReady}
                 />
               </div>
             </div>
           </div>
           <div className="creation-film">
             <div className="hand-scroll">
-              <Film ref={video} still={still} generate={{ on: reached("generates"), ms: GENERATE.ms, instant: skipped }} />
+              <Film
+                ref={video}
+                still={still}
+                generate={{ on: reached("generates"), ms: GENERATE.ms, instant: skipped }}
+                onReady={onMachineReady}
+              />
             </div>
           </div>
           <svg className="spark" viewBox="-48 -48 96 96" aria-hidden="true">
