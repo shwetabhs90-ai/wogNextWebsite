@@ -182,6 +182,7 @@ export const FAQ = {
 export const CLOSE = {
   name: "The point",
   title: "Close the gap.",
+  lead: "The example team loses 50 hours a week to repeat work. Training closes it.",
   figure: "Adam’s engraved fingertip and the X-ray of a robot’s fingertip touch, with a small red point where they meet.",
 };
 

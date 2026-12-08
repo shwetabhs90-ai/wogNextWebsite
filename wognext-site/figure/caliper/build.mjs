@@ -77,7 +77,8 @@ export function build({ gap = 0 } = {}) {
   const faceLine = (pts, z) => k.pathOf(pts.map(([x, y]) => on([x, y, z])));
 
   // ---------- The bench plate and the display stand ----------
-  T.bench(PLATE, PLATE_H, FOOT_H, { inset: 12, ruler: plan(PLATE.x + 132, PLATE.x + 304, PLATE.y + PLATE.d - 9, PLATE.y + PLATE.d - 2.6, 1) });
+  // No ruler on this bench: the caliper's own scale is the one to read.
+  T.bench(PLATE, PLATE_H, FOOT_H, { inset: 12 });
   for (const x of STAND) {
     const foot = plan(x - 13, x + 13, -24, -4, 1.6);
     box(`stand${x}.foot`, foot, 0, 4, {}, { bevel: 0.5, extra: D([at([x - 9, -14, 4]), at([x + 9, -14, 4])], { size: 0.5 }) + L(k.ring(x - 9, -14, 1.6, 4, P, 12) + k.ring(x + 9, -14, 1.6, 4, P, 12), { tone: "lo" }) });

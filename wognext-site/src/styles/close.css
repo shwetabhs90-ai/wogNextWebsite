@@ -8,6 +8,13 @@
   text-align: center;
 }
 
+/* The page's main action, centred under the card. */
+.close-action {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--s-6);
+}
+
 .cl-card {
   width: 80%;
   margin-inline: auto;
@@ -71,7 +78,14 @@
 
 /* Phones: the card runs the column's width. */
 @media (max-width: 640px) {
-  .cl-card {
+  /* The page's main action, centred under the card. */
+.close-action {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--s-6);
+}
+
+.cl-card {
     width: 100%;
   }
 }
