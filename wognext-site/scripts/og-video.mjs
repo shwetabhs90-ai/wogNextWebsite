@@ -17,7 +17,7 @@ const dir = process.argv[2];
 const mp4 = process.argv[3];
 const url = process.argv[4] ?? "https://wognext.unlocalhosted.com/";
 const FROM = 0.5; // s after the opening starts: Adam's engraving is under way in the first frame
-const CLIP = 7; // s: engrave-in, generation, the answer, contact at 4.5, the wave, the payoff at 5.5, rest
+const CLIP = 8; // s: engrave-in, generation, the answer, READY, the reach (the gap's button), contact, the wave, the payoff
 const SLOW = 16; // the film's slowest rate is 1/16 (Chrome's floor), at its 1x loop
 
 /* Runs in the page before its own scripts. The DevTools animation rate slows the document timeline, and
@@ -88,6 +88,9 @@ try {
   await cdp.send("Animation.setPlaybackRate", { playbackRate: 1 / SLOW });
   await page.waitForFunction(() => window.__heroT0 !== undefined, null, { timeout: 60000 });
   const t0 = await page.evaluate(() => window.__heroT0);
+  // v3: the opening plays to READY, then waits for the visitor; press the button in the gap at once
+  await page.waitForSelector(".hero[data-ready]", { timeout: 120000 });
+  await page.evaluate(() => document.querySelector(".gap-bridge").click());
   await page.waitForTimeout((FROM + CLIP + 0.5) * SLOW * 1000);
   await cdp.send("Page.stopScreencast");
 
