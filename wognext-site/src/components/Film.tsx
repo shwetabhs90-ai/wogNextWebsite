@@ -15,9 +15,6 @@ const SOURCES = {
   small: { mp4: pick("hero-wide-sm.mp4"), webm: pick("hero-wide-sm.webm"), poster: pick("hero-wide-sm.jpg") },
 };
 export const FILM_EXISTS = Boolean(SOURCES.wide.mp4 || SOURCES.wide.webm);
-// Development only, until the film lands: a first frame from the film session's checks, copied to
-// public/dev-film/ (git-ignored).
-const DEV_POSTER = import.meta.env.DEV && !SOURCES.wide.poster ? "/dev-film/hero-wide.jpg" : undefined;
 
 function useMedia(query: string) {
   const [match, setMatch] = useState(false);
@@ -35,7 +32,7 @@ function useMedia(query: string) {
 export function useFilm() {
   const small = useMedia("(max-width: 640px)");
   const src = small && (SOURCES.small.mp4 || SOURCES.small.webm) ? SOURCES.small : SOURCES.wide;
-  return { small, src, poster: src.poster ?? DEV_POSTER, hasVideo: Boolean(src.mp4 || src.webm) };
+  return { small, src, poster: src.poster, hasVideo: Boolean(src.mp4 || src.webm) };
 }
 
 /**

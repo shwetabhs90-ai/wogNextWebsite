@@ -24,6 +24,3 @@ dist-ssr
 *.sw?
 .plumber/cache
 figure/counter/counter-*.html
-
-# A first frame for developing the hero before the film lands (Film.tsx, DEV_POSTER)
-public/dev-film

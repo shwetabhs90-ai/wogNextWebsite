@@ -246,6 +246,7 @@ export function Hero() {
       const watch = (_: number, meta: { mediaTime: number }) => {
         if (last < RED_AT_TIP && meta.mediaTime >= RED_AT_TIP && !v.paused) {
           if (first && !skipped) {
+            v.playbackRate = 1; // 2× only until the red reaches the tip
             setStage((s) => Math.max(s, at("contact")));
             contact();
           } else fireRing(SPARK.loopRingTo);

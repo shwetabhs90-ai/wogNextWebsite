@@ -80,8 +80,8 @@
      words; the band holds the larger of each, so no ink reaches the text around it */
   --adam-above: 0.424; /* to the top of his wrist */
   --adam-below: 0.159; /* under the hand; the upper arm falls away off the left edge, beside the text */
-  --film-above: 0.123;
-  --film-below: 0.335;
+  --film-above: 0.193; /* measured in the delivered film (eb31b0e), where the hand meets the words */
+  --film-below: 0.428;
   --above: max(calc(var(--adam-h) * var(--adam-above)), calc(var(--film-h) * var(--film-above)));
   --below: max(calc(var(--adam-h) * var(--adam-below)), calc(var(--film-h) * var(--film-below)));
   position: relative;
