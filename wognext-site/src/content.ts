@@ -107,9 +107,9 @@ export const HOW = {
   getLabel: "What you get",
   note: "Example: a 25-person finance and operations team. The numbers are illustrative; step 01 finds yours.",
   fig: { n: 5, name: "The work line", hint: "Pick a step, or let it run" },
-  // EE5: FIG. 5's drive knob: its name for keyboards and screen readers, and the hint for each belt
-  // speed it sets (1×, 2×, held), shown for a moment after a turn.
-  belt: { label: "Belt speed", states: ["Belt 1×", "Belt 2×", "Belt held"] },
+  // EE5: FIG. 5's drive knob: its name for keyboards and screen readers ("Belt speed: 2×"), and the hint
+  // for each belt speed it sets (1×, 2×, held), shown for a moment after a turn.
+  belt: { label: "Belt speed", states: ["Belt 1×", "Belt 2×", "Belt held"], names: ["1×", "2×", "held"] },
   steps: [
     {
       n: "01",

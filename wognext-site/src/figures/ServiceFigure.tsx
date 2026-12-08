@@ -23,6 +23,9 @@ const LABELS: Record<ServiceKind, string> = {
     "A gear train from a small pilot gear to the largest. The pilot starts, and each larger gear drops into mesh in turn until the whole train turns.",
 };
 
+// EE3: the typewriter can be typed on (not under reduced motion, where it holds still); its label says so.
+const TRY = "Focus it and type to try it.";
+
 type Live = typeof import("./services-live");
 type Player = import("./services-live").Player;
 
@@ -123,7 +126,7 @@ export function ServiceFigure({ kind }: { kind: ServiceKind }) {
       data-figure={kind}
       role="img"
       tabIndex={0}
-      aria-label={LABELS[kind]}
+      aria-label={kind === "typewriter" && !stillMotion() ? `${LABELS[kind]} ${TRY}` : LABELS[kind]}
       onClick={play}
       onKeyDown={kind === "typewriter" ? onKeyDown : undefined}
       onBlur={kind === "typewriter" ? () => player.current?.blur?.() : undefined}

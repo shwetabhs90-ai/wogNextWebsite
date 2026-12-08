@@ -22,7 +22,7 @@ type Props = {
   /** A station clicked on the drawing: pick its step (W2). */
   onPick?: (step: number) => void;
   /** EE5: the drive knob's name, and the hint for each belt speed (1×, 2×, held). */
-  belt?: { label: string; states: readonly string[] };
+  belt?: { label: string; states: readonly string[]; names: readonly string[] };
 };
 
 /**
@@ -345,7 +345,7 @@ export function WorkLine({ step, picked, fig, title, hint, want, onTray, onPick,
       <div className="wl-stage">
         <div ref={host} className="wl" data-lit={station} dangerouslySetInnerHTML={art} />
         {belt && (
-          <button type="button" className="wl-knob" style={KNOB_HIT} aria-label={`${belt.label}: ${belt.states[gear]}`} onClick={shift} />
+          <button type="button" className="wl-knob" style={KNOB_HIT} aria-label={`${belt.label}: ${belt.names[gear]}`} onClick={shift} />
         )}
       </div>
     </WorkLineFrame>
