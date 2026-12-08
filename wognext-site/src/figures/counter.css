@@ -126,10 +126,6 @@
   stop-color: var(--film);
 }
 
-.hc .hc-curve {
-  fill: url("#hc-curve");
-}
-
 .hc .hc-spacer {
   fill: var(--hairline-edge);
 }
