@@ -1,4 +1,4 @@
-# WogNext site: art direction
+# WogNext site: art direction (v2)
 
 Owner's brief (2026-12-08): "it's like usual AI slop, let's make this clean and high conversion. Use anatomy and
 hairline, see if radiograph-kit can make the hero. Futuristic, AI-native consultant group."
@@ -6,223 +6,214 @@ hairline, see if radiograph-kit can make the hero. Futuristic, AI-native consult
 This file is the spec the executor builds to. The art director (the parent session) judges every build against it
 by eye. When the build and this file disagree, this file wins until it is changed here.
 
+v2 changes after an independent review (`docs/notes/neon-direction.md`): light page instead of dark, other type,
+less lab decoration, two sections cut, copy rewritten, contact form that works without a mail app, darker grey
+text for contrast.
+
 ## 1. The idea
 
-**The lab sheet.** WogNext looks inside how a company works and shows where AI pays. The page reads like a sheet
-from an imaging lab: black film, fine hairlines, mono labels and readouts, and one red signal. The hero is a real
-X-ray film of a robot hand. Röntgen's first X-ray (1895) was a hand wearing a ring; ours is a robot hand wearing a
-ring, the same picture for the AI era. The red in the film is the signal running to the fingers, and it is the
-only red on the page apart from the main button.
+**The lightbox.** Doctors read X-rays on a lightbox: dark film on a bright page. WogNext looks inside how a company
+works and shows where AI pays, so the page is the bright sheet and the hero is the film: a real X-ray of a robot
+hand wearing a ring. Röntgen's first X-ray (1895) was a hand with a ring; this is the same picture for the AI era.
+The film is the only dark thing on the page. Everything else is paper, ink, and isometric line drawings that sit on
+paper the way an engineer's sheet does. Red is the signal. It runs through the film, it fills the main button, and
+it lights the one moving part of the counter drawing. Nothing else is red.
 
 Why it converts: one plain promise, one main action repeated four times, a calculator that gives each visitor
-their own number, and nothing that reads as a template.
+their own number and carries it into the enquiry, and nothing that looks like a template.
 
-## 2. What is banned
+## 2. Banned
 
-Gradient text. Purple or blue-violet anything. Glow blobs and orbs. Sparkle icons, robot emoji, any emoji. Icons
-in circles. Glass cards. Bento grids. A fade-up on every block as it scrolls in. Stock photos. Invented client
-logos, testimonials or stats. Words: unlock, empower, supercharge, seamless, cutting-edge, leverage, journey,
-revolutionise, "in today's fast-paced world". Em dashes in page copy. Centred body text. Drop shadows for depth
-(depth comes from hairlines and the drawings).
+Gradient text, purple or blue-violet, glow blobs, sparkle icons, emoji, icons in circles, glass cards, bento grids,
+fade-up on scroll, stock photos, invented logos, testimonials or numbers, drop shadows. These words: unlock, empower,
+supercharge, seamless, cutting-edge, leverage, journey, revolutionise. Em dashes and colons in page copy. Centred
+body text. Decoration that pretends to be data (fake timecodes, fake live dots, fake exposure values).
 
 ## 3. Foundations
 
-### Colour (dark only; the film is dark)
+### Colour
 
 | Token | Value | Use |
 |---|---|---|
-| `--film` | `#08090B` | page |
-| `--plate` | `#0D0F12` | raised plates (figure cards, form) |
-| `--rule` | `rgba(232,235,238,0.09)` | hairlines, grid |
-| `--rule-strong` | `rgba(232,235,238,0.20)` | input borders, secondary button |
-| `--ink` | `#E8EBEE` | headings, key text |
-| `--ink-2` | `#A2A8AF` | body |
-| `--ink-3` | `#6A7179` | labels, captions |
-| `--signal` | `#FF5A36` | the one red: main button, live dot, film signal. Re-sample from the rendered film and match it |
-| `--signal-ink` | `#0A0B0D` | text on red (contrast about 6:1) |
-
-Red appears only on: the main button, the "most asked" dots, the live dot in the hero plate label, and inside the
-film and the counter figure's lit part. Never on headings, borders or backgrounds.
+| `--paper` | `#F3F2EE` | page |
+| `--plate` | `#FBFAF7` | raised plates (figure cards, form) |
+| `--film` | `#0A0B0D` | the hero film plate only |
+| `--rule` | `rgba(18,20,23,0.10)` | hairlines |
+| `--rule-strong` | `rgba(18,20,23,0.22)` | input borders, second button |
+| `--ink` | `#121417` | headings, key text |
+| `--ink-2` | `#474C54` | body |
+| `--ink-3` | `#646A73` | labels, captions (4.9:1 on paper; never lighter) |
+| `--signal` | `#D2381A` | main button fill, the counter's lit part |
+| `--on-signal` | `#FFFFFF` | text on red (4.9:1) |
 
 ### Type
 
-Geist Variable and Geist Mono Variable, self-hosted through `@fontsource-variable/geist` and
-`@fontsource-variable/geist-mono`. No Google Fonts request.
+Instrument Sans (variable, with its width axis) for everything you read, IBM Plex Mono for labels and numbers.
+Self-host both through `@fontsource-variable/instrument-sans` and `@fontsource/ibm-plex-mono` (400, 500). No
+Google Fonts request.
 
-| Role | Size | Weight | Tracking | Line |
-|---|---|---|---|---|
-| Display (h1) | `clamp(44px, 6vw, 84px)` | 500 | -0.035em | 0.98 |
-| h2 | `clamp(32px, 3.4vw, 50px)` | 500 | -0.025em | 1.04 |
-| h3 | 19px | 500 | -0.01em | 1.3 |
-| Body | 17px (16px under 640px) | 400 | 0 | 1.55, max 60ch |
-| Label (mono) | 11.5px uppercase | 450 | 0.08em | 1.2 |
-| Readout (mono) | 13px, `tabular-nums` | 450 | 0 | 1.3 |
+| Role | Size | Weight | Width | Tracking | Line |
+|---|---|---|---|---|---|
+| Display (h1) | `clamp(40px, 4.6vw, 68px)` | 560 | 88 | -0.03em | 1.0 |
+| h2 | `clamp(30px, 3vw, 44px)` | 560 | 92 | -0.022em | 1.06 |
+| h3 | 19px | 560 | 100 | -0.01em | 1.3 |
+| Body | 17px (16px under 640px) | 400 | 100 | 0 | 1.55, max 60ch |
+| Label (mono) | 12px uppercase | 500 | | 0.06em | 1.2 |
+| Number (mono) | 13px, `tabular-nums` | 400 | | 0 | 1.3 |
 
 ### Space, grid, shape
 
-- 4 px base: 4, 8, 12, 16, 24, 32, 48, 64, 96, 128. Section padding 128 px desktop, 80 px mobile.
-- Container 1280 px, 12 columns, 24 px gutter, 32 px outer margin (20 px under 640px).
-- The container's two outer edges carry a 1 px `--rule` line from top to bottom of the page, like the edges of a
-  sheet. Every section starts with a full-width `--rule` line with a short tick (8 px) where it meets each edge.
-- Section head: a mono label in columns 1 to 3 (`01 / WHERE THE HOURS GO`), the h2 and lead in columns 4 to 12.
-  Content sits in columns 4 to 12 unless a figure needs the full width.
-- Corner radius 3 px everywhere (buttons, inputs, plates). No pills.
-- No shadows. Plates are `--plate` with a 1 px `--rule` border.
+- 4 px base: 4, 8, 12, 16, 24, 32, 48, 64, 96, 128. Section padding 112 px desktop, 72 px mobile.
+- Container 1240 px, 12 columns, 24 px gutter, 32 px side margin (20 px under 640px).
+- Each section starts with a full-width `--rule` line and a mono label on it (`SERVICES`, no numbers).
+- Vary the layout from section to section (see section 4). The same label-left, text-right split must not repeat
+  in more than two sections.
+- Corner radius 3 px everywhere. No pills. No shadows: plates are `--plate` with a 1 px `--rule` border.
 
 ### Motion
 
 - UI transitions 180 ms, `cubic-bezier(0.2, 0, 0, 1)`. Buttons press 1 px down.
-- What moves on the page: the hero film, the hairline figures (they answer the pointer and walk themselves with
-  `play` while on screen), the counter figure. Nothing else animates on scroll.
-- `prefers-reduced-motion`: the film shows its poster frame, figures rest, no smooth scrolling.
+- What moves: the hero film, the hairline figures (they answer the pointer, and `play` walks them while on screen),
+  the counter drums. Nothing animates on scroll.
+- `prefers-reduced-motion`: the film shows its poster, figures rest, no smooth scrolling.
 
 ### Controls
 
-- Main button: `--signal` fill, `--signal-ink` text, Geist 15 px / 500, height 48, padding 0 20, an arrow that
-  moves 2 px right on hover, fill lightens about 6 % on hover, focus ring 2 px `--ink` offset 2.
+- Main button: `--signal` fill, `--on-signal` text, 15 px / 560, height 48, padding 0 20, an arrow that moves 2 px
+  right on hover, fill darkens about 6 % on hover, focus ring 2 px `--ink` offset 2.
 - Second button: transparent, 1 px `--rule-strong` border, `--ink` text; border goes to `--ink-2` on hover.
-- Inputs: height 48, `--plate` fill, 1 px `--rule-strong` border, `--ink` text, focus border `--ink-2` plus focus
-  ring. Labels are mono labels above the field.
-- Range sliders: 2 px track in `--rule-strong`, filled part `--ink`, a 14 px square thumb in `--ink`. Value
-  readout in mono to the right of the label.
+- Inputs: height 48, `--plate` fill, 1 px `--rule-strong` border, focus border `--ink-2` plus ring. Mono labels above.
+- Range sliders: 2 px track in `--rule-strong`, filled part `--ink`, a 14 px square thumb in `--ink`, the value in
+  mono at the right of the label.
 
 ## 4. Page, in order
 
-Copy is final unless marked. It has been through the declauding pass.
+Copy is final unless marked. It has been through the declauding pass and a second reader.
 
-**Header** (sticky; transparent at the top, `--film` with a bottom `--rule` after 8 px of scroll): wordmark
-`WogNext` (Geist 600, 18 px, with a 6 px `--signal` square before it), links Services, How it works, Savings, FAQ,
-main button "Book a call". Under 900 px the links fold away and only the button stays.
+**Header** (sticky; `--paper` with a bottom `--rule` once scrolled): wordmark `WogNext` (18 px / 640), links
+Services, How it works, Savings, FAQ, and the main button "Get a plan for your team". Under 900 px: the wordmark,
+the button, and a "Menu" button that opens the links in a panel growing from the header (one shape that grows,
+not a dropdown).
 
-**Hero** (columns 1 to 6 copy, 7 to 12 the plate; stacked on mobile, plate under the buttons)
+**Hero** (columns 1 to 7 copy, 8 to 12 the film; stacked on mobile with the film under the buttons). At 1440 × 900
+and 1366 × 768 the h1, lead and buttons sit above the fold.
 - Label: `AI TRAINING AND CONSULTING FOR TEAMS`
 - h1: Your team has the AI tools. Let's make them pay off.
-- Lead: We find the work that eats your team's week, then train people to hand it to Copilot, ChatGPT, Claude and
-  Gemini. Hands-on sessions on your own documents, and support after launch.
-- Buttons: "Book a call" (main), "How it works" (second).
-- Under the buttons, mono label: `ONLINE OR ON SITE · HALF-DAY WORKSHOPS TO MULTI-WEEK PROGRAMMES`
-- The plate: 4:5, `--plate`, 1 px `--rule` border, crop marks (10 px L-shapes) at the four corners outside it.
-  Above it, mono: `FIG. 0` left, `ROBOT HAND, X-RAY` right. Below it, mono: a red live dot and `SIGNAL` left while
-  the red runs in the film, the film's real time (`00:04.2`) right. Inside: the X-ray film, muted, looping,
-  `playsinline`, poster frame first, paused when off screen. Until the film exists, the poster still from the
-  film session, or an empty plate with the labels.
+- Lead: We train your people to use Copilot, ChatGPT, Claude and Gemini on the reports, emails, spreadsheets and
+  meetings they already deal with. Sessions use your own documents, and we keep coaching after launch.
+- Buttons: "Get a plan for your team" (main), "How it works" (second).
+- Under the buttons, in `--ink-3`: Online or on site. Half-day workshops to multi-week programmes.
+- The film: a 4:5 `--film` plate, radius 3, no border. One mono caption under it in `--ink-3`: `FIG. 1  ROBOT HAND,
+  X-RAY`. The video is muted, looping, `playsinline`, poster first, paused off screen. Until it exists, show the
+  poster still from the film session, or the empty dark plate.
 
-**Tools strip** (a single row between two rules): label `WE TRAIN ON THE TOOLS YOU ALREADY PAY FOR`, then
-Microsoft 365 Copilot · ChatGPT · Claude · Gemini · Power Automate in `--ink-2` Geist 17 px. Plain text, no logos.
+**Tools row** (one line between two rules): label `WE TRAIN ON`, then Microsoft 365 Copilot, ChatGPT, Claude,
+Gemini, Power Automate in `--ink-2`, 17 px. Plain text, no logos.
 
-**01 / Where the hours go**
-- h2: Where teams gain first
-- Lead: Most of the gain is in plain work people repeat every week. That is where we start.
-- A four-row readout table, rows split by `--rule`, left in `--ink-2`, right in mono `--ink`:
-  Reports, emails and meeting notes / HOURS BACK EACH WEEK · Repetitive manual workflows / AUTOMATED · Licences
-  nobody opens / IN DAILY USE · Teams unsure where to start / A PLAN FOR EACH ROLE
-
-**02 / Services** (three plates side by side, one column on mobile; each has a hairline figure on top at 5:4,
-then the title, one line, the list)
+**Services** (three plates side by side, one column on mobile; each plate has its hairline figure on top at 5:4,
+then the name, one line, the list; under the plates, the training topics as a full-width block)
 - h2: Three ways to work with us
-- Lead: Start with one workshop, or bring us in to change how a whole department works. Everything is built
-  around your people and your processes.
-- Training (figure `Keyboard`): Live, hands-on sessions people use the same day. Microsoft Copilot in Word,
-  Excel, PowerPoint, Outlook and Teams · ChatGPT, Claude and Gemini for daily work · Prompts that give reliable
-  results · Tracks for managers, HR, finance, sales and operations
-- Consulting (figure `Loupe`): Plain advice on where AI is worth your money. AI readiness and opportunity
-  assessment · Use cases ranked by cost and impact · Tool choice and licence review · Policy, privacy and
-  responsible-use guidelines
-- Transformation (figure `Settle`): One programme from the first pilot to company-wide use. Workflow redesign and
-  automation · Pilot teams and internal AI champions · Adoption tracking and measures of success · Support after
-  launch
+- Lead: Start with one workshop, or bring us in to change how a whole department works.
+- Training (`FIG. 2`, `Keyboard`): Live, hands-on sessions people use the same day. Microsoft Copilot in Word,
+  Excel, PowerPoint, Outlook and Teams. ChatGPT, Claude and Gemini for daily work. Prompt writing that gets
+  reliable results. Tracks for managers, HR, finance, sales and operations.
+- Consulting (`FIG. 3`, `Loupe`): Advice on where AI is worth paying for, and where it isn't. AI readiness
+  assessment. Use cases ranked by cost and impact. Tool and licence review. Policy, privacy and responsible-use
+  guidelines.
+- Transformation (`FIG. 4`, `Settle`): From the first pilot team to the whole company. Workflow redesign and
+  automation. Pilot teams and internal AI champions. Adoption tracking. Support after launch.
+- Topics block. Mono label `WHAT WE TRAIN ON`, then a three-column list (one column on mobile), each item a row
+  split by `--rule`. The first three carry a mono tag `MOST ASKED` in `--ink-3`: Microsoft 365 Copilot, Copilot in
+  Excel, Copilot in Teams. Then ChatGPT, Claude, Gemini, Prompt writing, AI for data analysis, Meeting and email
+  automation, Power Automate basics, AI for HR and recruiting, AI for sales and marketing, AI for supply chain and
+  operations, AI for leaders, Responsible AI and data safety.
 
-**03 / How it works** (figure `Relay` full width above the steps; four columns, two on tablet, one on mobile)
+**How it works** (h2 and the `Relay` figure side by side, `FIG. 5`; four steps in a row under them, two on
+tablet, one on mobile; each step has a mono number)
 - h2: How an engagement runs
-- Lead: A short path that shows value early and keeps it going.
-- 01 Discover: We map your teams, tools and slowest processes in a short assessment.
-- 02 Prioritise: You get a ranked list of AI opportunities with the time and cost each one saves.
-- 03 Train and build: Workshops, pilots and automations go to the teams that gain the most.
-- 04 Sustain: We track adoption, coach your champions and keep improving the results.
-- Main button under the steps: "Book a call"
+- 01 Discover. We look at your teams, tools and slowest processes.
+- 02 Prioritise. You get a ranked list of where AI saves the most time and money.
+- 03 Train and build. We run workshops, pilots and automations for the teams that gain most.
+- 04 Sustain. We track who uses it, coach your champions and fix what isn't working.
+- Main button under the steps: "Get a plan for your team".
 
-**04 / Savings** (the anatomy figure on the right, controls on the left)
-- h2: What AI could give back to your team
-- Lead: Move the sliders for a rough yearly figure. A real assessment replaces these guesses with your own numbers.
-- Sliders: People who will use AI (5 to 500, step 5, start 25) · Hours saved per person each week (1 to 10,
-  step 0.5, start 3) · Cost of a working hour, ₹ (200 to 3,000, step 50, start 600).
-- Readout: WORKING HOURS FREED EACH YEAR (big, mono) · VALUE EACH YEAR (₹, big, mono) · small: Based on 46 working
-  weeks. This is an estimate.
-- Main button: "Get your real number"
-- The figure (anatomy skill, Figure size): **a mechanical hour counter**, a cast tally counter on a small base,
-  six number drums behind a window, a reset knob and a small rate dial. The drums roll to the yearly hours from the
-  sliders (same model as the readout, `46 × people × hours`), with a spring settle. The drums are the one lit
-  part. Card framing per the skill: `Fig. 4` top left, `Hour counter` top right, hint bottom left, live ₹ value
-  bottom right.
+**Savings** (controls and readout in columns 1 to 5, the counter figure in 6 to 12)
+- h2: Work out what AI could save you
+- Lead: Rough numbers for now. In a call we replace them with yours.
+- Sliders: People who will use AI (5 to 500, step 5, start 25). Hours saved per person each week (1 to 6, step
+  0.5, start 2). Cost of a working hour in ₹ (200 to 3,000, step 50, start 600).
+- Readout, big mono numbers: HOURS FREED EACH YEAR, VALUE EACH YEAR (₹). Small under them: Based on 46 working
+  weeks.
+- Main button: "Get a plan with these numbers". It scrolls to Contact and writes the three slider values and the
+  result into the message field (the visitor can edit it).
+- The figure (`FIG. 6`, anatomy skill, light theme, Figure size): **a mechanical hour counter**. A cast tally
+  counter on a small base, six number drums behind a window, a reset knob and a small rate dial. The drums roll to
+  the yearly hours from the sliders, with a spring settle, from the same model as the readout
+  (`46 × people × hours`). The drums are the one `--signal` part. Card per the skill: `Fig. 6` top left, `Hour
+  counter` top right, the hint bottom left, the live ₹ value bottom right. Its tones must sit with the hairline
+  figures: same paper, same ink, line weight close to `--hairline-stroke`.
 
-**05 / Training** (two columns of a mono-numbered list, not chips)
-- h2: What we train on
-- Lead: Online or on site, from half-day workshops to multi-week programmes, built around the tools your company
-  already pays for.
-- First three marked with a red dot and the label `MOST ASKED`: Microsoft 365 Copilot, Copilot in Excel, Copilot
-  in Teams. Then: ChatGPT, Claude, Gemini, Prompt writing, AI for data analysis, Meeting and email automation,
-  Power Automate basics, AI for HR and recruiting, AI for sales and marketing, AI for supply chain and operations,
-  AI for leaders, Responsible AI and data safety.
-
-**06 / Who it's for** (2 × 2, each cell split by rules)
-- h2: Who we work with
-- Leadership teams: Learn what AI can and can't do, and set a strategy you can keep.
-- Business teams: HR, finance, sales, operations and support learn AI workflows for their own tasks.
-- IT and digital teams: Plan rollout, governance and licence use for Copilot and other tools.
-- Whole companies: Training for everyone, with champions in every department.
-
-**07 / FAQ** (`details`, a `+` that turns to `−`, rows split by rules)
+**FAQ** (h2 left in columns 1 to 4, sticky; questions right in 5 to 12; `details` rows split by rules, a `+` that
+turns to `−`)
+- h2: Questions
 - Do you only train on Copilot? No. Copilot is a core track. We also train on ChatGPT, Claude, Gemini and
   automation tools, whichever your company uses.
-- Can sessions be built around our team? Yes. We use your own documents, reports and workflows as examples, so
-  people practise on real work.
-- Do you work with non-technical staff? Yes. Most of the people we train are business users who don't code.
-- Can you help after the training ends? Yes. We offer follow-up coaching, champion programmes and adoption
-  tracking.
+- Can sessions be built around our team? They can. We use your own documents, reports and workflows as examples,
+  so people practise on real work.
+- Do you work with non-technical staff? Most of the people we train don't write code. Sessions are built for them.
+- Can you help after the training ends? We offer follow-up coaching, champion programmes and adoption tracking.
 
-**08 / Contact** (form on a plate, columns 4 to 9; email address beside it with a copy button)
-- h2: Tell us what your team needs
-- Lead: A few details are enough. We reply with a suggested plan.
-- Fields: Your name · Work email · Company · I'm interested in (AI training, AI consulting, AI transformation
-  programme, Not sure yet) · What would you like to improve?
-- Button: "Send enquiry". Under it, small: The button opens your email app with the message ready to send.
-- Behaviour as today: builds a `mailto:` to the address in `EMAIL`.
+**Contact** (a plate in columns 1 to 8; the email address and a copy button in 9 to 12)
+- h2: Tell us about your team
+- Lead: Say what you want to change, and we'll reply with a suggested plan.
+- Fields: Your name. Company. I'm interested in (AI training, AI consulting, AI transformation programme, Not sure
+  yet). What would you like to improve?
+- Three ways to send, side by side: "Send with Gmail" (main; opens `https://mail.google.com/mail/?view=cm` with
+  to, subject and body filled), "Send with Outlook" (`https://outlook.office.com/mail/deeplink/compose` with the
+  same), "Use my email app" (`mailto:`). All three build the same message from `EMAIL`. Under them, in `--ink-3`:
+  Each button opens a ready email. Nothing is sent until you press send there.
 
 **Footer**: `© 2026 WogNext` left, the email right, mono, between rules.
 
 ## 5. The drawings
 
-- **Hairline** (`@lucasmarkes/hairline`, MIT): `Keyboard`, `Loupe`, `Settle`, `Relay`. Theme them with the
-  page: `--hairline-plate: var(--plate)`, `--hairline-hi: #E8EBEE`, `--hairline-edge: #9AA1A8`,
-  `--hairline-mid: #4A5058`, `--hairline-lo: #22262B`, `--hairline-stroke: 0.9`. `intensity` 0.5, `play` on.
-  Each gets a plain `label`.
-- **Anatomy** (the skill at `~/.claude/skills/anatomy`): the hour counter only. Start from its
-  `examples/dial-indicator` and `examples/desk-computer` (text in a face plane, clipped to a window). It must pass
-  the skill's own checks (`--audit` if it has round parts, the line check to `line ends: 0`) and its 4× look.
-- **Radiograph film**: made in its own session, see the film brief. Delivered as `hero.mp4` (H.264), `hero.webm`
-  (VP9 or AV1) and `hero-poster.jpg`, 1080 × 1350, under 3 MB each.
+- **Hairline** (`@lucasmarkes/hairline`, MIT): `Keyboard`, `Loupe`, `Settle`, `Relay`, light theme.
+  `--hairline-plate: var(--plate)`, `--hairline-hi: #121417`, `--hairline-edge: #474C54`,
+  `--hairline-mid: #A3A7AD`, `--hairline-lo: #DAD9D4`, `--hairline-stroke: 0.9`. `intensity` 0.5, `play` on. Each
+  has a plain `label`.
+- **Anatomy** (`~/.claude/skills/anatomy`): the hour counter only, built with `--light`. Start from
+  `examples/dial-indicator` and `examples/desk-computer` (text in a face plane, clipped to a window). It passes the
+  skill's line check (`line ends: 0`), the audit if it has round parts, and its 4× look.
+- **Radiograph film**: made in its own session. Delivered as `hero.mp4` (H.264), `hero.webm` (VP9) and
+  `hero-poster.jpg`, 1080 × 1350, under 3 MB each.
+- Figure captions everywhere use one form: mono, `FIG. n` then the name, `--ink-3`.
 
 ## 6. Build
 
-- Vite + React + plain CSS. One `tokens.css` holding every value in section 3; components use only tokens.
-- `@unlocalhosted/react-plumber` installed as a dev dependency with its overlay, its rules set from these tokens
-  (`npx plumber init`, then `npx plumber install --overlay --write`). `npx plumber check` must be clean before a
-  build is shown.
-- The old `wognext-static-site/` stays untouched until the owner approves the new site.
-- Cloudflare Pages notes go in the new README: root directory, `npm run build`, output `dist`.
+- Vite + React + plain CSS. One `tokens.css` holds every value in section 3; components use only tokens.
+- `@unlocalhosted/react-plumber` as a dev dependency with its overlay, its rules set from these tokens.
+  `npx plumber check` is clean before a build is shown.
+- `wognext-static-site/` stays untouched until the owner approves the new site.
+- Cloudflare Pages notes go in the new README: root directory `wognext-site`, `npm run build`, output `dist`.
 
 ## 7. The bar
 
 A build is shown to the owner only after the art director has looked at it at 1440 × 900, 1024 and 390 wide, and
 can answer yes to each:
 - Would a design-literate visitor think a studio made this, not a template?
-- Does the hero say what WogNext sells in five seconds, with one obvious next step?
+- Does the hero say what WogNext sells in five seconds, with one obvious next step, above the fold?
 - Is every red on the page a signal, not decoration?
-- Does every hairline end on something, and does every block sit on the grid?
-- Is there anything here that the owner would call slop? If so, it goes.
+- Do the film, the line figures and the counter look like one family?
+- Is there anything the owner would call slop? If so, it goes.
 
-## 8. Open questions for the owner (not blocking)
+## 8. Needed from the owner (not blocking the build)
 
-- The contact address is spelled `Enquires@wognext.com`. Kept as is; confirm it isn't meant to be `enquiries@`.
-- No prices, client names or results exist in the old site, so none are on the new one. Real ones would lift
-  conversion more than anything else on this page.
+- The contact address is spelled `Enquires@wognext.com`. Kept as is. Is it meant to be `enquiries@`?
+- Proof is what would lift conversion most, and none can be invented: trainer or founder names, a city or office,
+  a phone or WhatsApp number, past clients who agree to be named, a sample workshop agenda, a starting price.
+- A booking link (Cal.com or Calendly) would let "Get a plan for your team" go straight to a calendar.
+- Questions buyers will ask that only WogNext can answer: NDAs and data handling (DPDP), batch sizes, cities for
+  on-site sessions, prices.
+- The independent review argued against the robot-hand hero (an AI cliché that may worry staff about
+  replacement). We kept it because the brief asked for futuristic and AI-native. The owner sees stills before any
+  render and can stop it there.

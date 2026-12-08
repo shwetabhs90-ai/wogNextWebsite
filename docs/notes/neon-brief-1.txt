@@ -1,0 +1,15 @@
+You are an independent design reviewer. Read-only.
+
+Goal (owner's words): the current site "is like usual AI slop, let's make this clean and high conversion website ... make it futuristic and AI native consultant group". WogNext sells AI training, consulting and transformation (Copilot, ChatGPT, Claude, Gemini) to companies, mostly in India.
+
+Read:
+- wognext-static-site/js/app.js and css/styles.css (the current site)
+- docs/DIRECTION.md (the art direction the new build will follow)
+
+Form your own view first. Then answer:
+1. Where will DIRECTION.md still produce something a design-literate visitor calls generic or slop?
+2. What will hurt conversion (hero, offer, CTAs, order of sections, form)?
+3. Is the X-ray robot-hand hero the right idea for this business, or a costly distraction? Be blunt.
+4. Any copy line that reads machine-written.
+5. The three changes you would make first, ranked.
+Short, concrete, no preamble.
