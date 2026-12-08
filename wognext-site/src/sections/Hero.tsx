@@ -68,6 +68,15 @@ type Stage = (typeof STAGES)[number];
 const FINAL = STAGES.length - 1;
 const at = (s: Stage) => STAGES.indexOf(s);
 
+/** The meeting has happened: told to the rest of the page once per load (the icon session swaps the favicon
+ *  on it; docs/EGGS.md). At contact, or on load when the hero is still. */
+let metTold = false;
+function tellMet() {
+  if (metTold) return;
+  metTold = true;
+  window.dispatchEvent(new CustomEvent("wog:met"));
+}
+
 /** Still: reduced motion, or the visitor asked to save data. No WebGL, no video, no pin: the met frame. */
 const stillWanted = () =>
   reducedMotion() || Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData);
@@ -182,6 +191,7 @@ export function Hero() {
   const contact = useCallback(() => {
     if (met.current) return;
     met.current = true;
+    tellMet();
     setStage((s) => Math.max(s, at("contact")));
     const v = video.current;
     if (v) {
@@ -205,6 +215,7 @@ export function Hero() {
     resetReach();
     if (isStill) {
       met.current = true;
+      tellMet();
       setStage(FINAL);
       endWave();
       return;
