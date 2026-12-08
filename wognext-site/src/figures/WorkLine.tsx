@@ -21,6 +21,7 @@ import {
 import { ADOPT, GAUGE, PRESS, WORKLINE_SVG } from "./workline-art";
 import { CART, HEIGHT, OUT, STATION_BOX, WIDTH, cartridgeAt, depth, frameOf, gripperSvg, seamD, shift, slotOf, traySvg } from "./workline-geometry";
 import { byPress, scene, toolIndex } from "./workline-scene";
+import { WorkLineFrame } from "./workline-frame";
 import "./workline.css";
 
 type Props = {
@@ -336,19 +337,9 @@ export function WorkLine({ step, picked, fig, title, hint }: Props) {
   }, [picked]);
 
   return (
-    <figure className="plate figure-card wl-card" aria-label={`Fig. ${fig}, ${title}`}>
-      <div className="figure-corners" aria-hidden="true">
-        <span className="label">Fig. {fig}</span>
-        <span className="label">{title}</span>
-      </div>
+    <WorkLineFrame fig={fig} title={title} hint={hint} readout={readout}>
       <div ref={host} className="wl" data-lit={station} dangerouslySetInnerHTML={art} />
-      <div className="figure-corners">
-        <span className="label">{hint}</span>
-        <span className="number figure-value" aria-live="polite">
-          {readout}
-        </span>
-      </div>
-    </figure>
+    </WorkLineFrame>
   );
 }
 

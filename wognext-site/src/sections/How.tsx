@@ -1,9 +1,13 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { Suspense, lazy, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ButtonLink } from "../components/Button";
 import { Section } from "../components/Section";
 import { HOW, PLAN_HREF, PLAN_LABEL } from "../content";
-import { WorkLine } from "../figures/WorkLine";
-import { RANKED, TASKS, TOTAL_NOW, TOTAL_SAVED, rankOf, saved } from "../workline.model";
+import { WorkLineFrame } from "../figures/workline-frame";
+import { useNear } from "../figures/workline-near";
+import { RANKED, READOUT, STATIONS, TASKS, TOTAL_NOW, TOTAL_SAVED, rankOf, saved, trayAtStation } from "../workline.model";
+
+// The work line and its drawing load as How it works nears view; until then its card holds the space.
+const WorkLine = lazy(() => import("../figures/WorkLine").then((m) => ({ default: m.WorkLine })));
 
 /** The ranked table's two extra columns (DIRECTION.md, How it works, step 02). */
 const RANK_LABELS = { rank: "Rank", setup: "Setup" } as const;
@@ -119,6 +123,14 @@ export function How() {
   const { step, picked, pick, hold, ref } = useSteps(HOW.steps.length);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const current = HOW.steps[step];
+  const figureRef = useRef<HTMLDivElement>(null);
+  const near = useNear(figureRef);
+  const station = STATIONS[step % STATIONS.length];
+  const waiting = (
+    <WorkLineFrame fig={HOW.fig.n} title={HOW.fig.name} hint={HOW.fig.hint} readout={READOUT[station](trayAtStation(station, 0).task)}>
+      <div className="wl wl-wait" />
+    </WorkLineFrame>
+  );
 
   const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {
     const keys: Record<string, number> = { ArrowRight: step + 1, ArrowLeft: step - 1, Home: 0, End: HOW.steps.length - 1 };
@@ -162,7 +174,15 @@ export function How() {
           ))}
         </div>
 
-        <WorkLine step={step} picked={picked} fig={HOW.fig.n} title={HOW.fig.name} hint={HOW.fig.hint} />
+        <div ref={figureRef}>
+          {near ? (
+            <Suspense fallback={waiting}>
+              <WorkLine step={step} picked={picked} fig={HOW.fig.n} title={HOW.fig.name} hint={HOW.fig.hint} />
+            </Suspense>
+          ) : (
+            waiting
+          )}
+        </div>
 
         <div className="step-panel" role="tabpanel" id="step-panel" aria-labelledby={`step-tab-${step}`} {...hold}>
           <div className="step-cols">

@@ -213,3 +213,14 @@
   height: 100%;
   overflow: hidden;
 }
+
+/* Until the drawing loads, its card holds the drawing's shape: the whole line, or one station on phones. */
+.wl-wait {
+  aspect-ratio: 1200 / 620;
+}
+
+@media (max-width: 640px) {
+  .wl-wait {
+    aspect-ratio: 1.1;
+  }
+}
