@@ -39,7 +39,7 @@ export const SERVICES = {
   plates: [
     {
       name: "Training",
-      fig: { n: 2, name: "Fitting station", station: "fit" as const },
+      fig: { n: 2, name: "Typewriter", station: "fit" as const },
       line: "Live, hands-on sessions people use the same day.",
       items: [
         "Microsoft Copilot in Word, Excel, PowerPoint, Outlook and Teams",
@@ -50,7 +50,7 @@ export const SERVICES = {
     },
     {
       name: "Consulting",
-      fig: { n: 3, name: "Scan arch", station: "scan" as const },
+      fig: { n: 3, name: "Balance", station: "scan" as const },
       line: "Advice on where AI is worth paying for, and where it isn’t.",
       items: [
         "AI readiness assessment",
@@ -61,7 +61,7 @@ export const SERVICES = {
     },
     {
       name: "Transformation",
-      fig: { n: 4, name: "Output rack", station: "output" as const },
+      fig: { n: 4, name: "Gear train", station: "output" as const },
       line: "From the first pilot team to the whole company.",
       items: [
         "Workflow redesign and automation",
