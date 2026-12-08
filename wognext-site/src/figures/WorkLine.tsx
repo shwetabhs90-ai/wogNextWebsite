@@ -12,7 +12,6 @@ import {
   gantryAt,
   nextAction,
   pushersAt,
-  saved,
   stationsAt,
   trayAt,
   trayAtStation,
@@ -243,7 +242,8 @@ export function WorkLine({ step, picked, fig, title, hint }: Props) {
 
     // The frame loop: real time, or a quick eased run to the next action of a picked station.
     const tick = (now: number) => {
-      const dt = s.last ? Math.min((now - s.last) / 1000, 1 / 20) : 1 / 60;
+      // Real time, so a slow device keeps the machine's pace; a long gap (a tab put away) is not run through.
+      const dt = s.last ? Math.min((now - s.last) / 1000, 0.25) : 1 / 60;
       s.last = now;
       const before = s.t;
       if (s.rush) {
@@ -343,5 +343,3 @@ export function WorkLine({ step, picked, fig, title, hint }: Props) {
   );
 }
 
-/** Hours saved so far this week at loop time t, for the counter (and anyone else who asks). */
-export const savedSoFar = (t: number) => TRAYS.filter((tr) => t >= tr.at.eye).reduce((sum, tr) => sum + saved(tr.task), 0);
