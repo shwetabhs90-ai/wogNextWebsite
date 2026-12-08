@@ -126,6 +126,7 @@ const ADAM = {
   width: 1544,
   height: 446,
   tip: { x: 0.9981, y: 0.4417 },
+  wrist: 0.746, // --adam-hand in hero.css is the tip minus this
 };
 /* The engraving near his fingertip warms at the spark */
 const WARM = { ms: 5 * BEAT };

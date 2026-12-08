@@ -18,6 +18,7 @@ type Props = {
   width: number; // the cut-out's own size, for the box's ratio
   height: number;
   tip: { x: number; y: number }; // the fingertip, as shares of the picture
+  wrist: number; // the wrist's x, as a share of the picture: the tone falls off to its left
   reveal: { on: boolean; ms: number; instant: boolean };
   warm: { on: boolean; ms: number };
 };
@@ -48,6 +49,7 @@ uniform vec2 uLight;     // the light's position, in CSS px of the canvas
 uniform float uReveal;   // 0 -> 1: how far the engrave-in has run
 uniform float uWarm;     // 0 -> 1 -> 0 at the spark
 uniform vec2 uTip;       // the fingertip, as shares of the picture
+uniform float uWrist;    // the wrist's x, as a share of the picture
 uniform vec3 uInk;
 uniform float uPeriod;   // the line spacing in CSS px
 uniform float uSdfCss;   // CSS px of distance per unit of the texture's distance channel
@@ -83,6 +85,8 @@ void main() {
   // The spark: density rises near the fingertip (+10 %).
   float near = 1.0 - smoothstep(0.0, 0.16 * uSize.x, distance(css, uTip * uSize));
   d = clamp(d * (1.0 + 0.10 * uWarm * near), 0.0, 1.0);
+  // The arm leads the eye to the hand: density x 0.7 at the picture's left end, rising to 1 at the wrist.
+  d *= mix(0.7, 1.0, clamp(uv.x / uWrist, 0.0, 1.0));
 
   // The engrave-in: line widths grow from nothing as the front passes, from the arm's end to the tip.
   float along = uv.x / uTip.x;
@@ -92,12 +96,14 @@ void main() {
   float a1 = radians(-14.0), a2 = a1 + radians(58.0);
   float u1 = dot(css, vec2(cos(a1), sin(a1))) / PERIOD + 1.6 * d;
   float u2 = dot(css, vec2(cos(a2), sin(a2))) / (PERIOD * 1.15) + 1.0 * d;
-  float ink = max(lines(u1, clamp(d * 1.05, 0.0, 1.0) * gate), 0.9 * lines(u2, clamp((d - 0.55) * 1.8, 0.0, 1.0) * gate));
+  // Ink never covers more than about 0.72: the first set is at most 0.6 of its spacing, the cross-hatch
+  // at most 0.3, so the deepest shadow is dense hatching with paper between the lines, never solid.
+  float ink = max(lines(u1, 0.6 * clamp(d * 1.15, 0.0, 1.0) * gate), lines(u2, 0.3 * clamp((d - 0.5) * 2.2, 0.0, 1.0) * gate));
   ink = max(ink * cover, contour * gate) * 0.92;
   gl_FragColor = vec4(uInk * ink, ink); // premultiplied, onto the paper
 }`;
 
-export function EngravedHand({ tone, still, width, height, tip, reveal, warm }: Props) {
+export function EngravedHand({ tone, still, width, height, tip, wrist, reveal, warm }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [live, setLive] = useState(false);
   // The baked engraving is fetched only when the shader can't draw: reduced motion, or no WebGL.
@@ -140,12 +146,13 @@ export function EngravedHand({ tone, still, width, height, tip, reveal, warm }: 
     const u = (name: string) => gl.getUniformLocation(prog, name);
     const U = {
       size: u("uSize"), dpr: u("uDpr"), light: u("uLight"), reveal: u("uReveal"),
-      warm: u("uWarm"), tip: u("uTip"), ink: u("uInk"), period: u("uPeriod"), sdf: u("uSdfCss"),
+      warm: u("uWarm"), tip: u("uTip"), ink: u("uInk"), period: u("uPeriod"), sdf: u("uSdfCss"), wrist: u("uWrist"),
     };
     const inkHex = getComputedStyle(el).getPropertyValue("--ink").trim() || "#121417";
     const rgb = [1, 3, 5].map((i) => parseInt(inkHex.slice(i, i + 2), 16) / 255);
     gl.uniform3f(U.ink, rgb[0], rgb[1], rgb[2]);
     gl.uniform2f(U.tip, tip.x, tip.y);
+    gl.uniform1f(U.wrist, wrist);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 

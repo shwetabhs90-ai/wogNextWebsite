@@ -1,6 +1,6 @@
 """Bake what the engraving shader reads, from a cut-out PNG (DIRECTION.md, Hero: Adam's hand is an engraving).
 
-usage: python3 -I scripts/engrave-bake.py <cut-out.png> <out-prefix> <display-width-css>
+usage: python3 -I scripts/engrave-bake.py <cut-out.png> <out-prefix> <display-width-css> [wrist-x-share]
 Writes:
   <out-prefix>-tone.png      at 1x: R = darkness, G = coverage, B = signed distance to the silhouette.
                              The shader draws from this.
@@ -19,6 +19,7 @@ from PIL import Image
 from scipy.ndimage import distance_transform_edt, gaussian_filter
 
 src, pre, display_w = sys.argv[1], sys.argv[2], float(sys.argv[3])
+WRIST = float(sys.argv[4]) if len(sys.argv) > 4 else 1.0  # the wrist's x share: the tone falls off to its left
 INK = np.array([0x12, 0x14, 0x17], np.float32) / 255
 SDF_RANGE = 24.0  # px at 1x: the distance field covers this far each side of the silhouette (EngravedHand.tsx)
 
@@ -72,6 +73,7 @@ n /= np.linalg.norm(n, axis=-1, keepdims=True)
 L = np.array([-0.55, -0.55, 0.63]); L /= np.linalg.norm(L)
 lit = np.clip((n @ L - L[2]) * 2.5, -0.15, 0.15)
 d = np.clip(dark2 * (1 - lit), 0, 1)
+d = d * (0.7 + 0.3 * np.clip(xx / (WRIST * display_w), 0, 1))  # the arm leads the eye to the hand
 period = 3.0
 aa1 = 1 / px  # one image pixel, in CSS px
 
@@ -86,7 +88,8 @@ ang = np.deg2rad(-14)
 ang2 = ang + np.deg2rad(58)
 u1 = (xx * np.cos(ang) + yy * np.sin(ang)) / period + 1.6 * d
 u2 = (xx * np.cos(ang2) + yy * np.sin(ang2)) / (period * 1.15) + 1.0 * d
-ink = np.maximum(lines(u1, period, np.clip(d * 1.05, 0, 1)), 0.9 * lines(u2, period * 1.15, np.clip((d - 0.55) * 1.8, 0, 1)))
+# ink never covers more than about 0.72: dense hatching with paper between the lines, never solid
+ink = np.maximum(lines(u1, period, 0.6 * np.clip(d * 1.15, 0, 1)), lines(u2, period * 1.15, 0.3 * np.clip((d - 0.5) * 2.2, 0, 1)))
 cover2 = np.clip(0.5 - sdf_css / aa1, 0, 1)
 contour = np.clip((0.625 - np.abs(sdf_css)) / aa1 + 0.5, 0, 1)
 ink = np.maximum(ink * cover2, contour) * 0.92
