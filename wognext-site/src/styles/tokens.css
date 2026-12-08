@@ -7,7 +7,24 @@
 
   /* Colour */
   --paper: #f3f2ee;
-  --plate: #fbfaf7;
+  --plate: #f8f7f3; /* inside a plate mark: the press flattens the sheet, about 2 % lighter than --paper */
+
+  /* The paper's grain (scripts/paper-grain.py): one 128 px tile laid at 160 px, what the paper loses in 255ths.
+     Light paper subtracts it (difference); the negative's dark plate adds it (screen, negative.css). The hero
+     canvas samples the same file, so the hero and the page are one sheet. */
+  --grain: url("/media/paper-grain.png");
+  --grain-size: 160px;
+  --grain-blend: difference;
+
+  /* The plate mark (sections.css .plate): a figure pressed into the paper, lit from the top-left like the
+     engravings. Inside, a veil that makes --plate over the grain (0.4 × paper + 0.6 × veil) and keeps 40 % of
+     the grain; at the edge a darker line top and left, a lighter line bottom and right, and a soft bevel. */
+  --plate-veil: rgba(252, 251, 247, 0.6);
+  --press-shade: rgba(18, 20, 23, 0.16);
+  --press-light: rgba(255, 255, 255, 0.9);
+  --press-bevel-shade: rgba(18, 20, 23, 0.07);
+  --press-bevel-light: rgba(255, 255, 255, 0.55);
+  --press-shade-hover: rgba(18, 20, 23, 0.28);
   --film: #0a0b0d;
   --rule: rgba(18, 20, 23, 0.1);
   --rule-strong: rgba(18, 20, 23, 0.22);

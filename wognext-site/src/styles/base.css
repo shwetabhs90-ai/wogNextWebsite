@@ -5,7 +5,10 @@
   box-sizing: border-box;
 }
 
+/* The sheet: the paper with its grain, laid from the page's top-left so it scrolls with the page */
 html {
+  background: var(--grain) 0 0 / var(--grain-size) repeat, var(--paper);
+  background-blend-mode: var(--grain-blend);
   interpolate-size: allow-keywords; /* lets the FAQ answers grow to their own height */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -14,7 +17,6 @@ html {
 
 body {
   margin: 0;
-  background: var(--paper);
   color: var(--ink-2);
   font-family: var(--font-sans);
   font-size: var(--body-size);

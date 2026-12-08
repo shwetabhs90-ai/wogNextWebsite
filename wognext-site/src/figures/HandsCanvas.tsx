@@ -58,6 +58,10 @@ export function filmLevelsTable(n = 33) {
   }).join(" ");
 }
 
+/** The page's paper grain (scripts/paper-grain.py; tokens.css lays it at the same size) */
+const GRAIN_URL = "/media/paper-grain.png";
+const GRAIN_CSS_PX = 160;
+
 const FRAG = `
 #extension GL_OES_standard_derivatives : enable
 precision highp float;
@@ -184,24 +188,22 @@ float arc(vec2 p, float px1) {
   return clamp((0.5 - d) / px1 + 0.5, 0.0, 1.0) * uArcA;
 }
 
-// Paper: fine grain and a faint fibre, in ink at about 3–4 %. It is what lets the wave be seen crossing
-// the page and not only the drawings.
-float noise2(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash2(i), hash2(i + vec2(1.0, 0.0)), f.x), mix(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(1.0, 1.0)), f.x), f.y);
-}
+// Paper: the page's own grain tile (scripts/paper-grain.py, laid on the page by tokens.css), the same sheet.
+// The page draws it under the canvas; the canvas draws it only where the wave displaces the hero (gCover),
+// and there it covers the page's grain instead of adding to it. Stored as what the paper loses, in 255ths
+// (0.88 of the ink coverage); decoded back to coverage here.
+uniform sampler2D uGrain;
+uniform float uGrainOk;
+float gCover;
 float paper(vec2 p) {
-  float grain = hash2(floor(p * 0.8));                        // about 1.25 px
-  float fibre = noise2(vec2(p.x * 0.012, p.y * 0.22)) * noise2(vec2(p.x * 0.05 + 9.0, p.y * 0.9));
-  return 0.035 * clamp(0.55 * grain + 0.9 * fibre - 0.2, 0.0, 1.0);
+  return uGrainOk > 0.5 ? texture2D(uGrain, p / ${GRAIN_CSS_PX.toFixed(1)}).r / 0.88 : 0.0;
 }
 
 // The whole canvas at a point: the paper's grain, both hands, the met state behind the wave's front.
 // css is where to look (displaced by the wave), at is the pixel itself. Premultiplied over the paper.
 vec4 scene(vec2 css, vec2 at) {
-  // the grain fades out toward the hero's top and bottom, so it never ends in a seam against plain paper
-  float g = paper(css) * smoothstep(0.0, 48.0, at.y) * smoothstep(0.0, 160.0, uSize.y - at.y);
+  // the grain, displaced with everything else, only where the wave moves the page (the page shows it elsewhere)
+  float g = paper(css) * gCover;
   // the hands, only where their boxes are (the rest of the hero is paper)
   vec2 local = (uAdamInv * vec3(css, 1.0)).xy;
   // the lean: his fingertip moves toward the gap most, his arm less
@@ -236,7 +238,7 @@ vec4 scene(vec2 css, vec2 at) {
   vec3 target = mix(filmT, paint, pa);             // the fresco under the cursor
   target = mix(target, inkNow, a);                // the engraving on top
   target = mix(target, uInk, g);                  // the paper's own grain
-  float alpha = max(max(max(a, g), pa), clamp((1.0 - min(m.r, min(m.g, m.b))) * 40.0, 0.0, 1.0));
+  float alpha = max(max(max(a, gCover), pa), clamp((1.0 - min(m.r, min(m.g, m.b))) * 40.0, 0.0, 1.0));
   return vec4(target - uPaper * (1.0 - alpha), alpha);
 }
 
@@ -253,6 +255,7 @@ void main() {
   vec2 css = at - waveShift(at); // the meeting's wave refracts the canvas, never the words
   float px1 = max(fwidth(at.x), 1e-4);
   float sm = waveSmear(at);
+  gCover = smoothstep(0.15, 0.8, length(at - css) + 0.25 * sm);
   vec4 col;
   if (sm > 0.25) {
     // inside the swell the page is smeared along the wave's travel, and its channels part: red leads, blue
@@ -361,7 +364,7 @@ export function HandsCanvas({ adam, film, video, tone, flow, colour, toneSize, t
       tone: u("uTone"), toneOk: u("uToneOk"), adamInv: u("uAdamInv"), adamSize: u("uAdamSize"), light: u("uLight"),
       reveal: u("uReveal"), warm: u("uWarm"), tip: u("uTip"), wrist: u("uWrist"), rings: u("uRings"), period: u("uPeriod"), flowTex: u("uFlow"), sdf: u("uSdfCss"),
       contour: u("uContour"), mask: u("uMask"), maskOk: u("uMaskOk"),
-      lean: u("uLean"), leanA: u("uLeanA"), loupe: u("uLoupe"), paint: u("uPaint"), colour: u("uColour"), colourOk: u("uColourOk"), neg: u("uNeg"), arc: u("uArc"), arcA: u("uArcA"), film: u("uFilm"), filmOk: u("uFilmOk"), filmRect: u("uFilmRect"), gen: u("uGen"),
+      lean: u("uLean"), leanA: u("uLeanA"), loupe: u("uLoupe"), paint: u("uPaint"), colour: u("uColour"), colourOk: u("uColourOk"), grain: u("uGrain"), grainOk: u("uGrainOk"), neg: u("uNeg"), arc: u("uArc"), arcA: u("uArcA"), film: u("uFilm"), filmOk: u("uFilmOk"), filmRect: u("uFilmRect"), gen: u("uGen"),
       time: u("uTime"), robotWrist: u("uRobotWrist"), robotTip: u("uRobotTip"), wave: u("uWave"), wave2: u("uWave2"), wave3: u("uWave3"),
     };
     const css = getComputedStyle(film.current?.closest(".creation-in") ?? band); // the hands' own measurements
@@ -386,6 +389,7 @@ export function HandsCanvas({ adam, film, video, tone, flow, colour, toneSize, t
     gl.uniform1i(U.mask, 2);
     gl.uniform1i(U.flowTex, 3);
     gl.uniform1i(U.colour, 4);
+    gl.uniform1i(U.grain, 5);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
@@ -405,6 +409,20 @@ export function HandsCanvas({ adam, film, video, tone, flow, colour, toneSize, t
     const maskTex = makeTex(2);
     const flowTex = makeTex(3);
     const colourTex = makeTex(4);
+    // The paper's grain: the page's own tile (already fetched by its stylesheet), repeated
+    const grainTex = makeTex(5);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+    let grainOk = false;
+    const gi = new Image();
+    gi.decoding = "async";
+    gi.onload = () => {
+      gl.activeTexture(gl.TEXTURE5);
+      gl.bindTexture(gl.TEXTURE_2D, grainTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gl.LUMINANCE, gl.UNSIGNED_BYTE, gi);
+      grainOk = true;
+    };
+    gi.src = GRAIN_URL;
     // The fresco's colour, for the window under the cursor: loaded only once a fine pointer moves over the
     // hero, so it never weighs on the first paint
     let colourOk = false;
@@ -762,6 +780,7 @@ export function HandsCanvas({ adam, film, video, tone, flow, colour, toneSize, t
       // him fully engraved (painted -> re-engraving) or half cut (re-engraving -> painted)
       gl.uniform1f(U.reveal, engraveClock.current.prog);
       gl.uniform1f(U.colourOk, colourOk ? 1 : 0);
+      gl.uniform1f(U.grainOk, grainOk ? 1 : 0);
       for (let i = 0; i < 4; i++) {
         lean.v += ((leanGoal - lean.x) * 170 - lean.v * 26) * (dt / 4);
         lean.x += lean.v * (dt / 4);

@@ -17,7 +17,7 @@ export function Services() {
 
       <div className="plates">
         {SERVICES.plates.map((p) => (
-          <article key={p.name} className="plate service">
+          <article key={p.name} className="service">
             <Fig n={p.fig.n} name={p.fig.name} framing="plate">
               <div className="fig-art">
                 <ServiceFigure kind={FIGURE[p.fig.station]} />

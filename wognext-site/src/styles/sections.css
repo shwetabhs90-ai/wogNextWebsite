@@ -35,10 +35,17 @@
   aspect-ratio: 5 / 4;
 }
 
+/* A plate mark: the figure pressed into the paper, not a card on it (tokens.css, the plate mark). The press
+   flattens the sheet inside (lighter, less grain: the veil); its edge is a darker line top and left and a
+   lighter one bottom and right, with a soft bevel inside, lit from the top-left like the engravings. */
 .plate {
-  background: var(--plate);
-  border: var(--hairline) solid var(--rule);
+  background: var(--plate-veil);
   border-radius: var(--radius);
+  box-shadow:
+    inset 1px 1px 0 var(--press-shade),
+    inset -1px -1px 0 var(--press-light),
+    inset 3px 3px 4px var(--press-bevel-shade),
+    inset -3px -3px 4px var(--press-bevel-light);
 }
 
 /* ---------- Tools row ---------- */
@@ -69,18 +76,33 @@
   gap: var(--gutter);
 }
 
+/* A service: its figure is the plate; the text is printed on the paper below it */
 .service {
   display: grid;
   grid-template-rows: auto 1fr;
+}
+
+.service > .plate {
   overflow: hidden;
+  transition: box-shadow var(--dur) var(--ease);
+}
+
+/* S1: the card plays its machine as the pointer or focus comes into it; its plate's edge deepens while it does */
+.service:focus-within > .plate {
+  --press-shade: var(--press-shade-hover);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .service:hover > .plate {
+    --press-shade: var(--press-shade-hover);
+  }
 }
 
 .service-body {
   display: grid;
   align-content: start;
   gap: var(--s-3);
-  padding: var(--s-5);
-  border-top: var(--hairline) solid var(--rule);
+  padding-top: var(--s-5);
 }
 
 .service-line {

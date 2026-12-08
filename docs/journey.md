@@ -281,6 +281,34 @@ The 404 was checked on a build served by wrangler: / 200, unknown paths 404 with
 ### Media hooks
 - The PDF's page sheet beside the old print; the 404 at 1440 and 390.
 
+### The figures become plate marks in the paper (2026-12-09)
+
+**The itch:** the owner: "instead of making these things look like cards, wouldn't a paper-like texture make more
+sense?" Every FIG. sat in an off-white box with a hairline border, the look of a UI card, while the figures
+themselves are engravings.
+
+**The system behind it:** the figure frame was a box (a fill and a border), and only the hero had paper grain,
+drawn by its own canvas. So the hero looked like paper and every other section looked like a screen.
+
+**What changed:**
+- The whole page now has the hero's paper grain: one 6.3 KB tile (`scripts/paper-grain.py`) laid over the page,
+  the header and the hero. The hero canvas reads the same file and draws grain only where the contact wave bends
+  the page, so inside the wave it replaces the page's grain instead of doubling it.
+- Every figure frame is a plate mark, set once in the shared `.plate` rule: a darker line top and left, a lighter
+  one bottom and right, a soft inner bevel lit from the top-left, and smoother paper inside, about 2 % lighter,
+  with no fill box or border. The service cards' text now sits on the paper below their plate. The 404 page has
+  the same plate, and the X-ray negative inverts it with the other colours.
+
+**Dead end:** the first tile kept the hero's long fibres, about 80 px each. In a 160 px tile they repeat twice
+across, and the repeat showed as a pattern. Shorter fibres, about 12 px, hide it.
+
+**Proof:** `docs/shots/plate/` (each figure at 1440 and 390, edge crops at DPR 1 and 2, the hero running into
+Services, the negative, a service on hover), `docs/shots/hero-story/plate-grain-1440-c1000.png` (the wave
+over the grain). Download weight, measured on local builds with Chrome and no cache: +7.7 KB at both widths.
+
+### Media hooks
+- The savings figure before and after: the card, then the plate mark. The edge crop at 1x.
+
 ## Open gaps
 - Proof that only WogNext can supply: trainer names, a city, a phone number, named clients, a sample agenda, prices.
 - A booking link, so "Get a plan for your team" can go straight to a calendar.

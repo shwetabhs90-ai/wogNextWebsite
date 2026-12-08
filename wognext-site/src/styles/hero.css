@@ -8,7 +8,10 @@
 .hero {
   position: relative;
   isolation: isolate; /* the canvas lies behind the words, inside the hero */
-  background: var(--paper); /* what the poster multiplies onto when still, inside that isolation */
+  /* the page's grained paper again (the canvas draws the grain only inside the wave); it is what the poster
+     multiplies onto when still, inside that isolation */
+  background: var(--grain) 0 0 / var(--grain-size) repeat, var(--paper);
+  background-blend-mode: var(--grain-blend);
   display: grid;
   align-content: center;
   min-height: calc(100svh - var(--header-h));
