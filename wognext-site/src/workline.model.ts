@@ -305,6 +305,20 @@ export function nextAction(station: Station, t: number): number {
 }
 
 /**
+ * The next time a given task's tray acts at a station after t (wrapping the loop): a table row asks the
+ * line to bring its tray in. Lands just after the action starts, so that tray is the station's.
+ */
+export function nextActionFor(station: Station, task: string, t: number): number {
+  const key = { discover: "scan", prioritise: "pushIn", build: "press", sustain: "eye" }[station] as keyof TrayPlan["at"];
+  const tray = TRAYS.find((tr) => tr.task.name === task);
+  if (!tray) return nextAction(station, t);
+  const times = [tray.at[key]];
+  if (station === "prioritise") times.push(tray.at.pushOut);
+  const at = times.map((x) => x + BEAT).sort((a, b) => a - b);
+  return at.find((x) => x > t + BEAT) ?? at[0] + LOOP;
+}
+
+/**
  * The rank lanes' pushers, as the y of each plate's working face (index = rank − 1). A front plate
  * rests in front of the belt, comes up to its tray, rides with it into the lane and goes back; a back
  * plate does the same from behind the lane to put the tray back on the belt.

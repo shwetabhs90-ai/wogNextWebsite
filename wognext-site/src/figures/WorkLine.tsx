@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BEAT, LINE, LOOP, READOUT, STATIONS, ease, nextAction, trayAtStation, type Station } from "../workline.model";
+import { BEAT, LINE, LOOP, READOUT, STATIONS, ease, nextAction, nextActionFor, trayAtStation, type Station } from "../workline.model";
 import { WORKLINE_SVG } from "./workline-art";
 import { mountLine } from "./workline-engine";
 import { HEIGHT, WIDTH, phoneFrame } from "./workline-geometry";
@@ -13,6 +13,10 @@ type Props = {
   fig: number;
   title: string;
   hint: string;
+  /** A task someone pointed at in the step's table: the line runs that task's tray into the station. */
+  want?: { task: string; n: number } | null;
+  /** Told the task whose tray is in the lit station, whenever it changes (the table marks its row). */
+  onTray?: (task: string) => void;
 };
 
 const FULL = `0 0 ${WIDTH} ${HEIGHT}`;
@@ -33,7 +37,7 @@ const STILL: Record<Station, number> = {
  * carriage and gauge, the pushers, the press, the gantry and the adoption gauge. It runs only while
  * on screen, and holds a still pose per step under reduced motion.
  */
-export function WorkLine({ step, picked, fig, title, hint }: Props) {
+export function WorkLine({ step, picked, fig, title, hint, want, onTray }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const station = STATIONS[step % STATIONS.length];
   const [readout, setReadout] = useState(() => READOUT[station](trayAtStation(station, 0).task));
@@ -53,7 +57,10 @@ export function WorkLine({ step, picked, fig, title, hint }: Props) {
 
     draw: (() => {}) as (t: number) => void,
     readout: "",
+    tray: "",
   });
+  const trayRef = useRef(onTray);
+  trayRef.current = onTray;
 
   // Build the live parts once, find the static ones, and run.
   useEffect(() => {
@@ -67,6 +74,11 @@ export function WorkLine({ step, picked, fig, title, hint }: Props) {
       if (text !== s.readout) {
         s.readout = text;
         setReadout(text);
+      }
+      const task = trayAtStation(s.station, ((time % LOOP) + LOOP) % LOOP).task.name;
+      if (task !== s.tray) {
+        s.tray = task;
+        trayRef.current?.(task);
       }
     };
 
@@ -178,6 +190,23 @@ export function WorkLine({ step, picked, fig, title, hint }: Props) {
     s.rush = { from: s.t, to: s.t + span, start: performance.now(), dur: run * BEAT };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [picked]);
+
+  // Someone pointed at a table row: run that task's tray into the lit station, quickly if it's far off.
+  useEffect(() => {
+    if (!want) return;
+    const s = live.current;
+    const here = ((s.t % LOOP) + LOOP) % LOOP;
+    const to = nextActionFor(STATIONS[step % STATIONS.length], want.task, here);
+    const span = to - here;
+    if (s.still) {
+      s.t = to;
+      s.draw(s.t);
+      return;
+    }
+    const run = Math.min(11, Math.max(3, Math.round((0.35 + span * 0.04) / BEAT)));
+    s.rush = { from: s.t, to: s.t + span, start: performance.now(), dur: run * BEAT };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [want?.n]);
 
   return (
     <WorkLineFrame fig={fig} title={title} hint={hint} readout={readout}>

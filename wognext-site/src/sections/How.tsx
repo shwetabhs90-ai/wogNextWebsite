@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { Suspense, lazy, useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { ButtonLink } from "../components/Button";
 import { Section, SectionHead } from "../components/Section";
 import { HOW, PLAN_HREF, PLAN_LABEL } from "../content";
@@ -12,6 +12,8 @@ import { RANKED, READOUT, STATIONS, TASKS, TOTAL_NOW, TOTAL_SAVED, rankOf, saved
 const WorkLine = lazy(() => import("../figures/WorkLine").then((m) => ({ default: m.WorkLine })));
 
 const TOUR_MS = 6000;
+/** One beat, in ms (--beat). */
+const BEAT_MS = 125;
 
 /**
  * The step tabs drive the work line; a tour moves on every 6 s until someone picks a step, and waits
@@ -94,7 +96,37 @@ function NumHead({ full, short }: { full: string; short: string }) {
   );
 }
 
-function StepTable({ kind, go }: { kind: "map" | "ranked"; go: boolean }) {
+type RowProps = { active: string; onWant: (task: string) => void };
+
+/**
+ * A task's row: marked while its tray is in the lit station. Pointing at it for two beats, or clicking
+ * it (Enter or Space from the keyboard), runs the belt to bring its tray in.
+ */
+function Row({ task, active, onWant, children }: RowProps & { task: string; children: ReactNode }) {
+  const dwell = useRef(0);
+  const want = () => onWant(task);
+  return (
+    <tr
+      data-active={task === active || undefined}
+      tabIndex={0}
+      onPointerEnter={() => (dwell.current = window.setTimeout(want, 2 * BEAT_MS))}
+      onPointerLeave={() => window.clearTimeout(dwell.current)}
+      onClick={() => {
+        window.clearTimeout(dwell.current);
+        want();
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        e.preventDefault();
+        want();
+      }}
+    >
+      {children}
+    </tr>
+  );
+}
+
+function StepTable({ kind, go, active, onWant }: { kind: "map" | "ranked"; go: boolean } & RowProps) {
   const t = HOW.tables;
   if (kind === "map") {
     return (
@@ -109,10 +141,10 @@ function StepTable({ kind, go }: { kind: "map" | "ranked"; go: boolean }) {
         </thead>
         <tbody>
           {TASKS.map((task) => (
-            <tr key={task.name}>
+            <Row key={task.name} task={task.name} active={active} onWant={onWant}>
               <td className="step-task">{task.name}</td>
               <td className="number num">{task.now}</td>
-            </tr>
+            </Row>
           ))}
         </tbody>
         <tfoot>
@@ -141,13 +173,13 @@ function StepTable({ kind, go }: { kind: "map" | "ranked"; go: boolean }) {
       </thead>
       <tbody>
         {RANKED.map((task) => (
-          <tr key={task.name}>
+          <Row key={task.name} task={task.name} active={active} onWant={onWant}>
             <td className="number num">{rankOf(task)}</td>
             <td className="step-task">{task.name}</td>
             <td className="number num">{saved(task)}</td>
             <td className="step-tool">{task.tool}</td>
             <td className="step-tool">{task.setup}</td>
-          </tr>
+          </Row>
         ))}
       </tbody>
       <tfoot>
@@ -180,6 +212,10 @@ export function How() {
   // The selected tab's underline slides between tabs on the spring.
   useTabUnderline(tablist, underline, step);
   const station = STATIONS[step % STATIONS.length];
+  // The task whose tray is in the lit station (the table marks its row), and one a row asked for.
+  const [active, setActive] = useState("");
+  const [want, setWant] = useState<{ task: string; n: number } | null>(null);
+  const onWant = (task: string) => setWant((w) => ({ task, n: (w?.n ?? 0) + 1 }));
   const waiting = (
     <WorkLineFrame fig={HOW.fig.n} title={HOW.fig.name} hint={HOW.fig.hint} readout={READOUT[station](trayAtStation(station, 0).task)}>
       <div className="wl wl-wait" />
@@ -227,7 +263,7 @@ export function How() {
         <div ref={figureRef}>
           {near ? (
             <Suspense fallback={waiting}>
-              <WorkLine step={step} picked={picked} fig={HOW.fig.n} title={HOW.fig.name} hint={HOW.fig.hint} />
+              <WorkLine step={step} picked={picked} fig={HOW.fig.n} title={HOW.fig.name} hint={HOW.fig.hint} want={want} onTray={setActive} />
             </Suspense>
           ) : (
             waiting
@@ -245,7 +281,7 @@ export function How() {
               <p className="step-get">{current.getText}</p>
             </div>
           </div>
-          {current.table && <StepTable key={current.table} kind={current.table} go={panelSeen} />}
+          {current.table && <StepTable key={current.table} kind={current.table} go={panelSeen} active={active} onWant={onWant} />}
         </div>
         <p className="how-note">{HOW.note}</p>
       </div>

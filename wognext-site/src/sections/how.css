@@ -58,3 +58,45 @@
   transform-origin: left center;
   pointer-events: none;
 }
+
+/* W1: the row whose tray is in the lit station (FIG. 5): a 2 px signal bar grows down its left edge and
+   the row takes the plate's tint. Pointing at a row brings its tray in, so a row says it can be pointed at. */
+.how-body .step-table tbody tr {
+  cursor: pointer;
+}
+
+.how-body .step-table tbody tr > :first-child {
+  position: relative;
+}
+
+/* The bar sits in the gutter, clear of the row's text, and the tint runs out under it to the row. */
+.how-body .step-table tbody tr > :first-child::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 calc(-1 * var(--s-3));
+  width: var(--s-3);
+  background: linear-gradient(to right, var(--signal) var(--track), var(--plate) var(--track));
+  transform: scaleY(0);
+}
+
+.how-body .step-table tbody tr[data-active] > :first-child::before {
+  transform: scaleY(1);
+}
+
+.how-body .step-table tbody tr[data-active] > td {
+  background: var(--plate);
+}
+
+
+.motion .how-body .step-table tbody tr > :first-child::before {
+  transition: transform var(--dur) var(--ease-out);
+}
+
+.motion .how-body .step-table tbody tr > td {
+  transition: background-color var(--dur) var(--ease-out);
+}
+
+.how-body .step-table tbody tr:focus-visible {
+  outline: var(--focus-ring) solid var(--ink);
+  outline-offset: calc(-1 * var(--focus-ring));
+}
