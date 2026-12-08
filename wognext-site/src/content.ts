@@ -137,7 +137,9 @@ export const HOW = {
     rank: "Rank",
     task: "Task",
     hours: "Hours a week",
+    hoursShort: "Hrs/wk", // on phones, where the full label wraps (EDIT-1.md, section 7)
     saved: "Hours saved a week",
+    savedShort: "Hrs", // on phones the ranked table has room for three letters
     tool: "Tool",
     setup: "Setup",
     total: "Total",

@@ -1,5 +1,5 @@
 /* ---------- The brief ----------
- * Contact's form, printed on the paper (DIRECTION.md, Contact): no plate, a double hairline frame, a top
+ * Contact's form, printed on the paper (DIRECTION.md, Contact): no plate, one hairline frame (EDIT-1.md, 7), a top
  * row like a form's header, fields numbered like the steps, writing lines instead of boxes, printed tick
  * boxes. Columns 7 to 12, level with the h2's capitals.
  * Rhythm: the top row, 12, a rule, 32, then label 8 input; fields 24 apart; the ticks 32; the writing
@@ -12,15 +12,6 @@
   display: grid;
   padding: var(--s-6);
   border: var(--hairline) solid var(--ink-3);
-}
-
-/* The frame's inner line: 3 px inside the outer one */
-.brief::before {
-  content: "";
-  position: absolute;
-  inset: calc(var(--s-1) - var(--hairline));
-  border: var(--hairline) solid var(--ink-3);
-  pointer-events: none;
 }
 
 .brief > * + * {

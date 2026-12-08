@@ -4,6 +4,27 @@
   max-width: none;
 }
 
+/* On phones the numbers columns take a short header, so the five-column table fits 320 px and the
+   map's header stays on one line (EDIT-1.md, section 7) */
+.how-body .th-short {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .how-body .th-full {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .how-body .th-short {
+    display: inline;
+  }
+}
+
 @media (min-width: 640px) {
   .how-body .step-table .step-tool,
   .how-body .step-table .num {

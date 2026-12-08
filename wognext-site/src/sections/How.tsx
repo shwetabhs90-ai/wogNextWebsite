@@ -82,6 +82,18 @@ function Total({ value, kind, go }: { value: number; kind: string; go: boolean }
   );
 }
 
+/** A numbers column's header: the full label, and on phones a short one (the full one stays for screen readers) */
+function NumHead({ full, short }: { full: string; short: string }) {
+  return (
+    <>
+      <span className="th-full">{full}</span>
+      <span className="th-short" aria-hidden="true">
+        {short}
+      </span>
+    </>
+  );
+}
+
 function StepTable({ kind, go }: { kind: "map" | "ranked"; go: boolean }) {
   const t = HOW.tables;
   if (kind === "map") {
@@ -90,7 +102,9 @@ function StepTable({ kind, go }: { kind: "map" | "ranked"; go: boolean }) {
         <thead>
           <tr>
             <th className="label">{t.task}</th>
-            <th className="label num">{t.hours}</th>
+            <th className="label num">
+              <NumHead full={t.hours} short={t.hoursShort} />
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -118,7 +132,9 @@ function StepTable({ kind, go }: { kind: "map" | "ranked"; go: boolean }) {
         <tr>
           <th className="label num">{t.rank}</th>
           <th className="label">{t.task}</th>
-          <th className="label num">{t.saved}</th>
+          <th className="label num">
+            <NumHead full={t.saved} short={t.savedShort} />
+          </th>
           <th className="label">{t.tool}</th>
           <th className="label">{t.setup}</th>
         </tr>
