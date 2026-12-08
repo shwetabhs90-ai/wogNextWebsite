@@ -302,6 +302,18 @@ can answer yes to each:
 - Do the film, the line figures and the counter look like one family?
 - Is there anything the owner would call slop? If so, it goes.
 
+How the art director checks it (owner, 2026-12-08: "really looking at things empirically instead of just accepting
+the code; you are the final person who is responsible"). An executor's report is a claim. Nothing is accepted until
+the art director has done this on the running page:
+- Builds it and runs `npx plumber check`, reading every family, including `--rule security`, not just "nothing new".
+- Scrolls every section at 1440 × 900, 1024 × 768 and 390 × 844, with no sideways scroll at any width.
+- Uses every control: the menu (open, Escape, focus return), the header button across every section, the step tabs,
+  the sliders against hand-worked maths and the drums, the calculator handoff into Contact, every send link's URL,
+  copy address, the FAQ toggles, and Tab through the page for focus rings.
+- Holds the rules as measured facts: one red button in the viewport at any scroll position; first load under 250 KB
+  of gzipped JS, with the figures' art loaded as it nears view; reduced motion handled for every moving thing.
+- Says in the report which of these it saw and which it took on someone's word.
+
 ## 8. Needed from the owner (not blocking the build)
 
 - The contact address is `enquiries@wognext.com` (the old site had `Enquires@`; fixed on the owner's word, 2026-12-08).
