@@ -6,7 +6,7 @@
 // workline.model.ts.
 import * as k from "./workline-kit.ts";
 import { CAMERA } from "./camera.ts";
-import { LINE, TRAY, stackHeight, type Task } from "../workline.model.ts";
+import { LINE, TRAY, TRAYS, laneU, pushersAt, stackHeight, type Task } from "../workline.model.ts";
 
 export const WIDTH = 1200;
 export const HEIGHT = 620;
@@ -299,3 +299,18 @@ export const STATION_BOX: Record<"discover" | "prioritise" | "build" | "sustain"
   build: { x0: 566, x1: 666, y0: -110, y1: 30, z0: 20, z1: 154 },
   sustain: { x0: 650, x1: 945, y0: -128, y1: 104, z0: 0, z1: 120 },
 };
+
+/** The aspect of every phone framing (width / height). */
+export const PHONE_ASPECT = 1.1;
+
+/**
+ * A step's framing on phones at loop time t. Step 02 follows its active pusher: a frame about as tight
+ * as the press's, on that pusher's lane, so the red plate is in view mid-stroke.
+ */
+export function phoneFrame(station: keyof typeof STATION_BOX, t: number): [number, number, number, number] {
+  if (station !== "prioritise") return frameOf(STATION_BOX[station], 8, PHONE_ASPECT);
+  const first = [...TRAYS].sort((a, b) => a.at.pushIn - b.at.pushIn)[0];
+  const rank = pushersAt(t).active?.rank ?? first.rank;
+  const x = laneU(rank);
+  return frameOf({ x0: x - 46, x1: x + 46, y0: -100, y1: 78, z0: 0, z1: 76 }, 8, PHONE_ASPECT);
+}

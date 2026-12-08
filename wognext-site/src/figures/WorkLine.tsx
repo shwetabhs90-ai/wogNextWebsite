@@ -19,7 +19,7 @@ import {
   type Station,
 } from "../workline.model";
 import { ADOPT, COUNTER_PITCH, GAUGE, PRESS, WORKLINE_SVG } from "./workline-art";
-import { CART, HEIGHT, OUT, STATION_BOX, WIDTH, cartridgeAt, depth, frameOf, gripperSvg, seamD, shift, slotOf, traySvg } from "./workline-geometry";
+import { CART, HEIGHT, OUT, WIDTH, cartridgeAt, depth, gripperSvg, phoneFrame, seamD, shift, slotOf, traySvg } from "./workline-geometry";
 import { CARRY_GAP, byPress, scene, toolIndex } from "./workline-scene";
 import { WorkLineFrame } from "./workline-frame";
 import "./workline.css";
@@ -35,15 +35,8 @@ type Props = {
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const FULL = `0 0 ${WIDTH} ${HEIGHT}`;
-/** Phones see one station at a time, framed from the same drawing, all at one aspect. */
+/** Phones see one station at a time, framed from the same drawing (phoneFrame), all at one aspect. */
 const PHONE = "(max-width: 640px)";
-const PHONE_ASPECT = 1.1;
-const FRAMES: Record<Station, number[]> = {
-  discover: frameOf(STATION_BOX.discover, 8, PHONE_ASPECT),
-  prioritise: frameOf(STATION_BOX.prioritise, 8, PHONE_ASPECT),
-  build: frameOf(STATION_BOX.build, 8, PHONE_ASPECT),
-  sustain: frameOf(STATION_BOX.sustain, 8, PHONE_ASPECT),
-};
 
 /** A still per step for reduced motion: the first time its station acts, part-way through. */
 const STILL: Record<Station, number> = {
@@ -76,9 +69,7 @@ export function WorkLine({ step, picked, fig, title, hint }: Props) {
     station: station as Station,
     rush: null as null | { from: number; to: number; start: number; dur: number },
     view: [0, 0, WIDTH, HEIGHT] as number[],
-    viewFrom: [0, 0, WIDTH, HEIGHT] as number[],
-    viewTo: [0, 0, WIDTH, HEIGHT] as number[],
-    viewStart: 0,
+
     draw: (() => {}) as (t: number) => void,
     readout: "",
   });
@@ -270,12 +261,12 @@ export function WorkLine({ step, picked, fig, title, hint }: Props) {
       } else s.t += dt;
       s.belt += (s.t - before) * LINE.speed;
       if (s.t > LOOP * 1000) s.t -= LOOP * 1000;
-      // Phones: pan to the selected station's framing.
+      // Phones: follow the selected station's framing (step 02's moves with its active pusher).
       if (s.phone) {
-        const share = Math.min(1, (now - s.viewStart) / 600);
-        const k = ease(share);
-        const view = s.viewFrom.map((v, i) => v + (s.viewTo[i] - v) * k);
-        svg.setAttribute("viewBox", view.map((v) => v.toFixed(1)).join(" "));
+        const target = phoneFrame(s.station, ((s.t % LOOP) + LOOP) % LOOP);
+        const k = 1 - Math.exp(-dt / 0.3);
+        s.view = s.view.map((v, i) => v + (target[i] - v) * k);
+        svg.setAttribute("viewBox", s.view.map((v) => v.toFixed(1)).join(" "));
       }
       s.draw(s.t);
       s.frame = s.visible && !s.still ? requestAnimationFrame(tick) : 0;
@@ -295,14 +286,14 @@ export function WorkLine({ step, picked, fig, title, hint }: Props) {
     const apply = () => {
       s.still = motion.matches;
       s.phone = phone.matches;
-      const frame = s.phone ? FRAMES[s.station] : [0, 0, WIDTH, HEIGHT];
-      s.viewFrom = s.viewTo = frame;
-      svg.setAttribute("viewBox", s.phone ? frame.join(" ") : FULL);
       if (s.still) {
         stop();
         s.t = STILL[s.station];
-        s.draw(s.t);
-      } else start();
+      }
+      s.view = s.phone ? phoneFrame(s.station, s.t % LOOP) : [0, 0, WIDTH, HEIGHT];
+      svg.setAttribute("viewBox", s.phone ? s.view.join(" ") : FULL);
+      if (s.still) s.draw(s.t);
+      else start();
     };
     motion.addEventListener("change", apply);
     phone.addEventListener("change", apply);
@@ -331,13 +322,15 @@ export function WorkLine({ step, picked, fig, title, hint }: Props) {
   useEffect(() => {
     const s = live.current;
     s.station = station;
-    const svg = host.current?.querySelector("svg");
-    if (s.phone && svg) {
-      s.viewFrom = (svg.getAttribute("viewBox") ?? FULL).split(" ").map(Number);
-      s.viewTo = FRAMES[station];
-      s.viewStart = performance.now();
+    if (s.still) {
+      s.t = STILL[station];
+      // A still pose jumps straight to its framing; a running figure eases there in its frame loop.
+      const svg = host.current?.querySelector("svg");
+      if (s.phone && svg) {
+        s.view = phoneFrame(station, s.t);
+        svg.setAttribute("viewBox", s.view.join(" "));
+      }
     }
-    if (s.still) s.t = STILL[station];
     s.draw(s.t);
   }, [station]);
 

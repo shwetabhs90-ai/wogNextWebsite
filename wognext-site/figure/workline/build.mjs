@@ -971,7 +971,7 @@ if (process.argv.includes("--page")) {
   const trays = traysAt(t, station === "build");
   // --frame shows one station as a phone does: the same drawing in that station's own viewBox.
   const frame = arg("--frame", "");
-  const framed = (svg) => (frame ? svg.replace(`viewBox="0 0 ${W.WIDTH} ${W.HEIGHT}"`, `viewBox="${W.frameOf(W.STATION_BOX[frame], 8, 1.1).join(" ")}"`) : svg);
+  const framed = (svg) => (frame ? svg.replace(`viewBox="0 0 ${W.WIDTH} ${W.HEIGHT}"`, `viewBox="${W.phoneFrame(frame, t).join(" ")}"`) : svg);
   const css = ["src/styles/tokens.css", "src/figures/workline.css"].map((f) => readFileSync(join(SITE, f), "utf8")).join("\n");
   const tray = M.trayAtStation(station, t);
   const body = `<style>${css} body{background:var(--paper)} .iso-plate{background:var(--plate);box-shadow:0 0 0 1px var(--rule)}</style>` +
