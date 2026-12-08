@@ -60,7 +60,7 @@
   --hand-tip-y: 0.4428;
   --hand-ratio: 0.2889; /* his image's height over its width (446 / 1544) */
   --robot-tip-x: 0.0315; /* the robot's index tip in hero-wide (2.5:1), at rest; the page doesn't follow its reach */
-  --robot-tip-y: 0.4884;
+  --robot-tip-y: 0.4878; /* on the delivered film's encoded frame 0 (eb31b0e) */
   --robot-reach-x: 0.0267; /* and where it is when the red arrives */
   --robot-reach-y: 0.483;
   --film-ratio: 0.4; /* hero-wide is 2.5:1 */
@@ -317,6 +317,8 @@
   .creation-in {
     --hand-len: 34.2cqw; /* Adam's picture at 62 % of the width */
     --adam-below: 0.193; /* everything of him on screen here: from the forearm to the tip */
+    --robot-tip-x: 0.0317; /* hero-wide-sm's own fingertip, on its encoded frame 0 */
+    --robot-tip-y: 0.4875;
   }
 
   .hero-actions {
