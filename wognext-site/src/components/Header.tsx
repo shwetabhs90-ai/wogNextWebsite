@@ -38,11 +38,12 @@ export function Header() {
             </a>
           ))}
         </nav>
-        <ButtonLink href={PLAN_HREF} className="header-cta">
+        <ButtonLink href={PLAN_HREF} size="tight" className="header-cta">
           {PLAN_LABEL}
         </ButtonLink>
         <Button
           variant="second"
+          size="tight"
           className="menu-btn"
           aria-expanded={open}
           aria-controls="menu-panel"

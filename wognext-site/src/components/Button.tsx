@@ -1,6 +1,10 @@
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "react";
 
 type Variant = "main" | "second";
+type Size = "normal" | "tight";
+
+const VARIANT: Record<Variant, string> = { main: "btn-main", second: "btn-second" };
+const SIZE: Record<Size, string> = { normal: "", tight: "btn-tight" };
 
 function Arrow() {
   return (
@@ -10,17 +14,23 @@ function Arrow() {
   );
 }
 
-type Common = { variant?: Variant; arrow?: boolean; children: ReactNode };
+/** variant: main is the one red action, second is the outline. size: tight sheds side padding on narrow screens. */
+type Common = { variant?: Variant; size?: Size; arrow?: boolean; children: ReactNode };
+
+function classes(variant: Variant, size: Size, className: string) {
+  return ["btn", VARIANT[variant], SIZE[size], className].filter(Boolean).join(" ");
+}
 
 export function ButtonLink({
   variant = "main",
+  size = "normal",
   arrow = variant === "main",
   children,
   className = "",
   ...rest
 }: Common & AnchorHTMLAttributes<HTMLAnchorElement>) {
   return (
-    <a className={`btn btn-${variant} ${className}`} {...rest}>
+    <a className={classes(variant, size, className)} {...rest}>
       {children}
       {arrow && <Arrow />}
     </a>
@@ -29,6 +39,7 @@ export function ButtonLink({
 
 export function Button({
   variant = "main",
+  size = "normal",
   arrow = variant === "main",
   children,
   className = "",
@@ -36,7 +47,7 @@ export function Button({
   ...rest
 }: Common & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <button type={type} className={`btn btn-${variant} ${className}`} {...rest}>
+    <button type={type} className={classes(variant, size, className)} {...rest}>
       {children}
       {arrow && <Arrow />}
     </button>

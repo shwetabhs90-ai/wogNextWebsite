@@ -51,8 +51,10 @@
   transition: color var(--dur) var(--ease);
 }
 
-.header-link:hover {
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .header-link:hover {
+    color: var(--ink);
+  }
 }
 
 .header-cta {
@@ -102,7 +104,6 @@
 
   .menu-btn {
     display: inline-flex;
-    padding-inline: var(--s-3);
   }
 }
 
@@ -112,24 +113,9 @@
   }
 }
 
-@media (max-width: 480px) {
-  .header-cta {
-    padding-inline: var(--s-3);
-  }
-
-  .header-cta .btn-arrow {
-    display: none;
-  }
-}
-
 /* Wordmark, the full button label and Menu share 350 px at 390 wide */
 @media (max-width: 420px) {
   .header-bar {
     gap: var(--s-1);
-  }
-
-  .header-cta,
-  .menu-btn {
-    padding-inline: var(--s-2);
   }
 }

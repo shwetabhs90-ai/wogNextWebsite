@@ -71,7 +71,7 @@ textarea {
 
 ::selection {
   background: var(--ink);
-  color: var(--plate);
+  color: var(--paper);
 }
 
 :focus-visible {

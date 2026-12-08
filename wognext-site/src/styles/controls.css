@@ -40,9 +40,6 @@
   transition: transform var(--dur) var(--ease);
 }
 
-.btn:hover:not(:disabled, [aria-disabled="true"]) .btn-arrow {
-  transform: translateX(var(--nudge));
-}
 
 /* Main: the one red action */
 .btn-main {
@@ -50,9 +47,6 @@
   color: var(--on-signal);
 }
 
-.btn-main:hover:not(:disabled, [aria-disabled="true"]) {
-  background: var(--signal-hover);
-}
 
 /* Second: outline */
 .btn-second {
@@ -61,8 +55,22 @@
   color: var(--ink);
 }
 
-.btn-second:hover:not(:disabled, [aria-disabled="true"]) {
-  border-color: var(--ink-2);
+
+/* Tight: the same button with less side padding on narrow screens (the header) */
+@media (max-width: 480px) {
+  .btn-tight {
+    padding-inline: var(--s-3);
+  }
+
+  .btn-tight .btn-arrow {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .btn-tight {
+    padding-inline: var(--s-2);
+  }
 }
 
 /* Disabled: no red, no hover, no press */
@@ -127,9 +135,6 @@ select.input {
   color: var(--ink-3);
 }
 
-.input:hover:not(:disabled, :focus) {
-  border-color: var(--ink-3);
-}
 
 .input:focus {
   outline: none;
@@ -161,12 +166,9 @@ select.input {
 }
 
 .range::-webkit-slider-runnable-track {
-  height: var(--track);
-  background: linear-gradient(
-    to right,
-    var(--ink) var(--fill),
-    var(--rule-strong) var(--fill)
-  );
+  height: var(--thumb);
+  background: linear-gradient(to right, var(--ink) var(--fill), var(--rule-strong) var(--fill))
+    center / 100% var(--track) no-repeat;
   border-radius: 0;
 }
 
@@ -184,7 +186,6 @@ select.input {
   appearance: none;
   width: var(--thumb);
   height: var(--thumb);
-  margin-top: calc((var(--track) - var(--thumb)) / 2);
   background: var(--ink);
   border: 0;
   border-radius: 0;
@@ -199,29 +200,36 @@ select.input {
   border-radius: 0;
 }
 
-.range:hover::-webkit-slider-thumb {
-  transform: scale(1.15);
-}
 
 .range:active::-webkit-slider-thumb {
   transform: scale(0.9);
 }
 
-.range:focus {
-  outline: none;
-}
-
-.range:focus-visible::-webkit-slider-thumb {
-  outline: var(--focus-ring) solid var(--ink);
-  outline-offset: var(--focus-offset);
-}
-
-.range:focus-visible::-moz-range-thumb {
-  outline: var(--focus-ring) solid var(--ink);
-  outline-offset: var(--focus-offset);
-}
 
 .range:disabled {
   cursor: not-allowed;
   opacity: 0.4;
+}
+
+/* Hover only where there is a real pointer, so a tap never leaves it stuck */
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover:not(:disabled, [aria-disabled="true"]) .btn-arrow {
+    transform: translateX(var(--nudge));
+  }
+
+  .btn-main:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--signal-hover);
+  }
+
+  .btn-second:hover:not(:disabled, [aria-disabled="true"]) {
+    border-color: var(--ink-2);
+  }
+
+  .input:hover:not(:disabled, :focus) {
+    border-color: var(--ink-3);
+  }
+
+  .range:hover::-webkit-slider-thumb {
+    transform: scale(1.15);
+  }
 }

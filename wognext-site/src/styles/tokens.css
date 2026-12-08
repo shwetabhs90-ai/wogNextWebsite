@@ -15,11 +15,11 @@
   --ink-2: #474c54;
   --ink-3: #646a73;
   --signal: #d2381a;
-  --signal-hover: color-mix(in oklab, var(--signal), black 6%);
+  --signal-hover: #c13317; /* --signal 6 % darker (oklab) */
   --on-signal: #ffffff;
 
   /* Hairline figures, light theme (section 5) */
-  --hairline-plate: var(--plate);
+  --hairline-plate: #fbfaf7; /* same as --plate */
   --hairline-hi: #121417;
   --hairline-edge: #474c54;
   --hairline-mid: #a3a7ad;

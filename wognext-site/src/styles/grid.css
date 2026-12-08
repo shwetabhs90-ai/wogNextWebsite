@@ -36,3 +36,24 @@
 .col-full {
   grid-column: 1 / -1;
 }
+
+/* Foundations specimen (?specimen) */
+.specimen,
+.specimen-stack {
+  display: grid;
+  gap: var(--s-5);
+}
+
+.specimen {
+  gap: var(--s-7);
+}
+
+.specimen-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-4);
+}
+
+.specimen-fields {
+  max-width: var(--body-measure);
+}
