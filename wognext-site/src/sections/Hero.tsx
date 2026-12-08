@@ -58,9 +58,12 @@ const SPARK = { ringTo: 40, ms: 6 * BEAT, fadeFrom: 0.9, loopRingTo: 24 };
 const READY = { maxWaitMs: 12 * BEAT };
 /* The engraving near his fingertip warms at contact */
 const WARM = { ms: 5 * BEAT };
-/* The runway: desktop pins the hero for 60 % of the viewport's height, the first 45 % of it the reach;
-   phones don't pin, and the reach is the hero scrolling out, contact when 35 % of it has left */
-const RUNWAY = { pinVh: 0.6, reachShare: 0.75, phoneShare: 0.35, step2: 0.4, hintGone: 0.15 };
+/* The runway: desktop pins the hero for 60 % of the viewport's height, the first 45 % of it the reach.
+   Phones don't pin; the touch must land where the eye is (the art director, as for the caliper): the reach
+   runs from scroll 0 until the hands' centre is 40 % down the visible height under the header, but never
+   in less than 150 px of scroll (on a 390 x 844 phone that point is only 17 px away) and never so far that
+   the hands start to pass under the header */
+const RUNWAY = { pinVh: 0.6, reachShare: 0.75, phoneEye: 0.4, phoneMinPx: 150, phoneClearPx: 16, step2: 0.4, hintGone: 0.15 };
 const HOURS = TOTAL_SAVED;
 
 const STAGES = ["idle", "arrive", "present", "answers", "ready", "contact", "settle"] as const;
@@ -353,7 +356,20 @@ export function Hero() {
       if (!wrap || !hero) return;
       const start = wrap.getBoundingClientRect().top + window.scrollY - headerHeight(); // the hero meets the header
       const into = window.scrollY - start;
-      const r = pinned ? into / (RUNWAY.pinVh * window.innerHeight * RUNWAY.reachShare) : into / (RUNWAY.phoneShare * hero.offsetHeight);
+      let run = RUNWAY.pinVh * window.innerHeight * RUNWAY.reachShare;
+      if (!pinned) {
+        const bandEl = band();
+        const b = bandEl?.getBoundingClientRect();
+        const head = headerHeight();
+        if (b) {
+          const gapY = b.top + b.height / 2 + window.scrollY - start - head; // the gap, from where the runway starts
+          const eye = RUNWAY.phoneEye * (window.innerHeight - head);
+          const clear = b.top + window.scrollY - start - head - RUNWAY.phoneClearPx; // the band's top still under the header
+          run = Math.min(Math.max(gapY - eye, RUNWAY.phoneMinPx), Math.max(clear, 60));
+        } else run = RUNWAY.phoneMinPx;
+      }
+      wrap.dataset.run = String(Math.round(run)); // px of scroll from the gap's opening to the touch (for the proofs)
+      const r = into / run;
       if (r > 0.02) hurry();
       setScrollReach(r);
     };

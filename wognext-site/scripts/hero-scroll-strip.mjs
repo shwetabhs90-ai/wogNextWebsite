@@ -9,7 +9,7 @@ const [name, width = "1440", list = "0,0.15,0.3,0.45,contact,1"] = process.argv.
 const out = "../docs/shots/hero-v3";
 mkdirSync(out, { recursive: true });
 const w = Number(width);
-const h = w >= 1000 ? 900 : 844;
+const h = Number(process.env.H || (w >= 1000 ? 900 : 844));
 const b = await chromium.launch({ channel: "chrome", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
 const p = await (await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 })).newPage();
 await p.goto("http://localhost:5481/", { waitUntil: "networkidle" });
@@ -20,7 +20,8 @@ await p.mouse.move(w / 2, h * 0.8);
 const geo = await p.evaluate(() => {
   const pin = document.querySelector(".hero-runway")?.hasAttribute("data-pin");
   const hero = document.querySelector(".hero");
-  return { pin, run: pin ? 0.6 * innerHeight : hero.offsetHeight * 0.35 / 0.75 };
+  // phones: the reach is the hero's own runway (data-run), and contact comes at p 0.75 here as on desktop
+  return { pin, run: pin ? 0.6 * innerHeight : Number(document.querySelector(".hero-runway").dataset.run || 150) / 0.75 };
 });
 const scrollTo = async (y) => {
   for (let i = 0; i < 200; i++) {
@@ -33,7 +34,7 @@ const scrollTo = async (y) => {
 };
 const files = [];
 const shot = async (label) => {
-  const f = `${out}/${name}-${w}-${label}.png`;
+  const f = `${out}/${name}-${w}x${h}-${label}.png`;
   await p.screenshot({ path: f });
   files.push([f, label]);
 };
