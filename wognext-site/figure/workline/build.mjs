@@ -210,6 +210,24 @@ function hood() {
   const rivets = [];
   for (let x = x0 + 6; x <= x1 - 6; x += 10) rivets.push(at([x, y1, z1 - 4]), at([x, y1, 4]));
   box("hood.front", front, 0, z1, { tone: "mid" }, { layer: "front", bevel: 0, extra: panel + D(rivets, { size: 0.45, tone: "mid" }) });
+  // An access door on the front panel: raised, on two hinges at its near edge, a latch at its far
+  // edge and a vent slot near its top, so the in-feed can be opened to load the week's trays.
+  const door = plan(x0 + 12, x1 - 12, y1, y1 + 1, 0.4);
+  const dz0 = 14;
+  const dz1 = z1 - 14;
+  const vent = `<g transform="${k.sideMatrix([0, y1 + 1], 0, P, "left")}">` +
+    L(`M${x0 + 22} ${-(dz1 - 10)}H${x1 - 22}V${-(dz1 - 14)}H${x0 + 22}Z`, { tone: "lo" }) +
+    L(`M${x0 + 22} ${-(dz1 - 18)}H${x1 - 22}V${-(dz1 - 22)}H${x0 + 22}Z`, { tone: "lo" }) +
+    `</g>`;
+  box("hood.door", door, dz0, dz1 - dz0, { tone: "mid" }, {
+    layer: "front",
+    bevel: 0,
+    inner: L(k.sideSeam(door, dz0 + 6, P, 2), { tone: "faint" }),
+    extra: vent + D([at([x0 + 15, y1 + 1, dz1 - 3]), at([x1 - 15, y1 + 1, dz1 - 3]), at([x0 + 15, y1 + 1, dz0 + 3]), at([x1 - 15, y1 + 1, dz0 + 3])], { size: 0.45, tone: "mid" }),
+  });
+  for (const hz of [dz0 + 10, dz1 - 22]) post(`hood.hinge.${hz}`, x0 + 12, y1 + 1.4, 1.4, hz, 12, { tone: "mid", crease: "none" }, { layer: "front", owner: "hood.door" });
+  box("hood.latch", plan(x1 - 18, x1 - 14, y1 + 1, y1 + 4, 0.6), (dz0 + dz1) / 2 - 6, 12, { tone: "mid" }, { layer: "front", bevel: 0.3, owner: "hood.door" });
+
   // The mouth's lip: a flange round the opening the trays come out of.
   box("hood.lip.top", plan(x1 - 3, x1, y0 + t, y1 - t, 0.3), z1 - 10, 10, { tone: "mid" }, { layer: "front", bevel: 0 });
 }
@@ -819,7 +837,7 @@ if (process.argv.includes("--page")) {
   const station = M.STATIONS[Number(arg("--step", "0"))];
   const tray = M.trayAtStation(station, t);
   const body = `<style>${css} body{background:var(--paper)} .iso-plate{background:var(--plate);box-shadow:0 0 0 1px var(--rule)}</style>` +
-    k.plateHtml({ fig: "Fig. 5", title: "The work line", hint: "Pick a step, or let it run", readout: M.READOUT[station](tray.task), body: `<div class="iso-stage wl" data-lit="${station}">${minify(svgOf(trays))}</div>` });
+    k.plateHtml({ fig: "Fig. 5", title: "The work line", hint: "Pick a step, or let it run", readout: M.READOUT[station](tray.task), body: `<div class="iso-stage wl" data-lit="${station}">${minify(posed(svgOf(trays), t))}</div>` });
   writeFileSync(join(HERE, "workline-light.html"), k.pageHtml({ title: "The work line", theme: "light", body, width: 1320 }));
   console.log(`wrote figure/workline/workline-light.html at t = ${t}`);
 }
