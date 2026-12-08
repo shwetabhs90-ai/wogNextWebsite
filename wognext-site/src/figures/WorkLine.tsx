@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  DWELL,
   LINE,
   LOOP,
   PUSHER,
@@ -18,10 +17,10 @@ import {
   trayAt,
   trayAtStation,
   type Station,
-  type TrayPlan,
 } from "../workline.model";
 import { ADOPT, GAUGE, PRESS, WORKLINE_SVG } from "./workline-art";
 import { CART, HEIGHT, OUT, STATION_BOX, WIDTH, cartridgeAt, depth, frameOf, gripperSvg, seamD, shift, slotOf, traySvg } from "./workline-geometry";
+import { byPress, scene, toolIndex } from "./workline-scene";
 import "./workline.css";
 
 type Props = {
@@ -52,49 +51,6 @@ const STILL: Record<Station, number> = {
   build: nextAction("build", -1) + 1.3,
   sustain: nextAction("sustain", -1) + 1.4,
 };
-
-const toolIndex = (tray: TrayPlan) => TOOLS.indexOf(tray.task.tool);
-const byPress = [...TRAYS].sort((a, b) => a.at.press - b.at.press);
-
-/** The shuttle's offset along x that puts a tool's pocket under the ram. */
-const pocketOffset = (index: number) => -(index - (TOOLS.length - 1) / 2) * PRESS.pitch;
-
-/** Where each moving part of the machine is at loop time t. */
-function scene(t: number) {
-  // The scan carriage sweeps over the tray under the arch and back to its stop.
-  let sweep = -22;
-  let reading = 0;
-  for (const tray of TRAYS) {
-    const s = t - tray.at.scan;
-    if (s < 0 || s > DWELL.scan + 0.6) continue;
-    sweep = s < 0.9 ? -22 + 44 * ease(s / 0.9) : -22 + 44 * (1 - ease((s - 0.9) / 0.6));
-    const up = ease(s / 0.5);
-    const down = s > DWELL.scan ? 1 - ease((s - DWELL.scan) / 0.5) : 1;
-    reading = tray.task.now * up * down;
-  }
-  // The shuttle slides the next tool's cartridge over the ram as each tray arrives at the press.
-  let shuttle = pocketOffset(toolIndex(byPress[0]));
-  let ram = 0;
-  let carrying: TrayPlan | null = null;
-  for (let i = 0; i < byPress.length; i++) {
-    const tray = byPress[i];
-    const s = t - tray.at.press;
-    if (s < 0) break;
-    const from = pocketOffset(toolIndex(byPress[Math.max(0, i - 1)]));
-    shuttle = from + (pocketOffset(toolIndex(tray)) - from) * ease(s / 0.5);
-    if (s < DWELL.press) {
-      if (s >= 0.6 && s < 1.0) {
-        ram = -(PRESS.chuckRest - CHUCK_SEAT) * ease((s - 0.6) / 0.4);
-        carrying = tray;
-      } else if (s >= 1.0 && s < 1.2) ram = -(PRESS.chuckRest - CHUCK_SEAT);
-      else if (s >= 1.2 && s < 1.6) ram = -(PRESS.chuckRest - CHUCK_SEAT) * (1 - ease((s - 1.2) / 0.4));
-    }
-  }
-  return { sweep, reading, shuttle, ram, carrying };
-}
-
-// The chuck's bottom when the cartridge under it is seated: the tray's socket top, less the 4 it sinks, plus the cartridge.
-const CHUCK_SEAT = LINE.beltTop + 3 + 5 + 4 - 4 + CART.h;
 
 /**
  * FIG. 5, the work line. The static machine comes from the build; this moves its parts from the
@@ -259,7 +215,8 @@ export function WorkLine({ step, picked, fig, title, hint }: Props) {
           const d = CART.y1 - CART.y0;
           ramCart.innerHTML = tool < 0 ? "" : cartridgeAt(tool, [PRESS.x - w / 2, PRESS.y - d / 2, PRESS.magZ + 2], true);
         }
-        set(ramCart, "transform", at.ram < -2 ? `translate(${shift([0, 0, at.ram + 2]).map((n) => n.toFixed(2)).join(" ")})` : "translate(0 0)");
+        // It rides in the ram, its top on the chuck, which rests 2 above the pocket it comes from.
+        set(ramCart, "transform", `translate(${shift([0, 0, 2]).map((n) => n.toFixed(2)).join(" ")})`);
         flag(ramCart, "data-cartridge-lit", lit === "build" && tool >= 0);
       }
 

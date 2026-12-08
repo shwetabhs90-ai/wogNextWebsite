@@ -201,3 +201,15 @@
     gap: var(--s-2);
   }
 }
+
+/* The Services close-ups: the same drawing in a 5:4 frame. Their idle motion (the belt creeping,
+   the scan gauge's needle settling) is driven by stations.tsx from the model. */
+.wl-station {
+  overflow: hidden;
+}
+
+.wl-station .iso-svg {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}

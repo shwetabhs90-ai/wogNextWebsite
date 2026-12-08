@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 import * as k from "../../src/figures/workline-kit.ts";
 import * as W from "../../src/figures/workline-geometry.ts";
 import * as M from "../../src/workline.model.ts";
+import * as SC from "../../src/figures/workline-scene.ts";
 import * as G from "./kit/lathe.mjs";
 import * as A from "./kit/audit.mjs";
 
@@ -397,7 +398,7 @@ const backPusher = (rank) => pusher(rank, "back");
 // carries a magazine of six cartridges (one per tool, told apart by their notch codes) on a shuttle
 // that slides the matching one over the ram; the ram seats it in the tray's socket (the lit part)
 // and the paper presses down to its "after" height.
-export const PRESS = { x: LINE.press + 17, y: LINE.beltV - 9, armZ: 140, arm: 12, magZ: 90, mag: 16, pitch: 10, chuckRest: 107 };
+export const PRESS = { ...SC.PRESS_AT, armZ: 140, arm: 12, mag: 16 };
 function press() {
   const { x, y, armZ, arm, magZ, mag, pitch } = PRESS;
   const col = plan(x - 13, x + 13, -104, -80, 2);
@@ -665,6 +666,122 @@ const minify = (svg) => svg.replace(/ d="([^"]*)"/g, (_, d) => ` d="${minifyD(d)
 
 const svgOf = (slots) => k.figureSvg({ width: W.WIDTH, height: W.HEIGHT, className: "wl-svg", label: LABEL, body: [layers(slots)] });
 
+// ---------------------------------------------------------------------------------------------
+// The Services close-ups (FIG. 2 to 4): the same drawing posed at one moment, cropped to a 5:4 frame,
+// keeping only the items whose recorded shapes reach into it.
+const boundsOnScreen = (item) => {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const shape of item.shapes ?? []) {
+    const b = A.boundsOf(shape);
+    for (const p of [[b.min[0], b.min[1], b.min[2]], [b.max[0], b.min[1], b.min[2]], [b.min[0], b.max[1], b.min[2]], [b.max[0], b.max[1], b.min[2]], [b.min[0], b.min[1], b.max[2]], [b.max[0], b.min[1], b.max[2]], [b.min[0], b.max[1], b.max[2]], [b.max[0], b.max[1], b.max[2]]]) {
+      const [sx, sy] = at(p);
+      x0 = Math.min(x0, sx); y0 = Math.min(y0, sy); x1 = Math.max(x1, sx); y1 = Math.max(y1, sy);
+    }
+  }
+  return [x0, y0, x1, y1];
+};
+const SCREEN = new Map(R.items.map((item) => [item, boundsOnScreen(item)]));
+
+/** The moving parts at time t, written into the drawing's markup (the page does the same live). */
+function posed(svg, t) {
+  const sc = SC.scene(t);
+  const st = M.stationsAt(t);
+  const push = M.pushersAt(t);
+  const g = M.gantryAt(t);
+  const tr = (by) => {
+    const [dx, dy] = W.shift(by);
+    return `translate(${W.f2(dx)} ${W.f2(dy)})`;
+  };
+  let out = svg;
+  const attr = (part, value) => (out = out.replace(`data-part="${part}"`, `data-part="${part}" transform="${value}"`));
+  attr("scan", tr([sc.sweep, 0, 0]));
+  out = out.replace(/(<g data-part="gauge-needle"[^>]*><path[^>]*transform=")rotate\([^)]*\)/, `$1rotate(${W.f2(GAUGE.from + (GAUGE.span * sc.reading) / GAUGE.max)} ${GAUGE.x} ${-GAUGE.z})`);
+  out = out.replace(/(<g data-part="adopt-needle"><path[^>]*transform=")rotate\([^)]*\)/, `$1rotate(${W.f2(ADOPT.from + ADOPT.span * st.adoption)} ${ADOPT.x} ${-ADOPT.z})`);
+  attr("shuttle", tr([sc.shuttle, 0, 0]));
+  M.TOOLS.forEach((_, i) => {
+    const owner = M.TRAYS.find((tray) => SC.toolIndex(tray) === i);
+    if (t >= owner.at.press + 0.6 && t < M.RESET_AT + 1.2) out = out.replace(`data-cart="${i}"`, `data-cart="${i}" style="opacity:0"`);
+  });
+  attr("ram", tr([0, 0, sc.ram]));
+  if (sc.carrying) {
+    const w = W.CART.x1 - W.CART.x0;
+    const d = W.CART.y1 - W.CART.y0;
+    const cart = W.cartridgeAt(SC.toolIndex(sc.carrying), [PRESS.x - w / 2, PRESS.y - d / 2, PRESS.magZ + 2], true);
+    out = out.replace('<g data-part="ram-cart"></g>', `<g data-part="ram-cart" data-cartridge-lit="" transform="${tr([0, 0, 2])}">${cart}</g>`);
+  }
+  for (const [side, faces, rest] of [["front", push.front, M.PUSHER.front], ["back", push.back, M.PUSHER.back]]) {
+    faces.forEach((face, i) => {
+      const [dx, dy] = W.shift([0, face - rest, 0]);
+      attr(`push-${side}-${i + 1}`, `translate(${W.f2(dx)} ${W.f2(dy)})`);
+      out = out.replace(`<clipPath id="wl-rod-${side}-${i + 1}"><path data-hold=""`, `<clipPath id="wl-rod-${side}-${i + 1}"><path data-hold="" transform="translate(${W.f2(-dx)} ${W.f2(-dy)})"`);
+    });
+  }
+  attr("carriage", tr([0, g.y - LINE.beltV, 0]));
+  out = out.replace(/(<g data-part="gripper">)[\s\S]*?(<\/g><\/g><\/g>)/, (_, open, close) => `${open}${W.gripperSvg(OUT.x, LINE.beltV, g.z, g.open)}${close}`);
+  out = out.replace(/data-part="seams" d="[^"]*"/, `data-part="seams" d="${W.seamD(LINE.beltV + t * LINE.speed)}"`);
+  return out;
+}
+
+/** The close-ups' idle belt: one more seam before the first (the clip hides it), and the vector of one period. */
+function idleSeams(svg, t) {
+  const offset = LINE.beltV + t * LINE.speed;
+  const first = W.BELT.x0 + (((offset % W.SEAM) + W.SEAM) % W.SEAM) - W.SEAM;
+  const extra = k.segment([first, W.BELT.y0, BT], [first, W.BELT.y1, BT], P);
+  const [dx, dy] = W.shift([W.SEAM, 0, 0]);
+  return svg.replace(/data-part="seams" d="([^"]*)"/, `data-part="seams" style="--seam-dx:${W.f2(dx)}px;--seam-dy:${W.f2(dy)}px" d="${extra}$1"`);
+}
+
+/** The trays at time t, each in its slot, far to near. */
+function traysAt(t, litCartridge = false, keep = () => true) {
+  const slots = {};
+  const poses = M.TRAYS.map((tray) => ({ tray, pose: M.trayAt(tray, t) })).filter(({ pose }) => pose.gone < 0.99 && keep(pose));
+  poses.sort((a, b) => W.depth([a.pose.u, a.pose.v, a.pose.z]) - W.depth([b.pose.u, b.pose.v, b.pose.z]));
+  const last = SC.byPress.filter((tray) => t >= tray.at.seat).pop();
+  for (const { tray, pose } of poses) {
+    const [dx, dy] = W.shift([pose.u, pose.v, pose.z]);
+    const lit = litCartridge && last === tray;
+    const look = { height: pose.height, tag: pose.tag, seated: t >= tray.at.seat ? 1 : 0, cartridge: t >= tray.at.seat ? 1 : 0, litCartridge: lit };
+    const slot = W.slotOf(pose);
+    slots[slot] = (slots[slot] ?? "") + `<g transform="translate(${W.f2(dx)} ${W.f2(dy)})"${lit ? ' data-cartridge-lit=""' : ""} opacity="${W.f2(1 - pose.gone)}">${W.traySvg(tray.task, look)}</g>`;
+  }
+  return slots;
+}
+
+const email = M.TRAYS.find((tray) => tray.rank === 1);
+const CROPS = {
+  // FIG. 3: the scan arch's dial reading the email tray's 30 h, its tag just dropped into the holder.
+  scan: { box: { x0: 196, x1: 244, y0: -4, y1: 70, z0: 26, z1: 118 }, t: email.at.scan + 1.35, lit: "discover" },
+  // FIG. 2: the press seating Copilot in Outlook's cartridge in the email tray.
+  fit: { box: { x0: 704, x1: 784, y0: -36, y1: 30, z0: 22, z1: 128 }, t: email.at.press + 0.85, lit: "build" },
+  // FIG. 4: the output rack with all six fitted trays stacked in its two bays.
+  output: { box: { x0: 902, x1: 972, y0: -92, y1: 92, z0: 0, z1: 132 }, t: M.RESET_AT - 0.2, lit: "" },
+};
+
+function cropSvg(name, { box, t, lit }) {
+  const view = W.frameOf(box, 6, 5 / 4);
+  const [vx, vy, vw, vh] = view;
+  const near = ([x0, y0, x1, y1]) => x1 >= vx - 4 && x0 <= vx + vw + 4 && y1 >= vy - 4 && y0 <= vy + vh + 4;
+  // A tray is kept if its footprint, up to its paper's top, reaches into the frame.
+  const inFrame = (pose) => {
+    const pts = k.boxCorners(plan(pose.u - 24, pose.u + 24, pose.v - 20, pose.v + 20, 0), pose.z, pose.z + 8 + pose.height).map(at);
+    return near([Math.min(...pts.map((p) => p[0])), Math.min(...pts.map((p) => p[1])), Math.max(...pts.map((p) => p[0])), Math.max(...pts.map((p) => p[1]))]);
+  };
+  const slots = traysAt(t, lit === "build", inFrame);
+  const out = [];
+  for (const item of sequence) {
+    if (item.slot) out.push(`<g data-slot="${item.slot}">${slots[item.slot] ?? ""}</g>`);
+    else if (!item.shapes?.length || near(SCREEN.get(item))) out.push(ITEM(item));
+    if (item.name === "belt.top") out.push(seamLayer);
+  }
+  let svg = k.figureSvg({ width: W.WIDTH, height: W.HEIGHT, className: "wl-svg", label: LABEL, body: [out.join("")] });
+  svg = idleSeams(posed(svg, t), t).replace(`viewBox="0 0 ${W.WIDTH} ${W.HEIGHT}"`, `viewBox="${view.join(" ")}"`);
+  // Its own ids, so its clips never pick up the live figure's.
+  svg = svg.replaceAll('id="wl-', `id="wl-${name}-`).replaceAll("url(#wl-", `url(#wl-${name}-`);
+  return minify(svg);
+}
+const STATION_SVGS = Object.fromEntries(Object.entries(CROPS).map(([name, crop]) => [name, cropSvg(name, crop)]));
+const STATION_LIT = Object.fromEntries(Object.entries(CROPS).map(([name, crop]) => [name, crop.lit]));
+
 const art = `// Generated by figure/workline/build.mjs. Do not edit by hand.
 export const WORKLINE_SVG = ${JSON.stringify(minify(svgOf({})))};
 export const ARCH = ${JSON.stringify(ARCH)} as const;
@@ -674,6 +791,9 @@ export const ADOPT = ${JSON.stringify(ADOPT)} as const;
 export const OUT = ${JSON.stringify(OUT)} as const;
 export const PUSH = ${JSON.stringify(PUSH)} as const;
 export const COUNTER_MOUNT = ${JSON.stringify(COUNTER_MOUNT)} as const;
+/** The Services close-ups, cropped from the same drawing. */
+export const STATION_SVG = ${JSON.stringify(STATION_SVGS)} as const;
+export const STATION_LIT = ${JSON.stringify(STATION_LIT)} as const;
 `;
 writeFileSync(join(SITE, "src", "figures", "workline-art.ts"), art);
 console.log(`wrote src/figures/workline-art.ts (${R.items.length} items, ${(art.length / 1024).toFixed(0)} KB)`);

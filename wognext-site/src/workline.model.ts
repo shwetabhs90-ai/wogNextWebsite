@@ -347,3 +347,7 @@ export function gantryAt(t: number) {
   const back = ease((s - LIFT.open) / (LIFT.home + 0.6 - LIFT.open));
   return { y: p.v + (home.y - p.v) * back, z: hold + (home.z - hold) * back, open: 1, carrying: null };
 }
+
+/** The Services close-ups idle: their belt creeps at this share of its running speed, and the scan
+ * gauge's needle settles about its reading by this many degrees over this many seconds. */
+export const IDLE = { belt: 0.12, needle: 1.2, period: 4.8 } as const;
