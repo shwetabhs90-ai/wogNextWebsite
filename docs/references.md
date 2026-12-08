@@ -15,3 +15,13 @@
   wears a ring as a nod to it.
 - **React Plumber** (`@unlocalhosted/react-plumber`, the owner's own tool). *Requested by the owner* ("install
   react-plumber here"). It checks the build against the design tokens. The site moved to Vite + React so it can run.
+
+## 2026-12-08 (later)
+
+- **Michelangelo, The Creation of Adam (Sistine Chapel ceiling, about 1512).** *Shared by the owner*, in words:
+  "human hand and like joining this kind of xray hand like the ancient old painting kind of thing". The hero film's
+  composition: two hands reaching, fingertips nearly touching.
+- **Ancient Greek marble sculpture.** *Shared by the owner*, in words: "the human hand would have like ancient greek
+  style". The human hand in the film is a real scan of a classical marble hand.
+- **X-rays and CT scans of ancient statues** (bronze dowels, lead repairs, cracks inside the marble). *Found by us.*
+  What the X-ray shows inside the marble hand comes from this.

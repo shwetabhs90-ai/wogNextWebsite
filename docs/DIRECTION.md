@@ -13,8 +13,9 @@ text for contrast.
 ## 1. The idea
 
 **The lightbox.** Doctors read X-rays on a lightbox: dark film on a bright page. WogNext looks inside how a company
-works and shows where AI pays, so the page is the bright sheet and the hero is the film: a real X-ray of a robot
-hand wearing a ring. Röntgen's first X-ray (1895) was a hand with a ring; this is the same picture for the AI era.
+works and shows where AI pays, so the page is the bright sheet and the hero is the film: an X-ray of two hands
+reaching for each other, the way Michelangelo painted them in the Creation of Adam. One is an ancient Greek marble
+hand, the other a robot hand. Two kinds of craft, 2,500 years apart, nearly touching. (Owner's idea, 2026-12-08.)
 The film is the only dark thing on the page. Everything else is paper, ink, and isometric line drawings that sit on
 paper the way an engineer's sheet does. Red is the signal. It runs through the film, it fills the main button, and
 it lights the one moving part of the counter drawing. Nothing else is red.
@@ -97,8 +98,9 @@ crossfades to the red main style (180 ms). Under 900 px: the wordmark and a "Men
 panel growing from the header (one shape that grows, not a dropdown); a compact red "Get a plan" joins them only
 after the hero's main button leaves view.
 
-**Hero** (columns 1 to 7 copy, 8 to 12 the film; stacked on mobile with the film under the buttons). At 1440 × 900
-and 1366 × 768 the h1, lead and buttons sit above the fold.
+**Hero** (two rows. Row 1: the label and h1 in columns 1 to 7, the lead, buttons and note in columns 8 to 12, their
+bottom level with the h1's last baseline. Row 2: the film across all 12 columns. On mobile: label, h1, lead,
+buttons, note, then the film.) At 1440 × 900 the h1, the buttons and the two fingertips are above the fold.
 - Label: `AI TRAINING AND CONSULTING FOR TEAMS`
 - h1: Your team has the AI tools. Let's make them pay off.
 - Lead: We train your people to use Copilot, ChatGPT, Claude and Gemini on the reports, emails, spreadsheets and
@@ -106,9 +108,28 @@ and 1366 × 768 the h1, lead and buttons sit above the fold.
 - Buttons: "Get a plan for your team" (main), "How it works" (second).
 - Under the buttons, in `--ink-3`: Online or on site. Half‑day workshops to multi‑week programmes. (Non-breaking
   hyphens, U+2011.) Under 480 px both buttons are full width.
-- The film: a 4:5 `--film` plate, radius 3, no border. One mono caption under it in `--ink-3`: `FIG. 1  ROBOT HAND,
-  X-RAY`. The video is muted, looping, `playsinline`, poster first, paused off screen. Until it exists, show the
-  poster still from the film session, or the empty dark plate.
+- The film: a 2:1 `--film` plate, radius 3, no border, full container width. Under 640 px it becomes a 4:5 plate
+  showing the tall crop centred on the gap between the fingertips. One mono caption under it in `--ink-3`:
+  `FIG. 1  TWO HANDS, X-RAY`. Muted, looping, `playsinline`, poster first, paused off screen. Until the new film
+  exists, show the empty dark plate.
+
+The shot (the film's script):
+- Composition after the Creation of Adam. On the left, the robot hand in Adam's pose: the arm comes in from the left
+  edge, the wrist relaxed, the index finger loosely extended, a little below the other hand. On the right, the
+  Greek marble hand in the pose of the giving hand: the arm comes in from the right edge, level and reaching, the
+  index finger straight. The fingertips are about 1.5 cm apart at the centre of the frame and never touch.
+- The marble hand is a real museum scan of a classical hand (licence must allow commercial use), X-rayed as stone:
+  its surface reads as a glowing shell. Inside it the X-ray finds what real scans of antiquities show: a bronze
+  dowel pinning a finger that was once broken and put back, a lead-filled old repair, a few hairline cracks, and the
+  rough break at the wrist where it was parted from its statue.
+- The robot hand is the one already modelled, reposed. No ring on either hand.
+- The moment: the marble hand stays still, as stone does. A faint red glow gathers in the gap. The red signal starts
+  at the robot's index fingertip and runs back along its tendons to the wrist board, and as it arrives the robot's
+  fingers come alive (a small, slow curl and release). Then the red fades, and the loop closes.
+- The camera holds the composition and drifts very slightly (a few degrees of arc and a small push-in and back),
+  returning to its start so the loop has no seam. No orbit, cuts or flashes. 12 s at 30 fps.
+- Delivered as `hero-wide` (2:1, 1920 × 960) and `hero-tall` (the 4:5 crop, 864 × 1080), each as mp4 and webm with
+  a poster. The wide pair is under 4 MB each, the tall pair under 2 MB.
 
 **Tools row** (one line between two rules): label `WE TRAIN ON`, then Microsoft 365 Copilot, ChatGPT, Claude,
 Gemini, Power Automate in `--ink-2`, 17 px. Plain text, no logos.
@@ -260,8 +281,7 @@ turns to `−`)
   (azimuth about 35°, elevation 30°), one world scale, the skill's tone hierarchy, one `--signal` lit part per
   figure. Every figure passes the skill's line check (`line ends: 0`), the audit where it has round parts or tubes,
   and its 4× look at both 1440 and 390 wide.
-- **Radiograph film**: made in its own session. Delivered as `hero.mp4` (H.264), `hero.webm` (VP9) and
-  `hero-poster.jpg`, 1080 × 1350, under 3 MB each.
+- **Radiograph film**: made in its own session, to the shot in section 4. File names and sizes are listed there.
 - Figure captions everywhere use one form: mono, `FIG. n` then the name, `--ink-3`.
 
 ## 6. Build
@@ -290,6 +310,6 @@ can answer yes to each:
 - A booking link (Cal.com or Calendly) would let "Get a plan for your team" go straight to a calendar.
 - Questions buyers will ask that only WogNext can answer: NDAs and data handling (DPDP), batch sizes, cities for
   on-site sessions, prices.
-- The independent review argued against the robot-hand hero (an AI cliché that may worry staff about
-  replacement). We kept it because the brief asked for futuristic and AI-native. The owner sees stills before any
-  render and can stop it there.
+- The hero is now the owner's two-hands idea, which also answers the review's worry that a robot hand alone could
+  read as "AI replacing people". The owner approves the marble scan before it is downloaded, and the stills before
+  any render.
