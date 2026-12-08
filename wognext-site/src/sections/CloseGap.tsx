@@ -7,9 +7,10 @@ import { TOTAL_SAVED } from "../workline.model";
 
 /*
  * "Close the gap" (DIRECTION.md, Close the gap). The verb is close, and the scroll does it: FIG. 7, a
- * vernier caliper, closes its jaws as the band comes to the middle of the screen, and its readout counts
- * the gap down from the example team's 50 hours a week to none (src/figures/Caliper.tsx). The lead says
- * what closes it, and the page's main action follows the card.
+ * vernier caliper, closes its jaws as its card comes into view, snaps shut, and its readout counts
+ * the gap down and pays back the example team's 50 hours a week (src/figures/Caliper.tsx). The lead says
+ * what closes it; when the jaws touch, "Training closes it." is underlined in red, drawn left to right
+ * (--dur-grow), and the underline stays. The page's main action follows the card.
  */
 /**
  * True while another main (red) button, outside the header, is on screen: the band's button then steps
@@ -37,10 +38,24 @@ function useOtherMain(own: React.RefObject<HTMLElement | null>) {
 export function CloseGap() {
   const action = useRef<HTMLAnchorElement>(null);
   const other = useOtherMain(action);
+  const [marked, setMarked] = useState(false);
+  const at = CLOSE.lead.lastIndexOf(CLOSE.leadMark);
+  const lead =
+    at < 0 ? (
+      CLOSE.lead
+    ) : (
+      <>
+        {CLOSE.lead.slice(0, at)}
+        <span className="close-mark" data-drawn={marked || undefined}>
+          {CLOSE.leadMark}
+        </span>
+        {CLOSE.lead.slice(at + CLOSE.leadMark.length)}
+      </>
+    );
   return (
     <Section id="close" labelledBy="close-title">
-      <SectionHead eyebrow={CLOSE.name} title={CLOSE.title} titleId="close-title" lead={CLOSE.lead} className="close-head" />
-      <Caliper hours={TOTAL_SAVED} />
+      <SectionHead eyebrow={CLOSE.name} title={CLOSE.title} titleId="close-title" lead={lead} className="close-head" />
+      <Caliper hours={TOTAL_SAVED} onClose={() => setMarked(true)} />
       <div className="close-action">
         <ButtonLink ref={action} href={PLAN_HREF} variant={other ? "second" : "main"} arrow>
           {PLAN_LABEL}

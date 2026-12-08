@@ -185,6 +185,13 @@ export const CLOSE = {
   name: "The point",
   title: "Close the gap.",
   lead: "The example team loses 50 hours a week to repeat work. Training closes it.",
+  // The part of the lead that is underlined in red when the caliper closes.
+  leadMark: "Training closes it.",
+  // FIG. 7's corners: the hint and readout while it closes, then what the touch gives back.
+  hint: "Scroll to close",
+  closedHint: "Closed",
+  gap: "GAP {n} h",
+  back: "+{n} h back",
   figure: "Adam’s engraved fingertip and the X-ray of a robot’s fingertip touch, with a small red point where they meet.",
 };
 

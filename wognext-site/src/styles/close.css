@@ -1,7 +1,8 @@
 /* ---------- Close the gap ----------
- * Centred: the eyebrow and the h2, then FIG. 7, the caliper, in its card. The scroll closes it
- * (src/figures/Caliper.tsx): a view timeline on the drawing moves the slider, from the jaws fully open
- * as the drawing enters at the bottom to shut as its middle reaches the viewport's middle.
+ * Centred: the eyebrow, the h2 and the lead, then FIG. 7, the caliper, in its card. The scroll closes it
+ * while the card arrives (src/figures/Caliper.tsx): a view timeline on the card moves the slider from
+ * fully open as the card's top enters to 3 h short of shut as the whole card is in view; the script
+ * pulls the rest shut there.
  */
 .close-head {
   justify-items: center;
@@ -15,16 +16,43 @@
   margin-top: var(--s-6);
 }
 
+/* "Training closes it.": underlined in red when the jaws touch, drawn left to right (--dur-grow, the
+   drawn-underline token), and it stays. Placed like the hero's line under "pay off". */
+.close-mark {
+  position: relative;
+  white-space: nowrap;
+}
+
+.close-mark::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 0.06em);
+  height: var(--track);
+  background: var(--signal);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.close-mark[data-drawn]::after {
+  transform: scaleX(1);
+}
+
+.motion .close-mark::after {
+  transition: transform var(--dur-grow) var(--ease-in-out);
+}
+
 .cl-card {
   width: 80%;
   margin-inline: auto;
+  view-timeline-name: --cl;
+  view-timeline-axis: block;
 }
 
 .cl {
   position: relative;
   aspect-ratio: 1000 / 640;
-  view-timeline-name: --cl;
-  view-timeline-axis: block;
 }
 
 .cl .iso-svg {
@@ -46,25 +74,21 @@
   stroke: var(--signal-hover);
 }
 
-/* While the jaws are shut the readout is red too: the gap is closed. */
-.cl-card:has(.cl[data-shut]) .figure-value {
+/* While the jaws are shut the readout is red: what closing gives back. */
+.cl-card:is([data-rewarded], :has(.cl[data-shut])) .figure-value {
   color: var(--signal);
 }
 
-/* The slider: fully open (--cl-x, --cl-y, set from the drawing) to shut. It follows the scroll for
-   70 % of the range and closes the last 15 % of its travel on --ease-out. */
+/* The slider: fully open (--cl-x, --cl-y, set from the drawing) to 3 h short of shut (--cl-rest, the
+   share of the travel left), following the scroll from the card's top entering the viewport to the
+   whole card in view, 24 px clear of the bottom. */
 @keyframes cl-close {
-  0% {
+  from {
     transform: translate(var(--cl-x), var(--cl-y));
   }
 
-  70% {
-    transform: translate(calc(0.15 * var(--cl-x)), calc(0.15 * var(--cl-y)));
-    animation-timing-function: var(--ease-out);
-  }
-
-  100% {
-    transform: translate(0, 0);
+  to {
+    transform: translate(calc(var(--cl-rest) * var(--cl-x)), calc(var(--cl-rest) * var(--cl-y)));
   }
 }
 
@@ -72,7 +96,7 @@
   .motion .cl [data-part="slider"] {
     animation: cl-close var(--ease-scroll) both;
     animation-timeline: --cl;
-    animation-range: cover 0% cover 50%;
+    animation-range: entry 0% contain var(--s-5);
   }
 }
 

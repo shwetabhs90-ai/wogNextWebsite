@@ -1,25 +1,36 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { beat, curve, curveFn } from "./workline-motion";
+import { RollingNumber } from "../components/RollingNumber";
+import { CLOSE } from "../content";
+import { beat, curve } from "./workline-motion";
 import { useNear } from "./workline-near";
 import "./workline.css";
 
 /*
- * FIG. 7, the caliper ("Close the gap"). The scroll closes it: as the band's stage enters at the
- * bottom of the viewport the jaws stand open by the full gap, and as its middle reaches the viewport's
- * middle the slider has closed. Most of the way it follows the scroll; the last 15 % of the travel
- * takes the last 30 % of the scroll on --ease-out, a hand easing the slider shut. The contact faces
- * light at the touch, and the readout counts the gap down from 50 h (the example team's hours saved a
- * week) to 0 h. Scrolling back reopens it.
+ * FIG. 7, the caliper ("Close the gap"). The scroll closes it while the card arrives: the slider starts
+ * as the card's top edge enters the viewport, and follows the scroll until 3 h of gap are left, as the
+ * whole card comes into view (its bottom 24 px above the viewport's bottom; on a phone, at it). There
+ * the last 3 h are pulled shut on their own, accelerating, like a magnet or a lock clicking, and the
+ * touch lands:
+ *   the slider recoils (a 4 px dent, springing back 1.5 px open, at rest in 4 beats) and the contact
+ *   faces bloom about 8 px past their edges and pull back into their steady red over 5 beats;
+ *   the readout rolls from "GAP 0 h" to "+50 h back" in red on the hour counter's drums, the hint
+ *   becomes "Closed", and the band underlines "Training closes it." (onClose).
+ * Scrolling back pulls the slider open again smoothly and restores the readout and hint quietly.
  *
- * CSS moves the slider with a view timeline (close.css); where the browser has none, this script
- * moves it from the scroll instead. The readout and the lit faces follow the same curve here. Under
- * reduced motion (no `motion` class) it rests closed: "GAP 0 h" in red, the faces lit.
- *
- * The touch, once per close: the slider recoils, denting about 4 px into the fixed jaw, springing back
- * open about 1.5 px and settling in 4 beats (added on top of where the scroll holds it), and the
- * contact faces bloom about 8 px past their edges and pull back into their steady red over 5 beats.
- * Scrolling back reopens it quietly.
+ * CSS moves the slider with a view timeline on the card (close.css); where the browser has none, this
+ * script moves it from the scroll instead. Under reduced motion (no `motion` class) it shows the closed,
+ * rewarded state.
  */
+type Art = typeof import("./caliper-art");
+
+/** The gap left, in hours, when the card has fully arrived: the pull closes the rest. */
+const SNAP_HOURS = 3;
+/** The pull: accelerating into the jaw (there is no ease-in token; this is its curve). */
+const PULL = { beats: 1.5, easing: "cubic-bezier(0.55, 0, 0.9, 0.35)" };
+/** Arrived: the whole card in view (to a pixel's rounding). */
+const ARRIVED = 0.999;
+/** How far back the scroll has to go before the jaws reopen, so they never flicker at the line. */
+const REOPEN_BELOW = 0.97;
 
 /**
  * The recoil, over 4 beats: a damped spring's offset along the beam as a share of the dent (the first
@@ -40,21 +51,23 @@ const DENT = 1.75;
 /** How far the flash blooms past the jaw faces, in the drawing's units (about 8 CSS px at 1440). */
 const BLOOM = 9;
 
-type Art = typeof import("./caliper-art");
+const still = () => typeof document !== "undefined" && !document.documentElement.classList.contains("motion");
 
-/** The share of the travel the slider has closed at scroll progress p (0..1). */
-const LINEAR = 0.7; // the scroll share that follows the scroll exactly
-const REACH = 0.85; // the travel share closed by then
-function closedAt(p: number, ease: (t: number) => number) {
-  if (p <= LINEAR) return (REACH * Math.max(0, p)) / LINEAR;
-  return REACH + (1 - REACH) * ease(Math.min(1, (p - LINEAR) / (1 - LINEAR)));
-}
-
-export function Caliper({ hours }: { hours: number }) {
+export function Caliper({ hours, onClose }: { hours: number; onClose?: () => void }) {
+  const card = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const near = useNear(stage);
   const [art, setArt] = useState<Art | null>(null);
-  const [gap, setGap] = useState(0);
+  const [gap, setGap] = useState(hours);
+  // The reward: 0 none; 1 shown at "+0"; 2 rolled up to the hours. `jump` lands it without rolling.
+  const [reward, setReward] = useState(() => (still() ? 2 : 0));
+  const [jump, setJump] = useState(false);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+
+  useEffect(() => {
+    if (still()) closeRef.current?.();
+  }, []);
 
   useEffect(() => {
     if (!near || art) return;
@@ -69,16 +82,21 @@ export function Caliper({ hours }: { hours: number }) {
 
   useEffect(() => {
     const el = stage.current;
-    if (!el || !art || !document.documentElement.classList.contains("motion")) return;
+    const box = card.current;
+    if (!el || !box || !art || still()) return;
     const css = CSS.supports("animation-timeline: view()");
     const sliders = Array.from(el.querySelectorAll<SVGGElement>('[data-part="slider"]'));
-    const ease = curveFn("--ease-out");
-    let frame = 0;
-    let last = -1;
+    const phone = window.matchMedia("(max-width: 640px)");
     // One world unit along the beam, on screen (OPEN is the full travel, 2 units an hour).
     const unit = { x: art.OPEN.x / (art.OPEN.hours * 2), y: art.OPEN.y / (art.OPEN.hours * 2) };
+    const along = (u: number) => `translate(${(unit.x * u).toFixed(2)}px, ${(unit.y * u).toFixed(2)}px)`;
+    const rest = SNAP_HOURS * 2; // world units the scroll leaves open
+    let frame = 0;
+    let shut = false;
+    let pulls: Animation[] = [];
+
     const touch = () => {
-      const recoil = RECOIL.map((u) => ({ transform: `translate(${(unit.x * u * DENT).toFixed(2)}px, ${(unit.y * u * DENT).toFixed(2)}px)` }));
+      const recoil = RECOIL.map((u) => ({ transform: along(u * DENT) }));
       for (const g of sliders) g.animate(recoil, { duration: 4 * beat(), composite: "add" });
       const red = getComputedStyle(el).getPropertyValue("--signal").trim();
       const glow = (near: number, far: number, lift: number) => ({ filter: `drop-shadow(0 0 ${near}px ${red}) drop-shadow(0 0 ${far}px ${red}) brightness(${lift})` });
@@ -87,45 +105,75 @@ export function Caliper({ hours }: { hours: number }) {
         face.animate([{ ...glow(0, 0, 1.2) }, { ...glow(BLOOM / 2, BLOOM, 1.4), offset: 0.2, easing: curve("--ease-out") }, { ...glow(0, 0, 1) }], { duration: 5 * beat(), easing: "linear" });
       }
     };
-    const set = () => {
+    const reward = (instant: boolean) => {
+      el.dataset.shut = "";
+      setGap(0);
+      setJump(instant);
+      setReward(1);
+      // A frame at "+0", then the drums roll up to the hours.
+      requestAnimationFrame(() => requestAnimationFrame(() => setReward(2)));
+      closeRef.current?.();
+    };
+    // Shut: the last 3 h are pulled closed, then the touch; `instant` when the page opens already past.
+    const close = (instant: boolean) => {
+      shut = true;
+      pulls = sliders.map((g) => g.animate([{ transform: along(0) }, { transform: along(-rest) }], { duration: instant ? 0 : PULL.beats * beat(), easing: PULL.easing, composite: "add", fill: "forwards" }));
+      if (instant) return reward(true);
+      pulls[0].onfinish = () => {
+        if (!shut) return;
+        touch();
+        reward(false);
+      };
+    };
+    // Reopen: the pull runs back, smoothly; the readout and hint go back quietly.
+    const open = () => {
+      shut = false;
+      for (const a of pulls) {
+        a.onfinish = () => a.cancel();
+        a.reverse();
+      }
+      pulls = [];
+      delete el.dataset.shut;
+      setReward(0);
+      setJump(false);
+    };
+
+    const set = (first = false) => {
       frame = 0;
-      const r = el.getBoundingClientRect();
+      const r = box.getBoundingClientRect();
       const vh = window.innerHeight;
-      // cover 0% (the stage's top enters at the bottom) to cover 50% (its middle at the viewport's middle)
-      const p = Math.min(1, Math.max(0, (vh - r.top) / ((vh + r.height) / 2)));
-      const closed = closedAt(p, ease);
+      // From the card's top entering at the bottom to the whole card in view, 24 px clear (a phone: 0).
+      const reach = r.height + (phone.matches ? 0 : 24);
+      const p = Math.min(1, Math.max(0, (vh - r.top) / reach));
       if (!css) {
-        const open = 1 - closed;
-        for (const g of sliders) g.style.transform = `translate(${(art.OPEN.x * open).toFixed(2)}px, ${(art.OPEN.y * open).toFixed(2)}px)`;
+        const left = (1 - p) * (art.OPEN.hours * 2 - rest) + rest; // world units open, before the pull
+        for (const g of sliders) g.style.transform = along(left);
       }
-      // The gap in whole hours, reading 0 only when the jaws touch.
-      const h = closed >= 0.999 ? 0 : Math.max(1, Math.ceil(hours * (1 - closed) - 1e-6));
-      if (h !== last) {
-        // The touch plays when the jaws close, not when the page opens on them already shut.
-        if (h === 0 && last > 0) touch();
-        last = h;
-        setGap(h);
-        if (h === 0) el.dataset.shut = "";
-        else delete el.dataset.shut;
-      }
+      if (!shut && p >= ARRIVED) close(first);
+      else if (shut && p < REOPEN_BELOW) open();
+      if (!shut) setGap(Math.round(SNAP_HOURS + (hours - SNAP_HOURS) * (1 - p)));
     };
     const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(set);
+      if (!frame) frame = requestAnimationFrame(() => set());
     };
-    set();
+    set(true);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
+      for (const a of pulls) a.cancel();
     };
   }, [art, hours]);
 
-  const travel = art ? ({ "--cl-x": `${art.OPEN.x}px`, "--cl-y": `${art.OPEN.y}px` } as React.CSSProperties) : undefined;
+  const travel = art
+    ? ({ "--cl-x": `${art.OPEN.x}px`, "--cl-y": `${art.OPEN.y}px`, "--cl-rest": SNAP_HOURS / art.OPEN.hours } as React.CSSProperties)
+    : undefined;
+  const [before, after] = CLOSE.back.split("{n}");
 
   return (
-    <figure className="plate figure-card cl-card" aria-label="Fig. 7, Caliper">
+    <figure ref={card} className="plate figure-card cl-card" style={travel} data-rewarded={reward > 0 || undefined} aria-label="Fig. 7, Caliper">
       <div className="figure-corners" aria-hidden="true">
         <span className="label">Fig. 7</span>
         <span className="label">Caliper</span>
@@ -133,15 +181,24 @@ export function Caliper({ hours }: { hours: number }) {
       <div
         ref={stage}
         className="cl"
-        data-shut=""
-        style={travel}
+        data-shut={still() ? "" : undefined}
         role="img"
-        aria-label={`A vernier caliper on its stand. As you scroll, its slider closes the gap between its jaws from ${hours} hours to none, and the jaws' faces light red where they meet.`}
+        aria-label={`A vernier caliper on its stand. As the card comes into view its slider closes the gap between its jaws from ${hours} hours to none; at the touch the jaws light red and the readout shows ${hours} hours back.`}
         dangerouslySetInnerHTML={html}
       />
       <div className="figure-corners" aria-hidden="true">
-        <span className="label">Scroll to close</span>
-        <span className="number figure-value">GAP {gap} h</span>
+        <span className="label">{reward ? CLOSE.closedHint : CLOSE.hint}</span>
+        <span className="number figure-value">
+          {reward ? (
+            <>
+              {before}
+              <RollingNumber text={String(hours)} rest={reward < 2} jump={jump} />
+              {after}
+            </>
+          ) : (
+            CLOSE.gap.replace("{n}", String(gap))
+          )}
+        </span>
       </div>
     </figure>
   );
