@@ -41,6 +41,21 @@ type Props = {
 
 const VERT = `attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
 
+/**
+ * The film's levels, measured on its frames: the scratch lines sit at about 4 % ink and the densest
+ * metal at about 75 %. Shared by the shader and the still poster's SVG filter (filmLevelsTable).
+ */
+export const FILM_LEVELS = { black: 0.05, dense: 0.75, ink: 0.8, gamma: 0.7 };
+
+/** The same curve as a feComponentTransfer table (colour in, colour out), for the still poster. */
+export function filmLevelsTable(n = 33) {
+  const { black, dense, ink, gamma } = FILM_LEVELS;
+  return Array.from({ length: n }, (_, i) => {
+    const x = Math.min(1, Math.max(0, (1 - i / (n - 1) - black) / (dense - black)));
+    return (1 - ink * Math.pow(x, gamma)).toFixed(4);
+  }).join(" ");
+}
+
 const FRAG = `
 #extension GL_OES_standard_derivatives : enable
 precision highp float;
@@ -75,6 +90,14 @@ float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453)
 ${ENGRAVE_GLSL}
 
 
+// Levels on the film (docs/EDIT-1.md, fix 2): its scratch lines and paper noise (under ${FILM_LEVELS.black * 100} % ink) turn
+// to paper, its densest metal (${FILM_LEVELS.dense * 100} %) reaches ${FILM_LEVELS.ink * 100} % ink, and the mid-tones lift, so the
+// X-ray hand weighs what Adam's ink does
+vec3 levels(vec3 c) {
+  vec3 x = clamp((1.0 - c - ${FILM_LEVELS.black.toFixed(3)}) / ${(FILM_LEVELS.dense - FILM_LEVELS.black).toFixed(3)}, 0.0, 1.0);
+  return 1.0 - ${FILM_LEVELS.ink.toFixed(3)} * pow(x, vec3(${FILM_LEVELS.gamma.toFixed(3)}));
+}
+
 // The machine as a multiply factor on the paper (1 = no change). It is generated like a diffusion
 // model's previews (uGen over 20 beats): fine ink grain clustered on the hand's blurred silhouette
 // denoises coarse to fine, from a blurred cloud through the hand's blurred structure into the frame,
@@ -85,7 +108,7 @@ vec3 machine(vec2 css) {
   rel.x += uLean * pow(clamp(1.0 - rel.x / uFilmRect.z / 0.6, 0.0, 1.0), 2.0);
   vec2 uv = rel / uFilmRect.zw;
   float inBox = step(0.0, uv.x) * step(0.0, uv.y) * step(uv.x, 1.0) * step(uv.y, 1.0) * uFilmOk * step(0.0001, uGen);
-  vec3 V = texture2D(uFilm, clamp(uv, 0.0, 1.0)).rgb;
+  vec3 V = levels(texture2D(uFilm, clamp(uv, 0.0, 1.0)).rgb);
   vec2 mk = uMaskOk > 0.5 ? texture2D(uMask, clamp(uv, 0.0, 1.0)).rg : vec2(1.0);
   float inkV = 1.0 - min(V.r, min(V.g, V.b));
   vec3 m;

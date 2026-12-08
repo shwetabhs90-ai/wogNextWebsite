@@ -1,4 +1,5 @@
 import { forwardRef, useEffect, useState } from "react";
+import { filmLevelsTable } from "../figures/HandsCanvas";
 
 // The film is a print: ink and red on white. In motion it is drawn by the hands canvas
 // (src/figures/HandsCanvas.tsx), which multiplies it onto the paper; the <video> here only feeds it.
@@ -44,7 +45,21 @@ export const Film = forwardRef<HTMLVideoElement | null, { still: boolean }>(func
   return (
     <div className="film" aria-hidden="true">
       {still
-        ? poster && <img className="film-media" src={poster} alt="" />
+        ? poster && (
+            <>
+              {/* the same levels the hands canvas puts on the film (FILM_LEVELS), for the poster */}
+              <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
+                <filter id="film-levels" colorInterpolationFilters="sRGB">
+                  <feComponentTransfer>
+                    <feFuncR type="table" tableValues={filmLevelsTable()} />
+                    <feFuncG type="table" tableValues={filmLevelsTable()} />
+                    <feFuncB type="table" tableValues={filmLevelsTable()} />
+                  </feComponentTransfer>
+                </filter>
+              </svg>
+              <img className="film-media" src={poster} alt="" style={{ filter: "url(#film-levels)" }} />
+            </>
+          )
         : hasVideo && (
             <video key={small ? "sm" : "wide"} ref={ref} className="film-media film-feed" muted loop playsInline preload="auto">
               {src.webm && <source src={src.webm} type="video/webm" />}
