@@ -77,6 +77,30 @@ export function ServiceFigure({ kind }: { kind: ServiceKind }) {
 
   const play = () => player.current?.play();
 
+  // The whole card plays its machine: once each time the pointer or focus comes into it (moving
+  // about inside it doesn't replay). A tap on the figure replays it on touch.
+  useEffect(() => {
+    const card = host.current?.closest<HTMLElement>(".service");
+    if (!card) return;
+    let focused = false;
+    const onEnter = () => player.current?.play();
+    const onFocusIn = () => {
+      if (!focused) player.current?.play();
+      focused = true;
+    };
+    const onFocusOut = (e: FocusEvent) => {
+      if (!card.contains(e.relatedTarget as Node | null)) focused = false;
+    };
+    card.addEventListener("pointerenter", onEnter);
+    card.addEventListener("focusin", onFocusIn);
+    card.addEventListener("focusout", onFocusOut);
+    return () => {
+      card.removeEventListener("pointerenter", onEnter);
+      card.removeEventListener("focusin", onFocusIn);
+      card.removeEventListener("focusout", onFocusOut);
+    };
+  }, []);
+
   return (
     <div
       ref={host}
@@ -85,8 +109,7 @@ export function ServiceFigure({ kind }: { kind: ServiceKind }) {
       role="img"
       tabIndex={0}
       aria-label={LABELS[kind]}
-      onPointerEnter={play}
-      onFocus={play}
+      onClick={play}
       dangerouslySetInnerHTML={html}
     />
   );

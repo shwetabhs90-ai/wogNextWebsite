@@ -92,3 +92,23 @@
   inset: 0 0 0 auto;
   background: linear-gradient(to left, var(--plate), transparent);
 }
+
+/* S1: the card plays its machine as the pointer or focus comes into it; its edge sharpens while it does,
+   and the figure takes a tap to replay. */
+.plate.service {
+  transition: border-color var(--dur) var(--ease);
+}
+
+.plate.service:focus-within {
+  border-color: var(--rule-strong);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .plate.service:hover {
+    border-color: var(--rule-strong);
+  }
+}
+
+.sv {
+  cursor: pointer;
+}
