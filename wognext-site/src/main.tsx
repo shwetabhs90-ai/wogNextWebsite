@@ -3,9 +3,11 @@ import { createRoot } from "react-dom/client";
 import "./styles/index.css";
 import App from "./App.tsx";
 import { startMotion } from "./motion";
+import { startFavicon } from "./favicon";
 
 // Before the first paint: motion is on unless the visitor asked for reduced motion.
 startMotion();
+startFavicon();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
