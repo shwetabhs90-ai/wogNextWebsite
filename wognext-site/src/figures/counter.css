@@ -1,0 +1,135 @@
+/*
+ * The anatomy kit's drawing classes for the hour counter, written from our tokens so the figure
+ * sits with the hairline figures: same paper, same inks, the same stroke weight.
+ * Tones: hi = what is lit, mid = silhouettes, lo = grooves and minor ticks, faint = what recedes.
+ */
+.hc {
+  position: relative;
+}
+
+.hc .iso-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.hc .iso-svg path,
+.hc .iso-svg circle {
+  vector-effect: non-scaling-stroke;
+}
+
+.hc .iso-fill {
+  fill: var(--plate);
+  stroke: none;
+}
+
+.hc .iso-shade,
+.hc .iso-top {
+  stroke: none;
+}
+
+.hc .iso-top {
+  fill: var(--plate);
+}
+
+.hc .iso-shade[data-shade="0"] {
+  fill: var(--figure-shade-0);
+}
+
+.hc .iso-shade[data-shade="1"] {
+  fill: var(--figure-shade-1);
+}
+
+.hc .iso-shade[data-shade="2"] {
+  fill: var(--figure-shade-2);
+}
+
+.hc .iso-shade[data-shade="3"] {
+  fill: var(--figure-shade-3);
+}
+
+.hc .iso-halo {
+  fill: var(--figure-halo);
+  stroke: none;
+  filter: blur(9px);
+  transform: translateY(3px);
+}
+
+.hc .iso-line {
+  fill: none;
+  stroke: var(--hairline-mid);
+  stroke-width: calc(var(--hairline-stroke) * 1px);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hc .iso-line[data-tone="hi"] {
+  stroke: var(--hairline-hi);
+}
+
+.hc .iso-line[data-tone="mid"] {
+  stroke: var(--hairline-edge);
+}
+
+.hc .iso-line[data-tone="lo"] {
+  stroke: var(--hairline-mid);
+}
+
+.hc .iso-line[data-tone="faint"] {
+  stroke: var(--hairline-lo);
+}
+
+.hc .iso-dots circle {
+  fill: var(--hairline-edge);
+  stroke: none;
+  opacity: 0.4;
+}
+
+.hc .iso-dots[data-tone="hi"] circle {
+  fill: var(--hairline-hi);
+  opacity: 1;
+}
+
+.hc .iso-dots[data-tone="mid"] circle {
+  opacity: 0.7;
+}
+
+.hc .iso-face-text {
+  fill: var(--hairline-mid);
+  font-family: var(--font-mono);
+  font-weight: var(--label-weight);
+  letter-spacing: var(--label-tracking);
+}
+
+/* The window and its drums: the one lit part */
+.hc .hc-well {
+  fill: var(--figure-shade-0);
+}
+
+.hc .hc-bezel {
+  fill: var(--plate);
+}
+
+.hc .hc-drum {
+  fill: var(--signal);
+}
+
+.hc .hc-digits {
+  fill: var(--on-signal);
+  font-family: var(--font-mono);
+  font-weight: var(--label-weight);
+  font-variant-numeric: tabular-nums;
+}
+
+.hc .hc-shadow {
+  stop-color: var(--film);
+}
+
+.hc .hc-curve {
+  fill: url("#hc-curve");
+}
+
+.hc .hc-spacer {
+  fill: var(--hairline-edge);
+}

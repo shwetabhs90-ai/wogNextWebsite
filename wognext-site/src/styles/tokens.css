@@ -26,6 +26,13 @@
   --hairline-lo: #dad9d4;
   --hairline-stroke: 0.9;
 
+  /* The anatomy hour counter's face tones: four sides by facing, warm like the paper */
+  --figure-shade-0: #dcdbd5;
+  --figure-shade-1: #e5e4df;
+  --figure-shade-2: #edece7;
+  --figure-shade-3: #f5f4f0;
+  --figure-halo: rgba(18, 20, 23, 0.14);
+
   /* Type */
   --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;

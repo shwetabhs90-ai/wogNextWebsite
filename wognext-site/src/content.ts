@@ -109,7 +109,7 @@ export const SAVINGS = {
   valueLabel: "Value each year (₹)",
   basis: "Based on 46 working weeks.",
   action: "Get a plan with these numbers",
-  fig: { n: 6, name: "Hour counter" },
+  fig: { n: 6, name: "Hour counter", hint: "Move the sliders" },
 };
 
 export const FAQ = {

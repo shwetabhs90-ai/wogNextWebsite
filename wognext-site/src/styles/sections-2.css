@@ -5,6 +5,11 @@
   row-gap: var(--s-8);
 }
 
+.savings-controls > *,
+.savings > * {
+  grid-column: 1 / -1;
+}
+
 .savings-controls {
   grid-column: 1 / 6;
   display: grid;
@@ -56,8 +61,21 @@
   top: calc(var(--header-h) + var(--s-6));
 }
 
-.counter-placeholder {
-  aspect-ratio: 5 / 4;
+.counter-card {
+  display: grid;
+  gap: var(--s-4);
+  padding: var(--s-5);
+}
+
+.counter-corners {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s-4);
+}
+
+.counter-value {
+  color: var(--ink-2);
 }
 
 /* ---------- FAQ ---------- */
@@ -224,6 +242,39 @@
   .savings-figure,
   .faq-title {
     position: static;
+  }
+
+  /* On one column the counter sits between the lead and the sliders, in view while they move */
+  .savings {
+    row-gap: var(--s-7);
+  }
+
+  .savings-controls {
+    display: contents;
+  }
+
+  .savings-head {
+    order: 1;
+  }
+
+  .savings-figure {
+    order: 2;
+  }
+
+  .sliders {
+    order: 3;
+  }
+
+  .readout {
+    order: 4;
+  }
+
+  .readout-basis {
+    order: 5;
+  }
+
+  .savings-action {
+    order: 6;
   }
 
   .faq-title {

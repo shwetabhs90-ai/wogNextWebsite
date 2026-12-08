@@ -1,0 +1,162 @@
+import { useEffect, useMemo, useRef } from "react";
+import { formatRupees, hoursPerYear, valuePerYear, type Inputs } from "../model";
+import { COUNTER, COUNTER_SVG } from "./counter-art";
+import "./counter.css";
+
+type Props = { inputs: Inputs; fig: number; title: string; hint: string };
+
+const STIFF = 140; // the drums' spring: a short roll with a small settle
+const DAMP = 2 * Math.sqrt(STIFF) * 0.72;
+
+const digitsOf = (n: number) =>
+  Array.from({ length: COUNTER.drums }, (_, i) => Math.floor(Math.round(n) / 10 ** i) % 10);
+
+const turnOf = (rate: number) => {
+  const { min, max, from, span } = COUNTER.rate;
+  const share = Math.min(1, Math.max(0, (rate - min) / (max - min)));
+  return (from + share * span) * 360;
+};
+
+/**
+ * FIG. 6, the hour counter. Six drums show the working hours freed each year, from the same model
+ * as the readout (46 x people x hours). Each drum rolls the short way to its digit on a spring.
+ * The rate dial's needle shows the cost of an hour. It rests off screen and under reduced motion.
+ */
+export function HourCounter({ inputs, fig, title, hint }: Props) {
+  const host = useRef<HTMLDivElement>(null);
+  const hours = hoursPerYear(inputs);
+  const value = valuePerYear(inputs);
+  const art = useMemo(() => ({ __html: COUNTER_SVG }), []);
+
+  // Live state kept out of React: positions, velocities, targets, and the loop.
+  const live = useRef({
+    pos: new Array(COUNTER.drums).fill(0) as number[],
+    vel: new Array(COUNTER.drums).fill(0) as number[],
+    goal: new Array(COUNTER.drums).fill(0) as number[],
+    needle: turnOf(inputs.rate),
+    needleGoal: turnOf(inputs.rate),
+    frame: 0,
+    last: 0,
+    visible: false,
+    seen: false,
+    drums: [] as SVGGElement[],
+    needleEl: null as SVGPathElement | null,
+  });
+
+  const draw = () => {
+    const s = live.current;
+    s.drums.forEach((el, i) => {
+      const q = ((s.pos[i] % 10) + 10) % 10;
+      el.setAttribute("transform", `translate(0 ${(-q * COUNTER.pitch).toFixed(2)})`);
+    });
+    s.needleEl?.setAttribute("transform", `rotate(${s.needle.toFixed(2)})`);
+  };
+
+  const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const tick = (now: number) => {
+    const s = live.current;
+    const dt = s.last ? Math.min((now - s.last) / 1000, 1 / 30) : 1 / 60;
+    s.last = now;
+    let moving = false;
+    for (let i = 0; i < COUNTER.drums; i++) {
+      for (let step = 0; step < 4; step++) {
+        s.vel[i] += ((s.goal[i] - s.pos[i]) * STIFF - s.vel[i] * DAMP) * (dt / 4);
+        s.pos[i] += s.vel[i] * (dt / 4);
+      }
+      if (Math.abs(s.goal[i] - s.pos[i]) < 0.002 && Math.abs(s.vel[i]) < 0.002) {
+        s.pos[i] = s.goal[i];
+        s.vel[i] = 0;
+      } else moving = true;
+    }
+    s.needle += (s.needleGoal - s.needle) * (1 - Math.exp(-dt / 0.12));
+    if (Math.abs(s.needleGoal - s.needle) < 0.05) s.needle = s.needleGoal;
+    else moving = true;
+    draw();
+    s.frame = moving && s.visible ? requestAnimationFrame(tick) : 0;
+  };
+
+  const run = () => {
+    const s = live.current;
+    if (still()) {
+      s.pos = [...s.goal];
+      s.vel.fill(0);
+      s.needle = s.needleGoal;
+      draw();
+      return;
+    }
+    if (!s.frame && s.visible) {
+      s.last = 0;
+      s.frame = requestAnimationFrame(tick);
+    }
+  };
+
+  // Find the live parts once, and watch whether the figure is on screen.
+  useEffect(() => {
+    const s = live.current;
+    const root = host.current;
+    if (!root) return;
+    s.drums = Array.from({ length: COUNTER.drums }, (_, i) => root.querySelector<SVGGElement>(`[data-drum="${i}"]`)!);
+    s.needleEl = root.querySelector<SVGPathElement>('[data-part="needle"]');
+    draw();
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        s.visible = entry.isIntersecting;
+        if (s.visible && !s.seen) {
+          s.seen = true; // first sight: the drums roll up from zero
+          setGoals(hoursPerYear(inputsRef.current));
+        }
+        if (s.visible) run();
+        else if (s.frame) {
+          cancelAnimationFrame(s.frame);
+          s.frame = 0;
+        }
+      },
+      { rootMargin: "80px 0px" },
+    );
+    io.observe(root);
+    return () => {
+      io.disconnect();
+      if (s.frame) cancelAnimationFrame(s.frame);
+      s.frame = 0;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const inputsRef = useRef(inputs);
+  inputsRef.current = inputs;
+
+  // Each drum takes the short way round to its new digit.
+  const setGoals = (n: number) => {
+    const s = live.current;
+    digitsOf(n).forEach((d, i) => {
+      const here = ((s.goal[i] % 10) + 10) % 10;
+      const step = ((d - here + 15) % 10) - 5;
+      s.goal[i] += step;
+    });
+  };
+
+  useEffect(() => {
+    const s = live.current;
+    s.needleGoal = turnOf(inputs.rate);
+    if (s.seen) setGoals(hours);
+    run();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hours, inputs.rate]);
+
+  return (
+    <figure className="plate counter-card" aria-label={`Fig. ${fig}, ${title}: ${hours} hours a year`}>
+      <div className="counter-corners" aria-hidden="true">
+        <span className="label">Fig. {fig}</span>
+        <span className="label">{title}</span>
+      </div>
+      <div ref={host} className="hc" dangerouslySetInnerHTML={art} />
+      <div className="counter-corners">
+        <span className="label">{hint}</span>
+        <span className="number counter-value" aria-live="polite">
+          {formatRupees(value)}
+        </span>
+      </div>
+    </figure>
+  );
+}

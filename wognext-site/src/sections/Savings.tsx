@@ -1,9 +1,8 @@
-import type { ReactNode } from "react";
 import { Button } from "../components/Button";
-import { FigCaption } from "../components/Figure";
 import { Section } from "../components/Section";
 import { Slider } from "../components/Slider";
 import { SAVINGS } from "../content";
+import { HourCounter } from "../figures/HourCounter";
 import {
   SLIDERS,
   formatNumber,
@@ -17,10 +16,9 @@ type Props = {
   inputs: Inputs;
   onChange: (next: Inputs) => void;
   onPlan: () => void;
-  figure?: ReactNode;
 };
 
-export function Savings({ inputs, onChange, onPlan, figure }: Props) {
+export function Savings({ inputs, onChange, onPlan }: Props) {
   const set = (key: keyof Inputs) => (v: number) => onChange({ ...inputs, [key]: v });
   return (
     <Section id="savings" name={SAVINGS.name} labelledBy="savings-title">
@@ -51,18 +49,13 @@ export function Savings({ inputs, onChange, onPlan, figure }: Props) {
           </dl>
           <p className="readout-basis">{SAVINGS.basis}</p>
 
-          <div>
+          <div className="savings-action">
             <Button onClick={onPlan}>{SAVINGS.action}</Button>
           </div>
         </div>
 
         <div className="savings-figure">
-          {figure ?? (
-            <figure className="fig">
-              <div className="plate counter-placeholder" />
-              <FigCaption n={SAVINGS.fig.n} name={SAVINGS.fig.name} />
-            </figure>
-          )}
+          <HourCounter inputs={inputs} fig={SAVINGS.fig.n} title={SAVINGS.fig.name} hint={SAVINGS.fig.hint} />
         </div>
       </div>
     </Section>

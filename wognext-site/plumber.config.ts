@@ -18,6 +18,7 @@ export default {
         `${T}--signal-hover`, // main button on hover, 6 % darker
         `${T}--on-signal`, // text on red
         `${T}--hairline-*`, // the line figures, light theme
+        `${T}--figure-*`, // the hour counter's four face tones and its halo
       ],
     },
     spacing: {
