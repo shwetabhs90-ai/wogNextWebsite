@@ -239,6 +239,18 @@ export function slotOf(p: { u: number; v: number }): string {
 
 // ---------- Parts the page moves ----------
 
+/**
+ * EE5: the drive motor's knurled knob at the near end (it runs along +y from the motor, toward the
+ * viewer): its end face's centre and radius, and the index mark on that face, turned `deg` from
+ * straight up, from the boss (r 2.2) to near the rim. The build draws it at 0; the page turns it.
+ */
+export const KNOB = { x: BELT.x0, y: FRAME.front + FRAME.t + 10 + 46, z: DRUM_Z, r: 5, len: 6.5 };
+export function knobMarkD(deg: number): string {
+  const a = (deg * Math.PI) / 180;
+  const p = (r: number): k.Point3 => [KNOB.x + r * Math.sin(a), KNOB.y, KNOB.z + r * Math.cos(a)];
+  return k.segment(p(2.2), p(4.2), P);
+}
+
 /** The belt's seams on its top run, `offset` units along (they repeat every SEAM). */
 export const SEAM = 62;
 export function seamD(offset: number): string {

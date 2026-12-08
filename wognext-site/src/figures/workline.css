@@ -350,3 +350,34 @@
 .motion .wl .iso-line {
   transition: stroke var(--dur) var(--ease);
 }
+
+/* EE5: the drive knob's button, a square over the drawn knob (WorkLine.tsx places it). It shows only
+   its focus ring. Phones frame one station at a time, with the knob out of view, and under reduced
+   motion the line stands still: there it is not offered. */
+.wl-stage {
+  position: relative;
+}
+
+.wl-knob {
+  position: absolute;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.wl-knob:focus-visible {
+  outline: var(--focus-ring) solid var(--ink);
+  outline-offset: var(--focus-offset);
+}
+
+:root:not(.motion) .wl-knob {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .wl-knob {
+    display: none;
+  }
+}

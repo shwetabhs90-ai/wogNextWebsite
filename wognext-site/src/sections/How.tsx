@@ -321,7 +321,7 @@ export function How() {
         <div ref={figureRef}>
           {near ? (
             <Suspense fallback={waiting}>
-              <WorkLine step={step} picked={picked} fig={HOW.fig.n} title={HOW.fig.name} hint={HOW.fig.hint} want={want} onTray={setActive} onPick={pick} />
+              <WorkLine step={step} picked={picked} fig={HOW.fig.n} title={HOW.fig.name} hint={HOW.fig.hint} belt={HOW.belt} want={want} onTray={setActive} onPick={pick} />
             </Suspense>
           ) : (
             waiting

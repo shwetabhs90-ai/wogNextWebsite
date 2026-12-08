@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { BEAT, LINE, LOOP, READOUT, STATIONS, ease, nextAction, nextActionFor, trayAtStation, type Station } from "../workline.model";
 import { WORKLINE_SVG } from "./workline-art";
 import { mountLine } from "./workline-engine";
-import { HEIGHT, P, STATION_BOX, WIDTH, phoneFrame } from "./workline-geometry";
+import { HEIGHT, KNOB, P, STATION_BOX, WIDTH, knobMarkD, phoneFrame } from "./workline-geometry";
+import { curveFn } from "./workline-motion";
 import { iso } from "./workline-kit";
 import { WorkLineFrame } from "./workline-frame";
 import "./workline.css";
@@ -20,7 +21,29 @@ type Props = {
   onTray?: (task: string) => void;
   /** A station clicked on the drawing: pick its step (W2). */
   onPick?: (step: number) => void;
+  /** EE5: the drive knob's name, and the hint for each belt speed (1×, 2×, held). */
+  belt?: { label: string; states: readonly string[] };
 };
+
+/**
+ * EE5: the drive knob. Each click takes the belt to its next speed, 1×, 2×, held and round again: the
+ * knob turns a detent (45°) in a beat, the belt eases to its new speed over 2 beats, and the hint says
+ * the speed for 8 beats.
+ */
+const SPEEDS = [1, 2, 0];
+const DETENT = 45;
+/** The knob's button: a square over the knob (in the drawing's units), larger than the knob so a finger finds it. */
+const KNOB_HIT = (() => {
+  const pts: number[][] = [];
+  for (const y of [KNOB.y - KNOB.len, KNOB.y]) for (const a of [0, 90, 180, 270]) pts.push(iso([KNOB.x + KNOB.r * Math.sin((a * Math.PI) / 180), y, KNOB.z + KNOB.r * Math.cos((a * Math.PI) / 180)], P));
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const side = 28;
+  const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
+  return { left: pct(cx - side / 2, WIDTH), top: pct(cy - side / 2, HEIGHT), width: pct(side, WIDTH), height: pct(side, HEIGHT) };
+})();
 
 /** W2: which drawn parts belong to each station, by the build's item names. */
 const PARTS: Record<Station, string[]> = {
@@ -67,7 +90,7 @@ const STILL: Record<Station, number> = {
  * carriage and gauge, the pushers, the press, the gantry and the adoption gauge. It runs only while
  * on screen, and holds a still pose per step under reduced motion.
  */
-export function WorkLine({ step, picked, fig, title, hint, want, onTray, onPick }: Props) {
+export function WorkLine({ step, picked, fig, title, hint, want, onTray, onPick, belt }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const station = STATIONS[step % STATIONS.length];
   const [readout, setReadout] = useState(() => READOUT[station](trayAtStation(station, 0).task));
@@ -88,7 +111,16 @@ export function WorkLine({ step, picked, fig, title, hint, want, onTray, onPick 
     draw: (() => {}) as (t: number) => void,
     readout: "",
     tray: "",
+    // EE5: the belt's speed (a share of real time) easing from one detent's speed to the next, and the knob.
+    speed: 1,
+    ramp: null as null | { from: number; to: number; start: number },
+    knob: 0,
+    turn: null as null | { from: number; to: number; start: number },
+    mark: null as SVGPathElement | null,
+    start: () => {},
   });
+  const [gear, setGear] = useState(0);
+  const [flash, setFlash] = useState<string | null>(null);
   const trayRef = useRef(onTray);
   trayRef.current = onTray;
   const pickRef = useRef(onPick);
@@ -141,17 +173,33 @@ export function WorkLine({ step, picked, fig, title, hint, want, onTray, onPick 
       }
     };
 
+    s.mark = svg.querySelector<SVGPathElement>('[data-part="drive-knob"]');
+    const outEase = curveFn("--ease-out");
     // The frame loop: real time, or a quick eased run to the next action of a picked station.
     const tick = (now: number) => {
       // Real time, so a slow device keeps the machine's pace; a long gap (a tab put away) is not run through.
       const dt = s.last ? Math.min((now - s.last) / 1000, 0.25) : 1 / 60;
       s.last = now;
       const before = s.t;
+      // EE5: the speed eases to the knob's new setting over 2 beats; the knob turns its detent in a beat.
+      if (s.ramp) {
+        if (s.ramp.start < 0) s.ramp.start = now;
+        const share = Math.min(1, (now - s.ramp.start) / (2 * BEAT * 1000));
+        s.speed = s.ramp.from + (s.ramp.to - s.ramp.from) * ease(share);
+        if (share >= 1) s.ramp = null;
+      }
+      if (s.turn) {
+        if (s.turn.start < 0) s.turn.start = now;
+        const share = Math.min(1, (now - s.turn.start) / (BEAT * 1000));
+        s.knob = s.turn.from + (s.turn.to - s.turn.from) * outEase(share);
+        s.mark?.setAttribute("d", knobMarkD(s.knob));
+        if (share >= 1) s.turn = null;
+      }
       if (s.rush) {
         const share = Math.min(1, (now - s.rush.start) / (s.rush.dur * 1000));
         s.t = s.rush.from + (s.rush.to - s.rush.from) * ease(share);
         if (share >= 1) s.rush = null;
-      } else s.t += dt;
+      } else s.t += dt * s.speed;
       s.belt += (s.t - before) * LINE.speed;
       if (s.t > LOOP * 1000) s.t -= LOOP * 1000;
       // Phones: follow the selected station's framing (step 02's moves with its active pusher).
@@ -162,7 +210,9 @@ export function WorkLine({ step, picked, fig, title, hint, want, onTray, onPick 
         svg.setAttribute("viewBox", s.view.map((v) => v.toFixed(1)).join(" "));
       }
       s.draw(s.t);
-      s.frame = s.visible && !s.still ? requestAnimationFrame(tick) : 0;
+      // Held and at rest, the loop sleeps until the knob or a step wakes it.
+      const resting = s.speed === 0 && !s.ramp && !s.turn && !s.rush;
+      s.frame = s.visible && !s.still && !resting ? requestAnimationFrame(tick) : 0;
     };
     const start = () => {
       if (s.frame || !s.visible || s.still || document.hidden) return;
@@ -173,6 +223,7 @@ export function WorkLine({ step, picked, fig, title, hint, want, onTray, onPick 
       if (s.frame) cancelAnimationFrame(s.frame);
       s.frame = 0;
     };
+    s.start = start;
 
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const phone = window.matchMedia(PHONE);
@@ -234,6 +285,8 @@ export function WorkLine({ step, picked, fig, title, hint, want, onTray, onPick 
       }
     }
     s.draw(s.t);
+    // Held, the loop sleeps; a new step wakes it so a phone's framing can glide to the station.
+    s.start();
   }, [station]);
 
   // Someone picked a step: play that station's next action, running there quickly if it's far off.
@@ -247,6 +300,7 @@ export function WorkLine({ step, picked, fig, title, hint, want, onTray, onPick 
     // A quick run there: 3 to 11 beats, longer the further it is, in whole beats.
     const run = Math.min(11, Math.max(3, Math.round((0.35 + span * 0.04) / BEAT)));
     s.rush = { from: s.t, to: s.t + span, start: performance.now(), dur: run * BEAT };
+    s.start();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [picked]);
 
@@ -264,12 +318,36 @@ export function WorkLine({ step, picked, fig, title, hint, want, onTray, onPick 
     }
     const run = Math.min(11, Math.max(3, Math.round((0.35 + span * 0.04) / BEAT)));
     s.rush = { from: s.t, to: s.t + span, start: performance.now(), dur: run * BEAT };
+    s.start();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [want?.n]);
 
+  // EE5: the knob takes the belt to its next speed, and the hint says which for 8 beats.
+  const flashTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(flashTimer.current), []);
+  const shift = () => {
+    const s = live.current;
+    const next = (gear + 1) % SPEEDS.length;
+    setGear(next);
+    // Each ramp starts on the next frame, on the loop's own clock.
+    s.ramp = { from: s.speed, to: SPEEDS[next], start: -1 };
+    s.turn = { from: s.knob, to: s.knob + DETENT, start: -1 };
+    s.start();
+    if (belt) {
+      setFlash(belt.states[next]);
+      window.clearTimeout(flashTimer.current);
+      flashTimer.current = window.setTimeout(() => setFlash(null), 8 * BEAT * 1000);
+    }
+  };
+
   return (
-    <WorkLineFrame fig={fig} title={title} hint={hint} readout={readout}>
-      <div ref={host} className="wl" data-lit={station} dangerouslySetInnerHTML={art} />
+    <WorkLineFrame fig={fig} title={title} hint={flash ?? hint} readout={readout}>
+      <div className="wl-stage">
+        <div ref={host} className="wl" data-lit={station} dangerouslySetInnerHTML={art} />
+        {belt && (
+          <button type="button" className="wl-knob" style={KNOB_HIT} aria-label={`${belt.label}: ${belt.states[gear]}`} onClick={shift} />
+        )}
+      </div>
     </WorkLineFrame>
   );
 }

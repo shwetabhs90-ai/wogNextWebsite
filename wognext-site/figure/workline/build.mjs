@@ -190,7 +190,11 @@ function conveyor() {
   mTurn("motor.can", [[8, mr], [34, mr]], {}, L(G.ribsOf(Fm, 11, 31, mr, 26, P, { seams: true }), { tone: "lo" }));
   mBox("motor.terminal", plan(mx - 4, mx + 4, my + 16, my + 26, 1), W.DRUM_Z + mr, 5, {}, D([at([mx - 2, my + 18, W.DRUM_Z + mr + 5]), at([mx + 2, my + 24, W.DRUM_Z + mr + 5])], { size: 0.45 }));
   mTurn("motor.cap", [[34, mr - 1], [38, mr - 1], [39.5, mr - 2.5, 1]], {});
-  mTurn("motor.knob", [[39.5, 5], [46, 5]], {}, L(G.ribsOf(Fm, 40, 45.6, 5, 22, P), { tone: "lo" }) + L(G.circleOf(Fm, 46, 2.2, P), { tone: "lo" }));
+  // The knob's end face carries an index mark from its boss toward the rim, which the page turns a
+  // detent (45°) for each speed (EE5); W.KNOB is this knob's end face.
+  if (W.KNOB.x !== mx || W.KNOB.y !== my + 46 || W.KNOB.z !== W.DRUM_Z) throw new Error("W.KNOB is off the drawn knob");
+  const mark = `<path class="iso-line" data-tone="hi" data-free="end" data-part="drive-knob" style="stroke-width:1.1" d="${W.knobMarkD(0)}"/>`;
+  mTurn("motor.knob", [[39.5, 5], [46, 5]], {}, L(G.ribsOf(Fm, 40, 45.6, 5, 22, P), { tone: "lo" }) + L(G.circleOf(Fm, 46, 2.2, P), { tone: "lo" }) + mark);
   put("motor", [mx, my + 20, W.DRUM_Z], mSvg.join(""), mShapes, { layer: "conveyor" });
 }
 
