@@ -64,7 +64,7 @@ Google Fonts request.
 
 ### Space, grid, shape
 
-- 4 px base: 4, 8, 12, 16, 24, 32, 48, 64, 96, 128. Section padding 112 px desktop, 72 px mobile.
+- 4 px base: 4, 8, 12, 16, 24, 32, 48, 64, 96. Section padding 112 px desktop, 72 px mobile.
 - Container 1240 px, 12 columns, 24 px gutter, 32 px side margin (20 px under 640px).
 - Each section starts with a full-width `--rule` line and a mono label on it (`SERVICES`, no numbers).
 - Vary the layout from section to section (see section 4). The same label-left, text-right split must not repeat
