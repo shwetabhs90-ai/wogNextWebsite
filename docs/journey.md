@@ -253,6 +253,34 @@ so it undid that work for one commit; 44d3b91 put it back.
 ### Media hooks
 - The B1 sheet's phone rows: the trace finishing off-screen before, playing in view after.
 
+### The page as paper, a missing sheet, and small things for the curious (2026-12-09)
+
+**The itch:** the owner asked neon for easter eggs "and such"; the art director kept the ones that mean
+something to a buyer (`docs/EGGS.md`). The biggest is plain utility: buyers save vendor pages as PDFs to
+forward to whoever signs, and the page printed as 12 sheets of blank pin space, empty figure frames and one
+How-it-works step.
+
+**What changed:**
+- Print (A1): an A4 stylesheet and print-only stand-ins. The hero prints as a poster with the still hands,
+  all four steps print with both tables, the visitor's own calculator figures print as a ruled table, every
+  FAQ answer is open, and the brief starts a page as a blank form with the address.
+- 404 (A3): an unknown address gets "FIG. 404 · Missing sheet" on the site's paper, with no script.
+- The brief (EE4) is numbered per visitor and stamped "Drafted" when sent; coming back turns a fresh sheet.
+- A console plate (A4) and a colophon comment at the top of the page source (EE9), with no tool names.
+- On 22 Dec and 1 Nov (EE8) the colophon gains one line about the hero's two sources.
+- The share picture and clip were re-rendered from the final hero; the picture is now a 135 KB JPEG.
+
+**Dead ends:** the brief's ruled lines printed as two grey smears. Chrome prints a textarea as its own
+control, and a repeating gradient turns to smears in the PDF, so on paper the lines are five real hairlines.
+Redefining spacing tokens for print confused the design checker, so print now sets the spacing directly.
+
+**Proof:** `docs/shots/print/wognext-a4.pdf` (Chrome's print to PDF, every page looked at),
+`docs/shots/eggs/` (404, the brief's stamp, the anniversary line, the console plate), `docs/shots/og/`.
+The 404 was checked on a build served by wrangler: / 200, unknown paths 404 with this page.
+
+### Media hooks
+- The PDF's page sheet beside the old print; the 404 at 1440 and 390.
+
 ## Open gaps
 - Proof that only WogNext can supply: trainer names, a city, a phone number, named clients, a sample agenda, prices.
 - A booking link, so "Get a plan for your team" can go straight to a calendar.
@@ -266,6 +294,8 @@ so it undid that work for one commit; 44d3b91 put it back.
   each deploy).
 
 ## Shipped · 2026-W50
+- The page prints as an A4 document a buyer can forward, and a mistyped link lands on a missing sheet,
+  not a blank page ([The page as paper](#the-page-as-paper-a-missing-sheet-and-small-things-for-the-curious-2026-12-09)).
 - The brief, the FAQ, the header and the footer answer your hand: the calculator's trace plays where you can
   see it, an empty brief points at its first line, the phone menu closes when you move on
   ([The end of the page answers your hand](#the-end-of-the-page-answers-your-hand-2026-12-09)).
