@@ -63,7 +63,7 @@
   --gap: clamp(12px, 1.5cqw, 24px); /* between the two fingertips */
   /* Measured in the sources: the fingertips, and each hand's length from wrist to tip */
   --hand-tip-x: 0.9981; /* Adam's index tip, as a share of his image's width and height */
-  --hand-tip-y: 0.4417;
+  --hand-tip-y: 0.4428;
   --hand-ratio: 0.2889; /* his image's height over its width (446 / 1544) */
   --robot-tip-x: 0.0319; /* the robot's index tip in hero-wide (2.5:1), at rest; the page doesn't follow its reach */
   --robot-tip-y: 0.488;

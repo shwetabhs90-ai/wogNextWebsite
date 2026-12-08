@@ -49,7 +49,8 @@ uniform vec2 uLight;     // the light's position, in CSS px of the canvas
 uniform float uReveal;   // 0 -> 1: how far the engrave-in has run
 uniform float uWarm;     // 0 -> 1 -> 0 at the spark
 uniform vec2 uTip;       // the fingertip, as shares of the picture
-uniform float uWrist;    // the wrist's x, as a share of the picture
+uniform float uWrist;
+uniform float uContour;  // the contour's half-width in CSS px    // the wrist's x, as a share of the picture
 uniform vec3 uInk;
 uniform float uPeriod;   // the line spacing in CSS px
 uniform float uSdfCss;   // CSS px of distance per unit of the texture's distance channel
@@ -70,8 +71,8 @@ void main() {
   float px1 = max(fwidth(dist), 1e-4);              // one device pixel, in CSS px
   if (dist > 1.5) { gl_FragColor = vec4(0.0); return; }
   float cover = clamp(0.5 - dist / px1, 0.0, 1.0);
-  // The engraved contour: one line 1.25 CSS px wide on the silhouette
-  float contour = clamp((0.625 - abs(dist)) / px1 + 0.5, 0.0, 1.0);
+  // The engraved contour: one line on the silhouette, 1.25 CSS px wide (0.75 of that on a phone-sized hand)
+  float contour = clamp((uContour - abs(dist)) / px1 + 0.5, 0.0, 1.0);
 
   // Light: a soft normal from the tone, lit from the light's position above the page.
   vec2 px = 2.5 / uSize;
@@ -146,7 +147,7 @@ export function EngravedHand({ tone, still, width, height, tip, wrist, reveal, w
     const u = (name: string) => gl.getUniformLocation(prog, name);
     const U = {
       size: u("uSize"), dpr: u("uDpr"), light: u("uLight"), reveal: u("uReveal"),
-      warm: u("uWarm"), tip: u("uTip"), ink: u("uInk"), period: u("uPeriod"), sdf: u("uSdfCss"), wrist: u("uWrist"),
+      warm: u("uWarm"), tip: u("uTip"), ink: u("uInk"), period: u("uPeriod"), sdf: u("uSdfCss"), wrist: u("uWrist"), contour: u("uContour"),
     };
     const inkHex = getComputedStyle(el).getPropertyValue("--ink").trim() || "#121417";
     const rgb = [1, 3, 5].map((i) => parseInt(inkHex.slice(i, i + 2), 16) / 255);
@@ -197,6 +198,7 @@ export function EngravedHand({ tone, still, width, height, tip, wrist, reveal, w
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform2f(U.size, w, h);
       gl.uniform1f(U.period, spacing(w));
+      gl.uniform1f(U.contour, w < 560 ? 0.625 * 0.75 : 0.625);
       gl.uniform1f(U.sdf, (2 * SDF_RANGE * w) / width);
       gl.uniform1f(U.dpr, dpr);
       gl.uniform2f(U.light, light.x, light.y);
