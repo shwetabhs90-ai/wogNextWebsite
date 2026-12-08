@@ -206,6 +206,7 @@
   display: grid;
   justify-items: center;
   gap: var(--s-1);
+  margin-top: var(--s-3); /* at least 24 px of paper under the robot's lowest fingertips */
   margin-bottom: var(--s-6);
   text-align: center;
 }

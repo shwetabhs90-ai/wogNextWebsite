@@ -1,43 +1,36 @@
-// The hero's opening captured in real time with the browser's own screencast (a frame per paint,
-// timestamped), then cut at exact milliseconds after the timeline's start.
+// The hero's opening as a frame strip, each frame a direct screenshot taken at an exact moment on the
+// page's own clock (ms after the timeline's start), one fresh load per frame. (A screencast was tried:
+// it drops frames while the whole hero repaints during the wave, so its strips showed stale frames.)
 //   node scripts/film-strip.mjs <name> <width> [ms list] [reduced]
 import { chromium } from "playwright-core";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 
-const [name, width = "1440", list = "0,500,1500,2000,3250,4500,4750,5750,6250", reduced] = process.argv.slice(2);
+const [name, width = "1440", list = "0,250,500,1000,1500,2500,3250,3437,3625,4250", reduced] = process.argv.slice(2);
 const out = "../docs/shots/hero-story";
 mkdirSync(out, { recursive: true });
 const w = Number(width);
 const h = w >= 1000 ? 900 : 844;
-// the real GPU (Metal), so the WebGL drawings render at their true pace
+// the real GPU (Metal), so the WebGL drawing runs at its true pace
 const b = await chromium.launch({ channel: "chrome", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
-const ctx = await b.newContext({ viewport: { width: w, height: h }, reducedMotion: reduced ? "reduce" : "no-preference" });
-const p = await ctx.newPage();
-const cdp = await ctx.newCDPSession(p);
-const frames = [];
-cdp.on("Page.screencastFrame", async (f) => {
-  frames.push({ t: f.metadata.timestamp * 1000, data: f.data });
-  await cdp.send("Page.screencastFrameAck", { sessionId: f.sessionId }).catch(() => {});
-});
-await cdp.send("Page.startScreencast", { format: "png", maxWidth: w, maxHeight: h, everyNthFrame: 1 });
-await p.goto("http://localhost:5481/", { waitUntil: "domcontentloaded" });
-await p.waitForTimeout(7500);
-const t0 = await p.evaluate(() => performance.timeOrigin + (window.__heroT0 ?? 0));
-await cdp.send("Page.stopScreencast");
-await b.close();
 const files = [];
 for (const ms of list.split(",").map(Number)) {
-  const target = t0 + ms;
-  // the frame on screen at that moment: the last one painted at or before it
-  const before = frames.filter((f) => f.t <= target + 8);
-  // at 0 ms nothing may have painted yet: take the first frame painted after the start
-  const f = ms === 0 ? frames.find((x) => x.t >= target) ?? frames[0] : before.length ? before[before.length - 1] : frames[0];
+  const ctx = await b.newContext({ viewport: { width: w, height: h }, reducedMotion: reduced ? "reduce" : "no-preference" });
+  const p = await ctx.newPage();
+  await p.goto("http://localhost:5481/", { waitUntil: "domcontentloaded" });
+  const at = await p.evaluate(async (ms) => {
+    await new Promise((r) => { const k = () => (window.__heroT0 || document.querySelector(".hero[data-still]") ? r() : setTimeout(k, 2)); k(); });
+    const t0 = window.__heroT0 ?? performance.now();
+    await new Promise((r) => { const k = (now) => (now - t0 >= ms - 8 ? r() : requestAnimationFrame(k)); requestAnimationFrame(k); });
+    return Math.round(performance.now() - t0);
+  }, ms);
   const file = `${out}/${name}-${w}-${String(ms).padStart(4, "0")}.png`;
-  writeFileSync(file, Buffer.from(f.data, "base64"));
+  await p.screenshot({ path: file });
+  if (Math.abs(at - ms) > 20) console.log(`  ${ms} ms taken at ${at} ms`);
   files.push(file);
+  await ctx.close();
 }
-console.log(`${frames.length} frames over ${((frames.at(-1).t - frames[0].t) / 1000).toFixed(2)} s`);
+await b.close();
 execFileSync("python3", ["-I", "-c", `
 import sys
 from PIL import Image, ImageDraw

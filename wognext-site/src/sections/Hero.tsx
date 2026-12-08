@@ -28,6 +28,7 @@ const TIMING = {
   arrive: 0 * BEAT, // Adam engraves in and the machine's mosaic settles, together
   present: 8 * BEAT, // both hands present; the video takes over from frame 0
   humanReaches: 12 * BEAT, // after 2 beats of stillness: Adam's index lifts toward the gap
+  prefetch: 11 * BEAT, // the film seeks to its start one beat early (the canvas holds frame 0), so it plays on the beat
   machineAnswers: 12 * BEAT, // the film plays from its red-leaves-board frame at 2×
   contact: 26 * BEAT, // red at the tip (synced to the video's own time): the wave pulls, then leaves
   settle: 34 * BEAT, // at rest; the film loops at 1×
@@ -120,7 +121,7 @@ export function Hero() {
   const video = useRef<HTMLVideoElement>(null);
   const ring = useRef<SVGCircleElement>(null);
   const crest = useRef<HTMLSpanElement>(null);
-  const { poster } = useFilm();
+  const { poster, small } = useFilm(); // the film swaps to its small cut under 640 px
   const reached = (s: Stage) => stage >= at(s);
 
   const band = () => root.current?.querySelector<HTMLElement>(".creation-in") ?? null;
@@ -218,15 +219,22 @@ export function Hero() {
     };
   }, [run, clock]);
 
-  // The machine: held on frame 0 while it settles, then driven; back to 1× at the settle.
+  // The machine: held on frame 0 while it settles, then driven; back to 1× at the settle. One beat before
+  // it plays, it seeks to its start while the canvas keeps showing frame 0, so the seek costs no time.
   useEffect(() => {
     const v = video.current;
     if (!v) return;
     if (stage < at("humanReaches")) {
       v.pause();
-      v.currentTime = 0;
+      if (stage < at("present")) v.currentTime = 0;
+      if (stage === at("present") && !skipped) {
+        const id = window.setTimeout(() => {
+          v.currentTime = ANSWER.startAt;
+        }, TIMING.prefetch - TIMING.present);
+        return () => clearTimeout(id);
+      }
     } else if (stage === at("humanReaches") && !skipped) {
-      v.currentTime = ANSWER.startAt;
+      if (Math.abs(v.currentTime - ANSWER.startAt) > 0.05) v.currentTime = ANSWER.startAt;
       v.playbackRate = ANSWER.rate;
       v.play().catch(() => {});
     } else if (stage === FINAL) {
@@ -235,31 +243,41 @@ export function Hero() {
     }
   }, [stage, skipped, still]);
 
-  // Contact from the video's own time when it exists, otherwise on the beat; each later loop sparks.
+  // Contact from the video's own time when it exists; each later loop sparks. One watcher for the whole
+  // run (it reads the skip through a ref): re-registering it as the stage changes would cancel it on the
+  // very beat the red arrives.
+  const skippedRef = useRef(skipped);
+  skippedRef.current = skipped;
   useEffect(() => {
-    if (still) return;
+    if (still || !FILM_EXISTS) return;
     const v = video.current as (HTMLVideoElement & { requestVideoFrameCallback?: (cb: (now: number, meta: { mediaTime: number }) => void) => number }) | null;
-    if (v && v.requestVideoFrameCallback && FILM_EXISTS) {
-      let last = 0;
-      let first = true;
-      let id = 0;
-      const watch = (_: number, meta: { mediaTime: number }) => {
-        if (last < RED_AT_TIP && meta.mediaTime >= RED_AT_TIP && !v.paused) {
-          if (first && !skipped) {
-            v.playbackRate = 1; // 2× only until the red reaches the tip
-            setStage((s) => Math.max(s, at("contact")));
-            contact();
-          } else fireRing(SPARK.loopRingTo);
-          first = false;
-        }
-        last = meta.mediaTime;
-        id = v.requestVideoFrameCallback!(watch);
-      };
-      id = v.requestVideoFrameCallback(watch);
-      return () => (v as unknown as { cancelVideoFrameCallback?: (id: number) => void }).cancelVideoFrameCallback?.(id);
-    }
-    if (stage === at("contact") && !skipped) contact(); // until the film lands
-  }, [stage, skipped, still, fireRing, contact]);
+    if (!v || !v.requestVideoFrameCallback) return;
+    let last = 0;
+    let first = true;
+    let id = 0;
+    const watch = (_: number, meta: { mediaTime: number }) => {
+      if (last < RED_AT_TIP && meta.mediaTime >= RED_AT_TIP && !v.paused) {
+        if (first && !skippedRef.current) {
+          v.playbackRate = 1; // 2× only until the red reaches the tip
+          setStage((s) => Math.max(s, at("contact")));
+          contact();
+        } else fireRing(SPARK.loopRingTo);
+        first = false;
+      }
+      last = meta.mediaTime;
+      id = v.requestVideoFrameCallback!(watch);
+    };
+    id = v.requestVideoFrameCallback(watch);
+    return () => (v as unknown as { cancelVideoFrameCallback?: (id: number) => void }).cancelVideoFrameCallback?.(id);
+  }, [still, run, small, fireRing, contact]); // a new video element when the film swaps to its small cut
+
+  // Without the film (or without requestVideoFrameCallback), contact is on the beat
+  useEffect(() => {
+    const v = video.current as (HTMLVideoElement & { requestVideoFrameCallback?: unknown }) | null;
+    if (still || skipped || stage !== at("contact")) return;
+    if (FILM_EXISTS && v?.requestVideoFrameCallback) return;
+    contact();
+  }, [stage, skipped, still, contact]);
 
   // The words are never displaced. A clip circle grows from the gap in step with the wave, uncovering the
   // underline under "pay off" and the hours, with a red hairline ring on its edge that fades in 2 beats.
@@ -371,6 +389,7 @@ export function Hero() {
               poster={poster}
               reveal={{ on: reached("arrive"), ms: ARRIVE.ms, instant: skipped }}
               warm={{ on: reached("contact") && !skipped, ms: WARM.ms }}
+              hold={!reached("humanReaches")}
               onReady={onReady}
             />
           )}

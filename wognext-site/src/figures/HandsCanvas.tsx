@@ -27,6 +27,8 @@ type Props = {
   poster?: string; // the film's first frame, until the video has one
   reveal: { on: boolean; ms: number; instant: boolean }; // the engrave-in and the mosaic, on one clock
   warm: { on: boolean; ms: number };
+  /** Keep showing the frame already drawn (the video may seek ahead while the hand settles) */
+  hold: boolean;
   onReady?: () => void;
 };
 
@@ -172,12 +174,14 @@ const hexToRgb = (hex: string, fallback: number[]) => {
   return /^#[0-9a-f]{6}$/i.test(h) ? [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) : fallback;
 };
 
-export function HandsCanvas({ adam, film, video, tone, toneSize, tip, wrist, poster, reveal, warm, onReady }: Props) {
+export function HandsCanvas({ adam, film, video, tone, toneSize, tip, wrist, poster, reveal, warm, hold, onReady }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const state = useRef({ prog: 0, from: 0, to: 0, at: 0, ms: 0, warmAt: -1e9, warmMs: 1 });
   const kick = useRef<() => void>(() => {});
   const ready = useRef(onReady);
   ready.current = onReady;
+  const holding = useRef(hold);
+  holding.current = hold;
 
   useEffect(() => {
     const el = canvas.current;
@@ -250,7 +254,10 @@ export function HandsCanvas({ adam, film, video, tone, toneSize, tip, wrist, pos
     let toneOk = false;
     let filmOk = false;
     let told = false;
-    const needFilm = Boolean(poster || video.current);
+    const hasVideo = Boolean(video.current);
+    const needFilm = Boolean(poster || hasVideo);
+    // The clock waits until both textures are on the GPU, the video's first frame included, so no upload
+    // lands inside the animation.
     const tell = () => {
       if (!told && toneOk && (filmOk || !needFilm)) {
         told = true;
@@ -276,16 +283,41 @@ export function HandsCanvas({ adam, film, video, tone, toneSize, tip, wrist, pos
     };
     toneImg.src = tone;
     let lastVideoTime = -1;
+    let videoSize = "";
+    // The first video frame allocates the texture (the costly upload); later frames reuse it.
+    const uploadVideo = (v: HTMLVideoElement) => {
+      const size = `${v.videoWidth}x${v.videoHeight}`;
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, filmTex);
+      if (size === videoSize) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGB, gl.UNSIGNED_BYTE, v);
+      else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v);
+      videoSize = size;
+      lastVideoTime = v.currentTime;
+    };
     const freshFilm = () => {
       const v = video.current;
-      if (v && v.readyState >= 2 && v.currentTime !== lastVideoTime) {
-        upload(1, filmTex, v);
-        lastVideoTime = v.currentTime;
-        filmOk = true;
-        tell();
-      }
+      if (!v || v.readyState < 2 || v.currentTime === lastVideoTime) return;
+      if (filmOk && holding.current) return; // keep frame 0 while the video seeks ahead
+      uploadVideo(v);
+      filmOk = true;
+      tell();
     };
-    if (poster) {
+    // Before the clock: the video's frame 0 goes up once, inside the gate
+    const firstFrame = () => {
+      const v = video.current;
+      if (!v || filmOk) return;
+      uploadVideo(v);
+      filmOk = true;
+      tell();
+      go();
+    };
+    const v0 = video.current;
+    if (v0) {
+      if (v0.readyState >= 2) firstFrame();
+      else v0.addEventListener("loadeddata", firstFrame, { once: true });
+    }
+    // The poster stands in only when there is no video
+    if (poster && !hasVideo) {
       const img = new Image();
       img.decoding = "async";
       img.onload = () => {
@@ -461,6 +493,7 @@ export function HandsCanvas({ adam, film, video, tone, toneSize, tip, wrist, pos
       v?.removeEventListener("play", go);
       v?.removeEventListener("seeked", go);
       v?.removeEventListener("loadeddata", go);
+      v0?.removeEventListener("loadeddata", firstFrame);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tone, poster]);
