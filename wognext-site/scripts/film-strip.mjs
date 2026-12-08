@@ -10,7 +10,8 @@ const out = "../docs/shots/hero-story";
 mkdirSync(out, { recursive: true });
 const w = Number(width);
 const h = w >= 1000 ? 900 : 844;
-const b = await chromium.launch({ channel: "chrome" });
+// the real GPU (Metal), so the WebGL drawings render at their true pace
+const b = await chromium.launch({ channel: "chrome", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
 const ctx = await b.newContext({ viewport: { width: w, height: h }, reducedMotion: reduced ? "reduce" : "no-preference" });
 const p = await ctx.newPage();
 const cdp = await ctx.newCDPSession(p);

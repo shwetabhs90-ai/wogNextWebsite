@@ -1,110 +1,71 @@
 /* ─────────────────────────────────────────────────────────
- * HERO STORYBOARD: THE MEETING (docs/HERO-STORYBOARD.md)
+ * HERO STORYBOARD v2: THE MEETING (docs/HERO-STORYBOARD.md)
+ * One beat = 125ms. Words and buttons are static and clickable from 0.
  *
- * Read top to bottom. Each value is ms after first paint.
- * Words and buttons are clickable from 0.
+ *     0ms   paper, words in place; the hands band empty
+ *     0ms   Adam ENGRAVES in: lines grow from the shoulder to the fingertip, burin front (8 beats)
+ *   250ms   the machine GENERATES: ink mosaic churns in the right half and resolves into the X-ray (10 beats)
+ *  1500ms   both hands present, gap open. Stillness (4 beats)
+ *  2000ms   Adam's index lifts toward the gap (spring)
+ *  2250ms   the machine answers: red runs down its finger (video, 1.5x)
+ *  4500ms   CONTACT: the wave pulls toward the gap for 1 beat, then leaves it (6 beats to the hero's edges);
+ *           paper, hands and headline ripple as the front passes; a red tint rides the front and fades
+ *  4625ms+  behind the front, the after state: "pay off" underlined in ink, "+50 hours a week" with caption
+ *  6250ms   film loop at 1x; the engraving's pointer light is live
  *
- *   Tempo: one beat = 125ms. Every value below is a whole number of beats.
- *
- *     0ms   paper; two hairlines grow from both viewport edges toward the centre (the horizon)
- *   125ms   label fades in
- *   250ms   h1 line 1 rises out of its mask (4 beats); line 2 follows one beat later
- *   500ms   lead, buttons and note fade up 8px
- *   500ms   the hands arrive: Adam engraves in wrist → fingertip while sliding in 120px;
- *           the X-ray develops (ink 0 → 1) while sliding in 120px (8 beats); the horizon lines fade
- *  1500ms   hands at rest, gap open. Stillness for 4 beats (the held breath)
- *  2000ms   Adam's index lifts toward the gap (hand pivots 1.6° about the wrist, 5px forward)
- *  2250ms   the machine answers: the film plays from its red-leaving-board frame at 1.5× speed
- *  4500ms   the red reaches the tip. SPARK: one 1.5px red ring expands from the gap's midpoint (0 → 40px, 6 beats)
- *  4500ms   the engraving near Adam's fingertip warms for 5 beats (line density +10% at the tip)
- *  4625ms   PAYOFF 1: "pay off" underlines itself in red, left → right (4 beats)
- *  4750ms   PAYOFF 2: under the gap, "+50 hours a week" counts up 0 → 50 (8 beats), caption below it
- *  5750ms   PAYOFF 3: the main button answers once (arrow slides 4px out and back, fill deepens 6%)
- *  6250ms   the underline settles from red to ink (6 beats); the film's loop takes over at 1×
- *
- *  after:   each loop, when the red reaches the tip: a smaller spark ring (no recount)
- *           scrolling away parts the hands 24px each
+ *  after:   each loop, when the red reaches the tip: a small spark ring
  * ───────────────────────────────────────────────────────── */
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { ButtonLink } from "../components/Button";
-import { EngravedHand } from "../figures/EngravedHand";
 import { FILM_EXISTS, Film } from "../components/Film";
 import { HERO, PLAN_HREF, PLAN_LABEL } from "../content";
-import { reducedMotion, springLinear } from "../motion";
+import { EngravedHand } from "../figures/EngravedHand";
+import { WAVE, endWave, fireWave, onWave, resetWave, waveDisplacement, waveNow } from "../figures/wave";
+import { BEAT, reducedMotion, springLinear } from "../motion";
 import { TOTAL_SAVED } from "../workline.model";
 
-const BEAT = 125; // ms; the page's one tempo (--beat)
 const TIMING = {
-  horizon: 0 * BEAT, // hairlines grow from both edges toward the centre
-  label: 1 * BEAT, // label fades in
-  headline: 2 * BEAT, // h1 line 1 rises; line 2 one beat later
-  call: 4 * BEAT, // lead, buttons and note fade up
-  handsArrive: 4 * BEAT, // both hands slide in; Adam cut in; X-ray develops
-  handsRest: 12 * BEAT, // hands at rest, the gap open, stillness
+  engraves: 0 * BEAT, // Adam engraves in, shoulder → fingertip
+  generates: 2 * BEAT, // the machine's mosaic churns and resolves
+  handsRest: 12 * BEAT, // both hands present, the gap open, stillness
   humanReaches: 16 * BEAT, // Adam's index lifts toward the gap
-  machineAnswers: 18 * BEAT, // film plays from the red-leaves-board frame at 1.5×
-  spark: 36 * BEAT, // red at the tip (synced to the video's own time); ring from the gap
-  tipWarms: 36 * BEAT, // engraving density rises near Adam's fingertip (with the shader)
-  promiseMarks: 37 * BEAT, // "pay off" underline draws in red
-  hoursCount: 38 * BEAT, // "+50 hours a week" counts up under the gap
-  buttonAnswers: 46 * BEAT, // main button's arrow and fill respond once
-  settle: 50 * BEAT, // underline red → ink; film loop at 1×
+  machineAnswers: 18 * BEAT, // the film plays from its red-leaves-board frame at 1.5×
+  contact: 36 * BEAT, // red at the tip (synced to the video's own time): the wave pulls, then leaves
+  settle: 50 * BEAT, // film loop at 1×
 };
 
-/* Hairline horizon: two lines from the viewport edges toward the gap */
-const HORIZON = { growMs: 7 * BEAT, stopShort: 0.06, fadeAtMs: TIMING.handsArrive + 3 * BEAT, fadeMs: 4 * BEAT };
-/* Headline */
-const HEADLINE = { riseMs: 4 * BEAT, lineStagger: 1 * BEAT };
-/* Lead, buttons and note */
-const CALL = { offsetY: "var(--settle)" /* 8 px */, ms: 4 * BEAT, stagger: 1 * BEAT };
-/* The two hands */
-const HANDS = { slidePx: 120, slideMs: 8 * BEAT, developMs: 8 * BEAT };
+/* The two hands arrive in their own crafts; neither slides */
+const ENGRAVE = { ms: 8 * BEAT };
+const GENERATE = { ms: 10 * BEAT };
 /* Adam's reach (human initiative) */
 const REACH = { pivotDeg: 1.6, forwardPx: 5, ms: 5 * BEAT, token: "var(--dur-settle)" /* the same 5 beats */ };
 /* The machine's answer */
 const ANSWER = { startAt: 2.3, rate: 1.5 };
 /** Seconds into the film when its red reaches the tip, measured at 1×. From 2.3 s at 1.5× that is
- *  2.27 s after play, which lands on the 36-beat spark. */
+ *  2.27 s after play, which lands on the 36-beat contact. */
 const RED_AT_TIP = 5.7;
-/* The spark at the gap */
+/* The loop's small spark */
 const SPARK = { ringTo: 40, ms: 6 * BEAT, fadeFrom: 0.9, loopRingTo: 24 };
-/* Payoff */
-const PROMISE = { drawMs: 4 * BEAT, settleToInkMs: 6 * BEAT };
-const HOURS = { value: TOTAL_SAVED, countMs: 8 * BEAT };
-const BUTTON = { arrowPx: 4, ms: 3 * BEAT };
+/* The engraving near his fingertip warms at contact */
+const WARM = { ms: 5 * BEAT };
+const HOURS = TOTAL_SAVED;
 
-const STAGES = [
-  "idle",
-  "horizon",
-  "label",
-  "headline",
-  "call",
-  "handsRest",
-  "humanReaches",
-  "machineAnswers",
-  "spark",
-  "promiseMarks",
-  "hoursCount",
-  "buttonAnswers",
-  "settle",
-] as const;
+const STAGES = ["idle", "engraves", "generates", "handsRest", "humanReaches", "machineAnswers", "contact", "settle"] as const;
 type Stage = (typeof STAGES)[number];
 const FINAL = STAGES.length - 1;
 const at = (s: Stage) => STAGES.indexOf(s);
 
 /**
- * The point halfway between the two fingertips as they are when the red arrives, in the band's own
- * pixels: Adam's tip carried through his reach (the computed transform about its origin), and the
- * robot's tip at its reach in the film (or at rest when only the poster shows).
+ * The point halfway between the two fingertips as they are when the red arrives, in client px:
+ * Adam's tip carried through his reach (the computed transform about its origin), and the robot's tip
+ * at its reach in the film (or at rest when only the poster shows).
  */
 function gapMidpoint(band: HTMLElement, filmPlays: boolean) {
   const adam = band.querySelector<HTMLElement>(".creation-adam .hand-reach");
-  const film = band.querySelector<HTMLElement>(".creation-film .hand-enter");
+  const film = band.querySelector<HTMLElement>(".creation-film .film");
   if (!adam || !film) return null;
   const css = getComputedStyle(band);
   const n = (name: string) => parseFloat(css.getPropertyValue(name));
-  const b = band.getBoundingClientRect();
-  // Adam's box without his reach: his parent isn't transformed once the hands have arrived.
   const a = (adam.parentElement ?? adam).getBoundingClientRect();
   const st = getComputedStyle(adam);
   const [ox, oy] = st.transformOrigin.split(" ").map(parseFloat);
@@ -115,11 +76,11 @@ function gapMidpoint(band: HTMLElement, filmPlays: boolean) {
   const f = film.getBoundingClientRect();
   const robotX = f.left + n(filmPlays ? "--robot-reach-x" : "--robot-tip-x") * f.width;
   const robotY = f.top + n(filmPlays ? "--robot-reach-y" : "--robot-tip-y") * f.height;
-  return { x: (adamX + robotX) / 2 - b.left, y: (adamY + robotY) / 2 - b.top };
+  return { x: (adamX + robotX) / 2, y: (adamY + robotY) / 2 };
 }
 
-/* Adam's arm, upper arm to fingertip, engraved live from a baked tone texture (scripts/engrave-bake.py); the tip matches
-   --hand-tip-x and --hand-tip-y in hero.css */
+/* Adam's arm, upper arm to fingertip, engraved live from a baked tone texture (scripts/engrave-bake.py);
+   the tip matches --hand-tip-x and --hand-tip-y in hero.css */
 const ADAM = {
   tone: "/media/adam-arm-tone.png",
   still: "/media/adam-arm-engrave.webp",
@@ -128,8 +89,6 @@ const ADAM = {
   tip: { x: 0.9981, y: 0.4428 },
   wrist: 0.746, // --adam-hand in hero.css is the tip minus this
 };
-/* The engraving near his fingertip warms at the spark */
-const WARM = { ms: 5 * BEAT };
 
 /**
  * One screen, built like the fresco around the gap: the headline, the two hands meeting at the
@@ -141,23 +100,24 @@ export function Hero() {
   const [still, setStill] = useState(false);
   const [run, setRun] = useState(0); // bumped by the dev replay
   const root = useRef<HTMLElement>(null);
+  const tint = useRef<HTMLCanvasElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const ring = useRef<SVGCircleElement>(null);
-  const cta = useRef<HTMLAnchorElement>(null);
-  const hoursDigits = useRef<HTMLSpanElement>(null);
   const reached = (s: Stage) => stage >= at(s);
+
+  const band = () => root.current?.querySelector<HTMLElement>(".creation-in") ?? null;
 
   const fireRing = useCallback((to: number) => {
     const el = ring.current;
-    const band = root.current?.querySelector<HTMLElement>(".creation-in");
-    if (!el || !band) return;
-    const at = gapMidpoint(band, FILM_EXISTS);
+    const b = band();
+    if (!el || !b) return;
+    const p = gapMidpoint(b, FILM_EXISTS);
     const svg = el.ownerSVGElement;
-    if (svg && at) {
-      svg.style.left = `${at.x}px`;
-      svg.style.top = `${at.y}px`;
+    if (svg && p) {
+      const r = b.getBoundingClientRect();
+      svg.style.left = `${p.x - r.left}px`;
+      svg.style.top = `${p.y - r.top}px`;
     }
-    // It grows with the page's out-curve; its ink stays strong while it grows, then lets go.
     el.animate([{ transform: "scale(0)" }, { transform: `scale(${to / SPARK.ringTo})` }], {
       duration: SPARK.ms,
       easing: "cubic-bezier(0.22, 1, 0.36, 1)",
@@ -170,6 +130,18 @@ export function Hero() {
     });
   }, []);
 
+  // Contact: the wave leaves the gap and reaches the hero's farthest corner in its six beats.
+  const contact = useCallback(() => {
+    const b = band();
+    const hero = root.current;
+    if (!b || !hero) return;
+    const p = gapMidpoint(b, FILM_EXISTS);
+    if (!p) return;
+    const r = hero.getBoundingClientRect();
+    const rMax = Math.max(...[r.left, r.right].flatMap((x) => [r.top, r.bottom].map((y) => Math.hypot(x - p.x, y - p.y))));
+    fireWave(p.x, p.y, rMax);
+  }, []);
+
   // The one timeline: a timeout per stage, from TIMING.
   useEffect(() => {
     const isStill = reducedMotion();
@@ -177,31 +149,29 @@ export function Hero() {
     setSkipped(false);
     if (isStill) {
       setStage(FINAL);
+      endWave();
       return;
     }
+    resetWave();
     setStage(0);
     (window as unknown as { __heroT0: number }).__heroT0 = performance.now();
     const times: Record<Exclude<Stage, "idle">, number> = {
-      horizon: TIMING.horizon,
-      label: TIMING.label,
-      headline: TIMING.headline,
-      call: TIMING.call,
+      engraves: TIMING.engraves,
+      generates: TIMING.generates,
       handsRest: TIMING.handsRest,
       humanReaches: TIMING.humanReaches,
       machineAnswers: TIMING.machineAnswers,
-      spark: TIMING.spark,
-      promiseMarks: TIMING.promiseMarks,
-      hoursCount: TIMING.hoursCount,
-      buttonAnswers: TIMING.buttonAnswers,
+      contact: TIMING.contact,
       settle: TIMING.settle,
     };
-    const ids = Object.entries(times).map(([name, ms]) => window.setTimeout(() => setStage(at(name as Stage)), Math.max(ms, 16)));
+    const ids = Object.entries(times).map(([name, ms]) => window.setTimeout(() => setStage((s) => Math.max(s, at(name as Stage))), Math.max(ms, 16)));
 
-    // Anything the visitor does before the settle jumps to the final state over 200 ms.
+    // Anything the visitor does before the settle: everything goes to its final state at once.
     const skip = () => {
       ids.forEach(clearTimeout);
       setSkipped(true);
       setStage(FINAL);
+      endWave();
     };
     const opts = { once: true, passive: true } as const;
     window.addEventListener("wheel", skip, opts);
@@ -218,7 +188,7 @@ export function Hero() {
     };
   }, [run]);
 
-  // The machine: held on frame 0 while it develops, then driven; back to 1× at the settle.
+  // The machine: held on frame 0 while it is generated, then driven; back to 1× at the settle.
   useEffect(() => {
     const v = video.current;
     if (!v) return;
@@ -235,7 +205,7 @@ export function Hero() {
     }
   }, [stage, skipped, still]);
 
-  // The spark: from the video's own time when it exists, otherwise on the beat.
+  // Contact from the video's own time when it exists, otherwise on the beat; each later loop sparks.
   useEffect(() => {
     if (still) return;
     const v = video.current as (HTMLVideoElement & { requestVideoFrameCallback?: (cb: (now: number, meta: { mediaTime: number }) => void) => number }) | null;
@@ -245,8 +215,10 @@ export function Hero() {
       let id = 0;
       const watch = (_: number, meta: { mediaTime: number }) => {
         if (last < RED_AT_TIP && meta.mediaTime >= RED_AT_TIP && !v.paused) {
-          if (first && !skipped) setStage((s) => Math.max(s, at("spark")));
-          fireRing(first && !skipped ? SPARK.ringTo : SPARK.loopRingTo);
+          if (first && !skipped) {
+            setStage((s) => Math.max(s, at("contact")));
+            contact();
+          } else fireRing(SPARK.loopRingTo);
           first = false;
         }
         last = meta.mediaTime;
@@ -255,45 +227,82 @@ export function Hero() {
       id = v.requestVideoFrameCallback(watch);
       return () => (v as unknown as { cancelVideoFrameCallback?: (id: number) => void }).cancelVideoFrameCallback?.(id);
     }
-    if (stage === at("spark") && !skipped) fireRing(SPARK.ringTo); // until the film lands
-  }, [stage, skipped, still, fireRing]);
+    if (stage === at("contact") && !skipped) contact(); // until the film lands
+  }, [stage, skipped, still, fireRing, contact]);
 
-  // The hours count up under the gap.
+  // The wave through the words and the after state: the headline and text ripple as the front passes,
+  // a red tint rides the front, and behind it "pay off" is underlined and the hours are there.
   useEffect(() => {
-    const el = hoursDigits.current;
-    if (!el) return;
-    if (stage < at("hoursCount")) {
-      el.textContent = "0";
-      return;
-    }
-    if (stage === at("hoursCount") && !skipped) {
-      const t0 = performance.now();
-      let id = 0;
-      const step = (now: number) => {
-        const p = Math.min(1, (now - t0) / HOURS.countMs);
-        const eased = 1 - Math.pow(1 - p, 3);
-        el.textContent = String(Math.round(HOURS.value * eased));
-        if (p < 1) id = requestAnimationFrame(step);
-      };
-      id = requestAnimationFrame(step);
-      return () => cancelAnimationFrame(id);
-    }
-    el.textContent = String(HOURS.value);
-  }, [stage, skipped]);
-
-  // The main button answers once.
-  useEffect(() => {
-    if (stage !== at("buttonAnswers") || skipped) return;
-    const btn = cta.current;
-    if (!btn) return;
-    const deep = getComputedStyle(document.documentElement).getPropertyValue("--signal-hover").trim();
-    const base = getComputedStyle(btn).backgroundColor;
-    btn.animate([{ backgroundColor: base }, { backgroundColor: deep }, { backgroundColor: base }], { duration: BUTTON.ms, easing: "ease-in-out" });
-    btn.querySelector(".btn-arrow")?.animate([{ transform: "none" }, { transform: `translateX(${BUTTON.arrowPx}px)` }, { transform: "none" }], {
-      duration: BUTTON.ms,
-      easing: "ease-in-out",
-    });
-  }, [stage, skipped]);
+    const hero = root.current;
+    const canvas = tint.current;
+    if (!hero || !canvas) return;
+    const words = () => Array.from(hero.querySelectorAll<HTMLElement>(".hero-label, .display-line, .hero-hours, .hero-foot > *"));
+    const after = () => Array.from(hero.querySelectorAll<HTMLElement>(".hero-hours, .promise"));
+    const signal = getComputedStyle(hero).getPropertyValue("--signal").trim() || "#d2381a";
+    const [sr, sg, sb] = [1, 3, 5].map((i) => parseInt(signal.slice(i, i + 2), 16));
+    let frame = 0;
+    const paint = (now: number) => {
+      frame = 0;
+      const w = waveNow(now);
+      const hr = hero.getBoundingClientRect();
+      for (const el of words()) {
+        const r = el.getBoundingClientRect();
+        const cx = r.left + r.width / 2 - (Number(el.dataset.wx) || 0);
+        const cy = r.top + r.height / 2 - (Number(el.dataset.wy) || 0);
+        const dx = cx - w.x;
+        const dy = cy - w.y;
+        const d = Math.max(Math.hypot(dx, dy), 1);
+        const s = w.active ? waveDisplacement(w, d) : 0;
+        el.dataset.wx = String((dx / d) * s);
+        el.dataset.wy = String((dy / d) * s);
+        el.style.translate = s ? `${((dx / d) * s).toFixed(2)}px ${((dy / d) * s).toFixed(2)}px` : "";
+      }
+      // the after state, revealed behind the front
+      for (const el of after()) {
+        const r = el.getBoundingClientRect();
+        // the underline is drawn below "pay off" (hero.css, .promise::after), so its circle is placed from there
+        const top = el.classList.contains("promise") ? r.bottom + 0.06 * parseFloat(getComputedStyle(el).fontSize) : r.top;
+        el.style.setProperty("--wave-r", `${Math.min(w.r, 1e5)}px`);
+        el.style.setProperty("--wave-x", `${w.x - r.left}px`);
+        el.style.setProperty("--wave-y", `${w.y - top}px`);
+      }
+      // the red tint on the front
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      const cw = Math.round(hr.width * dpr);
+      const ch = Math.round(hr.height * dpr);
+      if (canvas.width !== cw || canvas.height !== ch) {
+        canvas.width = cw;
+        canvas.height = ch;
+      }
+      const g = canvas.getContext("2d");
+      if (g) {
+        g.clearRect(0, 0, cw, ch);
+        if (w.active && w.tint > 0 && w.r > 0) {
+          const x = (w.x - hr.left) * dpr;
+          const y = (w.y - hr.top) * dpr;
+          const inner = Math.max(0, (w.r - WAVE.tintWidth) * dpr);
+          const outer = (w.r + WAVE.tintWidth) * dpr;
+          const grad = g.createRadialGradient(x, y, inner, x, y, outer);
+          grad.addColorStop(0, `rgba(${sr},${sg},${sb},0)`);
+          grad.addColorStop(0.6, `rgba(${sr},${sg},${sb},${w.tint})`);
+          grad.addColorStop(1, `rgba(${sr},${sg},${sb},0)`);
+          g.fillStyle = grad;
+          g.fillRect(0, 0, cw, ch);
+        }
+      }
+      hero.toggleAttribute("data-after", w.r >= 1e5);
+      if (w.active) frame = requestAnimationFrame(paint);
+    };
+    const go = () => {
+      if (!frame) frame = requestAnimationFrame(paint);
+    };
+    go();
+    const off = onWave(go);
+    return () => {
+      off();
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [run]);
 
   // Development: ?replay shows a button that plays the opening again.
   const replayable = import.meta.env.DEV && typeof window !== "undefined" && window.location.search.includes("replay");
@@ -301,23 +310,9 @@ export function Hero() {
   const [line1, line2] = HERO.title;
   const promiseAt = line2.indexOf(HERO.promise);
   const timing = {
-    "--hz-grow": `${HORIZON.growMs}ms`,
-    "--hz-stop": HORIZON.stopShort,
-    "--hz-fade-at": `${HORIZON.fadeAtMs - TIMING.handsArrive}ms`, // after the hands set off
-    "--hz-fade": `${HORIZON.fadeMs}ms`,
-    "--hl-rise": `${HEADLINE.riseMs}ms`,
-    "--hl-stagger": `${HEADLINE.lineStagger}ms`,
-    "--call-ms": `${CALL.ms}ms`,
-    "--call-stagger": `${CALL.stagger}ms`,
-    "--call-y": CALL.offsetY,
-    "--hands-ms": `${HANDS.slideMs}ms`,
-    "--hands-slide": `${HANDS.slidePx}px`,
-    "--develop-ms": `${HANDS.developMs}ms`,
-    "--promise-ms": `${PROMISE.drawMs}ms`,
     "--reach-ms": REACH.token,
     "--reach-ease": springLinear(170, 26, REACH.ms), // the page spring (--spring-stiffness, --spring-damping)
     "--reach": `translateX(${REACH.forwardPx}px) rotate(${-REACH.pivotDeg}deg)`,
-    "--promise-ink-ms": `${PROMISE.settleToInkMs}ms`,
   } as CSSProperties;
 
   return (
@@ -329,56 +324,38 @@ export function Hero() {
       data-stage={STAGES[stage]}
       data-skipped={skipped || undefined}
       data-still={still || undefined}
-      data-horizon={reached("horizon") || undefined}
-      data-label={reached("label") || undefined}
-      data-headline={reached("headline") || undefined}
-      data-call={reached("call") || undefined}
-      data-hands={reached("call") || undefined}
       data-reached={reached("humanReaches") || undefined}
-      data-marked={reached("promiseMarks") || undefined}
-      data-hours={reached("hoursCount") || undefined}
-      data-settled={reached("settle") || undefined}
     >
       <div className="container hero-head">
         <p className="label hero-label">{HERO.label}</p>
         <h1 id="hero-title" className="display">
+          <span className="display-line">{line1}</span>
           <span className="display-line">
-            <span>{line1}</span>
-          </span>
-          <span className="display-line">
-            <span>
-              {line2.slice(0, promiseAt)}
-              <span className="promise">{HERO.promise}</span>
-              {line2.slice(promiseAt + HERO.promise.length)}
-            </span>
+            {line2.slice(0, promiseAt)}
+            <span className="promise">{HERO.promise}</span>
+            {line2.slice(promiseAt + HERO.promise.length)}
           </span>
         </h1>
       </div>
 
-      {/* Full bleed. Each hand is placed from its measured fingertip and sized so the two hands are
-          the same length, wrist to tip; the tips meet at the band's centre with a small gap. */}
+      {/* Full bleed. Each hand is placed from its measured fingertip; the tips meet at the band's centre
+          with a small gap. Adam is engraved, the machine generated: neither slides. */}
       <div className="creation" role="img" aria-label={HERO.alt}>
         <div className="creation-in">
-          <span className="horizon horizon-left" aria-hidden="true" />
-          <span className="horizon horizon-right" aria-hidden="true" />
           <div className="creation-adam">
             <div className="hand-scroll">
-              <div className="hand-enter">
-                <div className="hand-reach">
-                  <EngravedHand
-                    {...ADAM}
-                    reveal={{ on: reached("call"), ms: HANDS.slideMs, instant: skipped }}
-                    warm={{ on: reached("spark") && !skipped, ms: WARM.ms }} // tipWarms is the spark's beat
-                  />
-                </div>
+              <div className="hand-reach">
+                <EngravedHand
+                  {...ADAM}
+                  reveal={{ on: reached("engraves"), ms: ENGRAVE.ms, instant: skipped }}
+                  warm={{ on: reached("contact") && !skipped, ms: WARM.ms }}
+                />
               </div>
             </div>
           </div>
           <div className="creation-film">
             <div className="hand-scroll">
-              <div className="hand-enter">
-                <Film ref={video} still={still} />
-              </div>
+              <Film ref={video} still={still} generate={{ on: reached("generates"), ms: GENERATE.ms, instant: skipped }} />
             </div>
           </div>
           <svg className="spark" viewBox="-48 -48 96 96" aria-hidden="true">
@@ -389,21 +366,14 @@ export function Hero() {
       </div>
 
       <p className="hero-hours">
-        <span className="hours-value">
-          <span aria-hidden="true">
-            {HERO.hours.split("{n}")[0]}
-            <span ref={hoursDigits}>0</span>
-            {HERO.hours.split("{n}")[1]}
-          </span>
-          <span className="visually-hidden">{HERO.hours.replace("{n}", String(HOURS.value))}</span>
-        </span>
+        <span className="hours-value">{HERO.hours.replace("{n}", String(HOURS))}</span>
         <span className="hours-caption">{HERO.hoursCaption}</span>
       </p>
 
       <div className="container hero-foot">
         <p className="lead">{HERO.lead}</p>
         <div className="hero-actions">
-          <ButtonLink id="hero-cta" ref={cta} href={PLAN_HREF}>
+          <ButtonLink id="hero-cta" href={PLAN_HREF}>
             {PLAN_LABEL}
           </ButtonLink>
           <ButtonLink href={HERO.second.href} variant="second">
@@ -412,6 +382,8 @@ export function Hero() {
         </div>
         <p className="hero-note">{HERO.note}</p>
       </div>
+
+      <canvas ref={tint} className="wave-tint" aria-hidden="true" />
 
       {replayable && (
         <button type="button" className="hero-replay" onClick={() => setRun((r) => r + 1)}>

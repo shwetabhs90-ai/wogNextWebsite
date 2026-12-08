@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { reducedMotion, springFor } from "../motion";
+import { WAVE_GLSL, onWave, setWaveUniforms, waveNow } from "./wave";
 
 /**
  * Adam's hand as a copperplate engraving, drawn live by a fragment shader (DIRECTION.md, Hero).
@@ -55,6 +56,11 @@ uniform vec3 uInk;
 uniform float uPeriod;   // the line spacing in CSS px
 uniform float uSdfCss;   // CSS px of distance per unit of the texture's distance channel
 
+${WAVE_GLSL}
+
+float hash1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
+float noise1(float x) { float i = floor(x), f = fract(x); return mix(hash1(i), hash1(i + 1.0), f * f * (3.0 - 2.0 * f)); }
+
 float lines(float u, float w) {
   float f = abs(fract(u) - 0.5) * 2.0;     // 0 on a line's centre, 1 between lines
   float aa = max(fwidth(u) * 2.0, 1e-4);    // a pixel's worth, in the same units
@@ -64,6 +70,7 @@ float lines(float u, float w) {
 
 void main() {
   vec2 css = vec2(gl_FragCoord.x, uSize.y * uDpr - gl_FragCoord.y) / uDpr;
+  css -= waveShift(css); // the meeting's wave carries the engraving with it
   vec2 uv = css / uSize;
   vec3 t = texture2D(uTone, uv).rgb;
   float dark = t.r;
@@ -89,13 +96,19 @@ void main() {
   // The arm leads the eye to the hand: density x 0.7 at the picture's left end, rising to 1 at the wrist.
   d *= mix(0.7, 1.0, clamp(uv.x / uWrist, 0.0, 1.0));
 
-  // The engrave-in: line widths grow from nothing as the front passes, from the arm's end to the tip.
-  float along = uv.x / uTip.x;
-  float gate = clamp((uReveal * 1.25 - along) / 0.25, 0.0, 1.0);
-
   float PERIOD = uPeriod;
   float a1 = radians(-14.0), a2 = a1 + radians(58.0);
   float u1 = dot(css, vec2(cos(a1), sin(a1))) / PERIOD + 1.6 * d;
+
+  // The engrave-in, a burin front: it travels from the shoulder to the fingertip, uneven (each line
+  // starts a little early or late, and the front itself wanders), and each line grows along its own
+  // direction from its top as the front reaches it.
+  float along = uv.x / uTip.x;
+  float line = floor(u1);
+  float lead = 0.10 * hash1(line) + 0.08 * noise1(along * 7.0 + 3.1);
+  float local = (uReveal * 1.3 - along - lead) / 0.14;              // 0 → 1 as the front crosses this line
+  float down = dot(css, vec2(-sin(a1), cos(a1))) / uSize.y;          // how far down its own line, 0 → 1
+  float gate = clamp((local - down) / 0.12, 0.0, 1.0);
   float u2 = dot(css, vec2(cos(a2), sin(a2))) / (PERIOD * 1.15) + 1.0 * d;
   // Ink never covers more than about 0.72: the first set is at most 0.6 of its spacing, the cross-hatch
   // at most 0.3, so the deepest shadow is dense hatching with paper between the lines, never solid.
@@ -148,6 +161,7 @@ export function EngravedHand({ tone, still, width, height, tip, wrist, reveal, w
     const U = {
       size: u("uSize"), dpr: u("uDpr"), light: u("uLight"), reveal: u("uReveal"),
       warm: u("uWarm"), tip: u("uTip"), ink: u("uInk"), period: u("uPeriod"), sdf: u("uSdfCss"), wrist: u("uWrist"), contour: u("uContour"),
+      wave: u("uWave"), wave2: u("uWave2"),
     };
     const inkHex = getComputedStyle(el).getPropertyValue("--ink").trim() || "#121417";
     const rgb = [1, 3, 5].map((i) => parseInt(inkHex.slice(i, i + 2), 16) / 255);
@@ -204,9 +218,11 @@ export function EngravedHand({ tone, still, width, height, tip, wrist, reveal, w
       gl.uniform2f(U.light, light.x, light.y);
       gl.uniform1f(U.reveal, s.reveal);
       gl.uniform1f(U.warm, warmV);
+      const wv = waveNow(now);
+      setWaveUniforms(gl, U, el.getBoundingClientRect(), wv);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       // Only render while something moves.
-      const moving = rt < 1 || (wt >= 0 && wt <= 1) || !settled;
+      const moving = rt < 1 || (wt >= 0 && wt <= 1) || !settled || wv.active;
       if (moving && visible) frame = requestAnimationFrame(draw);
       else light.last = 0;
     };
@@ -266,6 +282,7 @@ export function EngravedHand({ tone, still, width, height, tip, wrist, reveal, w
       go();
     };
     hero.addEventListener("pointermove", onMove as EventListener);
+    const offWave = onWave(go);
     hero.addEventListener("pointerleave", onLeave);
     const io = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;
@@ -279,6 +296,7 @@ export function EngravedHand({ tone, still, width, height, tip, wrist, reveal, w
       ro.disconnect();
       io.disconnect();
       hero.removeEventListener("pointermove", onMove as EventListener);
+      offWave();
       hero.removeEventListener("pointerleave", onLeave);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
