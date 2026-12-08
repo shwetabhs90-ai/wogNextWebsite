@@ -182,6 +182,36 @@ fine, and the capture is from it.
 ### Media hooks
 - The poster beside its feed-size copy; the video's frame strip.
 
+### The page gets lighter (2026-12-09)
+
+**The itch:** the owner: "find the best possible way to make the site lightweight, 11 MB is too much".
+
+**How we found what to cut:** a script that opens the page at 1440 and 390 and counts what a visitor downloads,
+first without scrolling and then scrolled to the end. Before: 2,121 KB on the first screen at 1440, 1,110 KB on a
+phone. The film was most of it: a 1,442 KB file at 2160 px wide, while the film's box is 787 CSS px wide on a 1440
+screen (1,575 device pixels at 2x) and 320 on a phone.
+
+**The system behind it:** the film was made once, at the largest size, in the codec every browser had in 2015, and
+every screen got that one file.
+
+**What we tried:** AV1, HEVC and tighter VP9, each at several qualities, compared at 3x zoom on the metal and the red
+tendon. AV1 is about a third the size of the VP9 file at the same look, but its encoder smooths away the film's tiny
+white specks until its noise filter is switched off. HEVC is smaller still at first, but it drops specks too, so it
+gets more bits and serves only as Safari's fallback. Trimming the fonts to the glyphs used saves 22 KB, but it breaks
+the first time the copy gains an accented letter, and keeping Latin-1 saves only 4 KB, so the fonts stay.
+
+**The fix:** the film comes in four widths (640, 800, 1600 and 2160) and the page picks the smallest that covers the
+box at up to 2x. Each is AV1 (152 to 696 KB), with HEVC for Safari without an AV1 decoder and one 800 px H.264 for
+older browsers. The services drawings load on the first scroll instead of with the film. Hashed files are cached for
+a year. The cut-outs the engraving bakes from moved out of the public folder, and images nothing used are gone.
+
+**Proof:** live at 1440, the first screen is now 1,081 KB and the whole page 1,305 KB (from 2,121 and 2,270). The
+site's folder went from 11 MB to 6.7 MB. Side by side at 100%, the metal, the specks and the red tendon match the old
+film.
+
+### Media hooks
+- The 100% comparison sheets, old film beside new at 1440 and on a phone; the before/after download table.
+
 ## Open gaps
 - Proof that only WogNext can supply: trainer names, a city, a phone number, named clients, a sample agenda, prices.
 - A booking link, so "Get a plan for your team" can go straight to a calendar.
@@ -189,10 +219,16 @@ fine, and the capture is from it.
 - The example team in How it works uses illustrative numbers. Real ones from a client would be stronger.
 - Adam's engraving still uses straight lines on the live page; the form-following version is briefed (EDIT-1, item 1).
 - The hero film is not rendered yet. It's re-rigged, the stills are with the owner, and the render waits for their OK.
+- A phone still downloads about 760 KB on its first screen, against a goal of 600. The hero's two engraving textures
+  are 320 KB of it: lossless WebP copies (identical pixels, 145 KB less) are in public/media, waiting for Hero.tsx to
+  point at them. Phone-sized textures would save about 100 KB more.
+- Cloudflare adds 27 KB of its own scripts to every page (bot detection and analytics), a setting in the account.
 - The live film may not seek: Cloudflare served it whole to a range request, so contact landed late (to check after
   each deploy).
 
 ## Shipped · 2026-W50
 - A shared link to the site shows the hands meeting: a poster picture and a 7-second clip of the hero
   ([The link preview shows the meeting](#the-link-preview-shows-the-meeting-2026-12-09)).
+- The page downloads half as much: the film in four sizes as AV1, so a 1440 screen gets 1,081 KB on its first screen
+  instead of 2,121 ([The page gets lighter](#the-page-gets-lighter-2026-12-09)).
 - (nothing shipped yet; the new site runs locally at http://localhost:5481)
