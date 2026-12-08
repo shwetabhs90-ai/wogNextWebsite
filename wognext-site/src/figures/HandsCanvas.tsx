@@ -32,6 +32,8 @@ type Props = {
   warm: { on: boolean; ms: number };
   /** Keep showing the frame already drawn (the video may seek ahead while the hand settles) */
   hold: boolean;
+  /** The meeting has played: the cursor may now lean the hands and spark in the gap */
+  interactive: boolean;
   onReady?: () => void;
 };
 
@@ -52,7 +54,12 @@ uniform mat3 uAdamInv;   // canvas CSS px -> Adam's own CSS px (through his reac
 uniform sampler2D uFilm;
 uniform sampler2D uMask;   // the X-ray's blurred silhouette (scripts/film-mask.py): where the churn may be
 uniform float uMaskOk;
-uniform float uCell;       // the coarsest cell: 24 px on a desktop-sized film, smaller on a phone's
+uniform float uHot;        // 0 -> 1 -> 0: the X-ray's hot flash at contact
+uniform float uBand;       // where the warm band is on Adam's arm (1 the fingertip, 0 the shoulder)
+uniform float uBandA;      // and how strong
+uniform float uLean;       // px the fingertips lean toward the gap (the arms follow less)
+uniform vec2 uArc[10];     // the spark between the fingertips, as a jagged line, in canvas CSS px
+uniform float uArcA;
 uniform float uFilmOk;
 uniform vec4 uFilmRect;  // in canvas CSS px
 uniform float uGen;      // 0 -> 1: the mosaic settling into the first frame
@@ -62,44 +69,58 @@ uniform float uRobotTip;
 ${WAVE_GLSL}
 
 float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+#define ENGRAVE_LIGHT 0.35
+#define ENGRAVE_LIGHT_GAIN 6.0
 ${ENGRAVE_GLSL}
 
 
-// The machine as a multiply factor on the paper (1 = no change). Its generation (uGen over 20 beats):
-// 24 px cells churn for the first 6 beats (each flips between ink tones), then each cell refines
-// 24 → 12 → 6 px → the frame itself, the resolve sweeping from the wrist to the fingertip.
-float cellTone(vec2 cuv) {
-  float dark = 1.0 - dot(texture2D(uFilm, clamp(cuv, 0.0, 1.0)).rgb, vec3(0.299, 0.587, 0.114));
-  return floor(clamp(dark * 1.4, 0.0, 1.0) * 4.0 + 0.5) / 4.0;   // five ink tones
-}
+// The machine as a multiply factor on the paper (1 = no change). It is generated like a diffusion
+// model's previews (uGen over 20 beats): fine ink grain clustered on the hand's blurred silhouette
+// denoises coarse to fine, from a blurred cloud through the hand's blurred structure into the frame,
+// sweeping from the wrist to the fingertip. At contact it flashes once in a hot look (uHot).
 vec3 machine(vec2 css) {
   vec2 rel = css - uFilmRect.xy;
+  // the lean: the fingertip end moves toward the gap most, the arm less
+  rel.x += uLean * pow(clamp(1.0 - rel.x / uFilmRect.z / 0.6, 0.0, 1.0), 2.0);
   vec2 uv = rel / uFilmRect.zw;
   float inBox = step(0.0, uv.x) * step(0.0, uv.y) * step(uv.x, 1.0) * step(uv.y, 1.0) * uFilmOk * step(0.0001, uGen);
   vec3 V = texture2D(uFilm, clamp(uv, 0.0, 1.0)).rgb;
-  vec2 big = floor(rel / uCell);
-  float h = hash2(big);
-  float churnEnd = 0.3;                                      // 6 of 20 beats
-  float s = clamp((uGen - churnEnd) / (1.0 - churnEnd), 0.0, 1.0);
-  float along = clamp((uRobotWrist - (big.x + 0.5) * uCell / uFilmRect.z) / (uRobotWrist - uRobotTip), 0.0, 1.0);
-  float q = clamp((s * 1.5 - along * 0.5 - 0.12 * h) / 0.5, 0.0, 1.0);   // this cell's own refinement
-  float size = q < 0.34 ? uCell : (q < 0.67 ? uCell * 0.5 : uCell * 0.25);
-  vec2 cell = floor(rel / size);
-  float level = cellTone((cell + 0.5) * size / uFilmRect.zw);
-  // churn: while coarse, cells flip between neighbouring tones about 8 times a second
-  float churn = (1.0 - smoothstep(0.0, 0.34, q)) * step(uGen, 0.999);
-  float flip = floor(hash2(cell + floor(uTime * 8.0) * 0.731) * 3.0) - 1.0;   // -1, 0 or +1 tone
-  level = clamp(level + flip * 0.25 * churn, 0.0, 1.0);
-  float appear = smoothstep(0.0, 0.12, uGen * 1.4 - 0.1 * hash2(big + 7.0));
-  // the churn follows the hand: cells are densest where the hand and arm will be and thin out to
-  // nothing about 80 px beyond them, so the grid never shows a straight edge
-  float cover = uMaskOk > 0.5 ? texture2D(uMask, clamp((big + 0.5) * uCell / uFilmRect.zw, 0.0, 1.0)).r : 1.0;
-  float present = step(hash2(big + 3.0), cover * 1.3);       // a cell exists at all
-  float a = (0.06 + 0.5 * level) * appear * present * cover;
-  a = clamp(a, 0.0, 0.56);
-  vec3 mosaic = mix(vec3(1.0), uInk / uPaper, a);
-  vec3 m = mix(mosaic, V, uGen >= 1.0 ? 1.0 : step(1.0, q));
+  vec2 mk = uMaskOk > 0.5 ? texture2D(uMask, clamp(uv, 0.0, 1.0)).rg : vec2(1.0);
+  float inkV = 1.0 - min(V.r, min(V.g, V.b));
+  vec3 m;
+  if (uGen >= 1.0) {
+    m = V;
+    // hot: the hand itself turns dark (its 8 px blurred structure, so the shape stays a hand) with its
+    // own lines bright, like a negative, then back
+    float body = smoothstep(0.08, 0.55, mk.g);
+    vec3 hot = mix(vec3(1.0), uInk / uPaper, body * 0.9);
+    hot = mix(hot, vec3(1.0), clamp(inkV * 2.2, 0.0, 1.0) * body);
+    m = mix(m, hot, uHot);
+  } else {
+    float along = clamp((uRobotWrist - uv.x) / (uRobotWrist - uRobotTip), 0.0, 1.0);
+    float t = clamp((uGen * 1.4 - 0.1 - along * 0.4) / 0.9, 0.0, 1.0);   // this point's own progress
+    float fine = 1.0 - dot(V, vec3(0.299, 0.587, 0.114));
+    float est = t < 0.5 ? mix(mk.r * 0.5, mk.g * 0.75, t / 0.5) : mix(mk.g * 0.75, fine, (t - 0.5) / 0.5);
+    // the noise: 1.5 px grain redrawn about 12 times a second, on the silhouette, fading as it sharpens
+    float n = hash2(floor(css / 1.5) + floor(uTime * 12.0) * 0.371) - 0.5;
+    float grain = n * 1.3 * (1.0 - t) * smoothstep(0.03, 0.45, mk.r);
+    float a = clamp(est + grain, 0.0, 1.0) * mix(0.5, 1.0, t * t) * smoothstep(0.0, 0.08, uGen);
+    m = mix(mix(vec3(1.0), uInk / uPaper, a), V, smoothstep(0.82, 1.0, t));
+  }
   return mix(vec3(1.0), m, inBox);
+}
+
+// The spark between the fingertips: a jagged 1.5 px line, as coverage
+float arc(vec2 p, float px1) {
+  if (uArcA <= 0.0) return 0.0;
+  float d = 1e4;
+  for (int i = 0; i < 9; i++) {
+    vec2 a = uArc[i], b = uArc[i + 1];
+    vec2 pa = p - a, ba = b - a;
+    float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-4), 0.0, 1.0);
+    d = min(d, length(pa - ba * h));
+  }
+  return clamp((0.75 - d) / px1 + 0.5, 0.0, 1.0) * uArcA;
 }
 
 // Paper: fine grain and a faint fibre, in ink at about 3–4 %. It is what lets the wave be seen crossing
@@ -124,6 +145,9 @@ void main() {
   float g = paper(css) * smoothstep(0.0, 48.0, at.y) * smoothstep(0.0, 160.0, uSize.y - at.y);
   // the hands, only where their boxes are (the rest of the hero is paper)
   vec2 local = (uAdamInv * vec3(css, 1.0)).xy;
+  // the lean: his fingertip moves toward the gap most, his arm less
+  float alongA = clamp(local.x / (uTip.x * uAdamSize.x), 0.0, 1.0);
+  local.x -= uLean * pow(alongA, 3.0);
   vec2 adam = vec2(0.0);
   if (local.x > -2.0 && local.y > -2.0 && local.x < uAdamSize.x + 2.0 && local.y < uAdamSize.y + 2.0) adam = adamInk(local);
   float a = adam.x;
@@ -131,12 +155,14 @@ void main() {
   if (css.x > uFilmRect.x - 2.0 && css.y > uFilmRect.y - 2.0 && css.x < uFilmRect.x + uFilmRect.z + 2.0 && css.y < uFilmRect.y + uFilmRect.w + 2.0) m = machine(css);
   // the crest warms the drawings' own ink red as it passes; the burin's cutting edge glows warm
   float crest = waveCrest(at);
-  vec3 inkNow = mix(uInk, uSignal, max(crest, 0.35 * adam.y));
+  // the payoff's warm band travels from his fingertip up to the shoulder
+  float band = uBandA * exp(-pow((alongA - uBand) / 0.07, 2.0));
+  vec3 inkNow = mix(uInk, uSignal, max(max(crest, 0.35 * adam.y), 0.5 * band));
   m = mix(m, m * mix(vec3(1.0), uSignal / uPaper, 1.0 - min(m.r, min(m.g, m.b))), crest);
   vec3 target = mix(uPaper * m, inkNow, a);        // the film multiplied onto the paper, the engraving on top
   target = mix(target, uInk, g);                  // the paper's own grain
-  float line = waveLine(at, px1);
-  target = mix(target, uSignal, line);            // the crest's red line and its wake
+  float line = max(waveLine(at, px1), arc(at, px1));
+  target = mix(target, uSignal, line);            // the crest's red line and its wake; the spark in the gap
   float alpha = max(max(a, g), max(line, clamp((1.0 - min(m.r, min(m.g, m.b))) * 40.0, 0.0, 1.0)));
   gl_FragColor = vec4(target - uPaper * (1.0 - alpha), alpha); // premultiplied: paper wherever nothing is drawn
 }`;
@@ -144,6 +170,17 @@ void main() {
 const hexToRgb = (hex: string, fallback: number[]) => {
   const h = hex.trim();
   return /^#[0-9a-f]{6}$/i.test(h) ? [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) : fallback;
+};
+
+/* The payoff and the cursor (docs/HERO-STORYBOARD.md: the cursor is the bridge) */
+const PAYOFF = {
+  hotMs: 2 * 125, // the X-ray's hot flash at contact
+  bandMs: 6 * 125, // the warm band climbing Adam's arm
+  leanPx: 10, // how far each fingertip leans toward the gap at most
+  minGap: 14, // px the fingertips always keep between them, room for the spark
+  leanReach: 360, // px: the cursor's horizontal reach from the gap
+  sparkReach: 40, // px: the cursor in the gap
+  sparkFadeMs: 2 * 125,
 };
 
 type Clock = { prog: number; from: number; to: number; at: number; ms: number };
@@ -166,7 +203,7 @@ const steer = (c: Clock, on: boolean, ms: number, instant: boolean) => {
   return true;
 };
 
-export function HandsCanvas({ adam, film, video, tone, toneSize, tip, wrist, poster, mask, reveal, generate, warm, hold, onReady }: Props) {
+export function HandsCanvas({ adam, film, video, tone, toneSize, tip, wrist, poster, mask, reveal, generate, warm, hold, interactive, onReady }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const engraveClock = useRef(newClock());
   const genClock = useRef(newClock());
@@ -176,6 +213,8 @@ export function HandsCanvas({ adam, film, video, tone, toneSize, tip, wrist, pos
   ready.current = onReady;
   const holding = useRef(hold);
   holding.current = hold;
+  const live = useRef(interactive);
+  live.current = interactive;
 
   useEffect(() => {
     const el = canvas.current;
@@ -213,7 +252,8 @@ export function HandsCanvas({ adam, film, video, tone, toneSize, tip, wrist, pos
       size: u("uSize"), dpr: u("uDpr"), ink: u("uInk"), paper: u("uPaper"), signal: u("uSignal"),
       tone: u("uTone"), toneOk: u("uToneOk"), adamInv: u("uAdamInv"), adamSize: u("uAdamSize"), light: u("uLight"),
       reveal: u("uReveal"), warm: u("uWarm"), tip: u("uTip"), wrist: u("uWrist"), period: u("uPeriod"), sdf: u("uSdfCss"),
-      contour: u("uContour"), mask: u("uMask"), maskOk: u("uMaskOk"), cell: u("uCell"), film: u("uFilm"), filmOk: u("uFilmOk"), filmRect: u("uFilmRect"), gen: u("uGen"),
+      contour: u("uContour"), mask: u("uMask"), maskOk: u("uMaskOk"), hot: u("uHot"), band: u("uBand"), bandA: u("uBandA"),
+      lean: u("uLean"), arc: u("uArc"), arcA: u("uArcA"), film: u("uFilm"), filmOk: u("uFilmOk"), filmRect: u("uFilmRect"), gen: u("uGen"),
       time: u("uTime"), robotWrist: u("uRobotWrist"), robotTip: u("uRobotTip"), wave: u("uWave"), wave2: u("uWave2"),
     };
     const css = getComputedStyle(film.current?.closest(".creation-in") ?? band); // the hands' own measurements
@@ -374,12 +414,35 @@ export function HandsCanvas({ adam, film, video, tone, toneSize, tip, wrist, pos
       const sy = c.top - r.top - oy;
       const tx = inv.a * sx + inv.c * sy + inv.e + ox;
       const ty = inv.b * sx + inv.d * sy + inv.f + oy;
-      return { m: [inv.a, inv.b, 0, inv.c, inv.d, 0, tx, ty, 1], w: r.width, h: r.height };
+      // and his fingertip, carried forward through the reach, in canvas px
+      const fwd = new DOMMatrix(st.transform === "none" ? undefined : st.transform);
+      const tp = fwd.transformPoint(new DOMPoint(tip.x * r.width - ox, tip.y * r.height - oy));
+      return {
+        m: [inv.a, inv.b, 0, inv.c, inv.d, 0, tx, ty, 1],
+        w: r.width,
+        h: r.height,
+        tip: { x: r.left - c.left + ox + tp.x, y: r.top - c.top + oy + tp.y },
+      };
+    };
+    // The robot's fingertip, in canvas px: at its reach once the film plays, at rest before
+    const robotTip = (c: DOMRect, f: DOMRect) => {
+      const v = video.current;
+      const playing = Boolean(v && !v.paused);
+      const k = (n: string) => parseFloat(css.getPropertyValue(n));
+      return {
+        x: f.left - c.left + k(playing ? "--robot-reach-x" : "--robot-tip-x") * f.width,
+        y: f.top - c.top + k(playing ? "--robot-reach-y" : "--robot-tip-y") * f.height,
+      };
     };
 
     // The light rides the page's spring toward the pointer; at rest it is above Adam's top-left.
     const spring = springFor(8 * 125);
     const light = { x: 0, y: 0, vx: 0, vy: 0, gx: 0, gy: 0, last: 0, init: false };
+    // The cursor as the bridge: it leans the hands toward the gap (on the page spring) and, in the gap,
+    // sparks between the fingertips
+    const pointer = { x: -1e4, y: -1e4, on: false };
+    const lean = { x: 0, v: 0 };
+    const spark = { a: 0, frame: 0, pts: new Float32Array(20) };
     let frame = 0;
     let visible = true;
     let cancelled = false;
@@ -394,6 +457,7 @@ export function HandsCanvas({ adam, film, video, tone, toneSize, tip, wrist, pos
       const wt = (now - s.warmAt) / s.warmMs;
       const warmV = wt < 0 || wt > 1 ? 0 : Math.min(1, wt * 5, (1 - wt) * 2);
       freshFilm();
+      const wv0 = waveNow(now);
       const c = el.getBoundingClientRect();
       const map = adamMap(c);
       const f = film.current?.getBoundingClientRect();
@@ -429,19 +493,62 @@ export function HandsCanvas({ adam, film, video, tone, toneSize, tip, wrist, pos
       gl.uniform1f(U.warm, warmV);
       gl.uniform1f(U.filmOk, filmOk && f ? 1 : 0);
       gl.uniform1f(U.maskOk, maskOk ? 1 : 0);
-      if (f) {
-        gl.uniform4f(U.filmRect, f.left - c.left, f.top - c.top, f.width, f.height);
-        // 24 px cells on a desktop-sized film (788 px at 1440), in proportion on a smaller one, never under 12
-        gl.uniform1f(U.cell, Math.max(12, Math.min(24, (24 * f.width) / 788)));
-      }
-      // the generation is linear in time, so each of its stages (churn, 24, 12, 6 px) gets its share
+      if (f) gl.uniform4f(U.filmRect, f.left - c.left, f.top - c.top, f.width, f.height);
+      // the generation is linear in time, so each of its stages (noise, blur, sharp) gets its share
       gl.uniform1f(U.gen, genClock.current.ms > 1 && pg < 1 ? pg : genClock.current.prog);
+      // The payoff, from the wave's own clock: the X-ray flashes hot for 2 beats, and a warm band climbs
+      // Adam's arm from the fingertip to the shoulder over 6, then fades
+      const sinceFire = wv0.firedAt ? now - wv0.firedAt : -1;
+      const hot = sinceFire < 0 || sinceFire > PAYOFF.hotMs ? 0 : sinceFire < PAYOFF.hotMs / 4 ? sinceFire / (PAYOFF.hotMs / 4) : 1 - (sinceFire - PAYOFF.hotMs / 4) / (PAYOFF.hotMs * 0.75);
+      const bp = sinceFire < 0 ? 1 : sinceFire / PAYOFF.bandMs;
+      gl.uniform1f(U.hot, hot);
+      gl.uniform1f(U.band, 1 - Math.min(1, bp) * 1.1);
+      gl.uniform1f(U.bandA, bp < 0 || bp >= 1 ? 0 : bp < 0.8 ? 1 : (1 - bp) / 0.2);
+      // The cursor: lean and spark, only once the meeting has played (interactive) on a fine pointer
+      let tips: { a: { x: number; y: number }; r: { x: number; y: number } } | null = null;
+      if (map && f) tips = { a: map.tip, r: robotTip(c, f) };
+      let leanGoal = 0;
+      let inGap = false;
+      if (tips && live.current && pointer.on) {
+        const gx = (tips.a.x + tips.r.x) / 2;
+        const gy = (tips.a.y + tips.r.y) / 2;
+        const px = pointer.x - c.left;
+        const py = pointer.y - c.top;
+        // the fingertips lean in, but always leave room for the spark: never closer than minGap
+        const room = Math.max(0, (Math.hypot(tips.r.x - tips.a.x, tips.r.y - tips.a.y) - PAYOFF.minGap) / 2);
+        leanGoal = Math.min(PAYOFF.leanPx, room) * Math.pow(Math.max(0, 1 - Math.abs(px - gx) / PAYOFF.leanReach), 1.5);
+        inGap = Math.hypot(px - gx, py - gy) < PAYOFF.sparkReach;
+      }
+      for (let i = 0; i < 4; i++) {
+        lean.v += ((leanGoal - lean.x) * 170 - lean.v * 26) * (dt / 4);
+        lean.x += lean.v * (dt / 4);
+      }
+      gl.uniform1f(U.lean, lean.x);
+      spark.a = inGap ? 1 : Math.max(0, spark.a - dt / (PAYOFF.sparkFadeMs / 1000));
+      if (tips && spark.a > 0 && spark.frame++ % 2 === 0) {
+        // a jagged line between the leaning fingertips, redrawn every 2 frames
+        // from just inside one fingertip to just inside the other (the robot's at rest through its loop,
+        // moved by the lean as the shader moves it there: 0.9 of it at the tip)
+        const rest = f ? { x: f.left - c.left + parseFloat(css.getPropertyValue("--robot-tip-x")) * f.width, y: tips.r.y } : tips.r;
+        const ax = tips.a.x + lean.x - 2, ay = tips.a.y, bx = rest.x - lean.x * 0.9 + 3, by = rest.y;
+        const nx = -(by - ay), ny = bx - ax, nl = Math.hypot(nx, ny) || 1;
+        const bow = (Math.random() - 0.5) * 12; // the spark arcs one way or the other each time it is redrawn
+        for (let i = 0; i < 10; i++) {
+          const t = i / 9;
+          const j = i === 0 || i === 9 ? 0 : Math.sin(Math.PI * t) * bow + (Math.random() - 0.5) * 5;
+          spark.pts[i * 2] = ax + (bx - ax) * t + (nx / nl) * j;
+          spark.pts[i * 2 + 1] = ay + (by - ay) * t + (ny / nl) * j;
+        }
+      }
+      gl.uniform2fv(U.arc, spark.pts);
+      gl.uniform1f(U.arcA, spark.a);
       gl.uniform1f(U.time, (now - t0) / 1000);
-      const wv = waveNow(now);
+      const wv = wv0;
       setWaveUniforms(gl, U, c, wv);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       const v = video.current;
-      const moving = p < 1 || (wt >= 0 && wt <= 1) || !settled || wv.active || Boolean(v && !v.paused) || !toneOk;
+      const leaning = Math.abs(lean.x - leanGoal) > 0.05 || Math.abs(lean.v) > 0.05;
+      const moving = p < 1 || (wt >= 0 && wt <= 1) || !settled || wv.active || Boolean(v && !v.paused) || !toneOk || leaning || spark.a > 0 || bp < 1;
       if (moving && visible) frame = requestAnimationFrame(draw);
       else light.last = 0;
     };
@@ -459,6 +566,9 @@ export function HandsCanvas({ adam, film, video, tone, toneSize, tip, wrist, pos
     io.observe(el);
     const hero = el.closest(".hero") ?? document.body;
     const onMove = (e: PointerEvent) => {
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      pointer.on = e.pointerType === "mouse" || e.pointerType === "pen";
       const map = adamMap(el.getBoundingClientRect());
       const reach = adam.current?.parentElement?.parentElement?.getBoundingClientRect();
       if (!map || !reach) return;
@@ -468,6 +578,7 @@ export function HandsCanvas({ adam, film, video, tone, toneSize, tip, wrist, pos
       go();
     };
     const onLeave = () => {
+      pointer.on = false;
       const a = adam.current?.getBoundingClientRect();
       if (a) {
         light.gx = LIGHT_AT_REST.x * a.width;

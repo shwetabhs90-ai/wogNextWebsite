@@ -8,6 +8,9 @@
  * `precision highp float;`. adamInk takes a point in Adam's own CSS px (his picture at its displayed
  * size, uAdamSize) and returns the ink coverage (x) and how near the burin's cutting edge it is (y).
  *
+ * Defines (optional, before the splice): ENGRAVE_LIGHT, how far the light may move the density (0.15),
+ * and ENGRAVE_LIGHT_GAIN, how strongly the surface's slope turns it (2.5).
+ *
  * Uniforms:
  *   uTone      the baked tone texture (scripts/engrave-bake.py): R darkness, G coverage, B signed distance
  *   uToneOk    1 once the texture is on the GPU
@@ -45,6 +48,13 @@ export function contourWidth(handWidth: number) {
 }
 
 export const ENGRAVE_GLSL = `
+// How far the light turns the shading (a share of density) and how strongly; a shader may define its own
+#ifndef ENGRAVE_LIGHT
+#define ENGRAVE_LIGHT 0.15
+#endif
+#ifndef ENGRAVE_LIGHT_GAIN
+#define ENGRAVE_LIGHT_GAIN 2.5
+#endif
 uniform sampler2D uTone;
 uniform float uToneOk;
 uniform vec2 uAdamSize;  // his whole picture, as displayed, CSS px
@@ -84,7 +94,7 @@ vec2 adamInk(vec2 css) {
   float dy = texture2D(uTone, uv + vec2(0.0, px.y)).r - texture2D(uTone, uv - vec2(0.0, px.y)).r;
   vec3 n = normalize(vec3(dx * 8.0, dy * 8.0, 1.0));
   vec3 L = normalize(vec3(uLight - css, 0.6 * max(uAdamSize.x, uAdamSize.y)));
-  float lit = clamp((dot(n, L) - L.z) * 2.5, -0.15, 0.15);
+  float lit = clamp((dot(n, L) - L.z) * ENGRAVE_LIGHT_GAIN, -ENGRAVE_LIGHT, ENGRAVE_LIGHT);
   float d = clamp(dark * (1.0 - lit), 0.0, 1.0);
   float near = 1.0 - smoothstep(0.0, 0.16 * uAdamSize.x, distance(css, uTip * uAdamSize));
   d = clamp(d * (1.0 + 0.10 * uWarm * near), 0.0, 1.0);

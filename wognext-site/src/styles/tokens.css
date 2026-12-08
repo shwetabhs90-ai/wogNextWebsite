@@ -82,8 +82,6 @@
   --number-big-size: clamp(30px, 3vw, 44px);
   --number-big-tracking: -0.02em;
 
-  --payoff-size: 28px; /* the hero's "+50 hours a week": the payoff under the gap */
-  --payoff-weight: 560;
   --caption-size: 11px; /* the mono line under a payoff */
 
   --wordmark-size: 18px;
@@ -155,7 +153,6 @@
   --ease-scroll: linear; /* scroll-linked motion follows the scroll exactly */
   --spring-stiffness: 170; /* for anything the pointer moves (read by script) */
   --spring-damping: 26;
-  --settle: 8px; /* how far content settles from */
   --part: 24px; /* how far the hands part as the hero scrolls away */
   --ease: cubic-bezier(0.2, 0, 0, 1);
 

@@ -8,6 +8,7 @@
 .hero {
   position: relative;
   isolation: isolate; /* the canvas lies behind the words, inside the hero */
+  background: var(--paper); /* what the poster multiplies onto when still, inside that isolation */
   display: grid;
   align-content: center;
   min-height: calc(100svh - var(--header-h));
@@ -211,18 +212,32 @@
   justify-items: center;
   gap: var(--s-1);
   margin-top: var(--s-3); /* at least 24 px of paper under the robot's lowest fingertips */
-  margin-bottom: var(--s-6);
+  margin-bottom: var(--s-5); /* the drums made the payoff taller: the hero still fits 1440 x 900 */
   text-align: center;
 }
 
-.hours-value {
+/* "+50" at the h2 size in the hour counter's drums, "hours a week" beside it at h3 */
+.hours-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-3);
   color: var(--ink);
-  font-family: var(--font-sans);
-  font-size: var(--payoff-size);
-  font-weight: var(--payoff-weight);
-  letter-spacing: var(--h3-tracking);
+}
+
+.hours-big {
+  display: inline-flex;
+  align-items: baseline;
+  font-size: var(--h2-size);
+  font-weight: var(--h2-weight);
+  letter-spacing: var(--h2-tracking);
   line-height: var(--h2-line);
-  font-variant-numeric: tabular-nums; /* the 50 counts without the line shifting */
+  font-variant-numeric: tabular-nums;
+}
+
+.hours-unit {
+  font-size: var(--h3-size);
+  font-weight: var(--h3-weight);
+  letter-spacing: var(--h3-tracking);
 }
 
 .hours-caption {

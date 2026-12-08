@@ -60,24 +60,26 @@ export type WaveNow = {
   r: number; // the front's radius, px (0 before it leaves; huge once the hero is in its after state)
   amp: number; // the ripple's amplitude now, px
   rMax: number; // the distance to the hero's farthest corner, px
+  firedAt: number; // when contact fired (performance.now()), 0 before or when skipped
   leftAt: number; // when the front left the gap (performance.now()), 0 before
 };
 
 const ease = (s: number) => 1 - Math.pow(1 - s, 2.2); // leaves fast, slows as it spreads: momentum
 
 export function waveNow(now = performance.now()): WaveNow {
-  if (!state) return { active: false, x: 0, y: 0, pull: 0, r: 0, amp: 0, rMax: 1, leftAt: 0 };
+  if (!state) return { active: false, x: 0, y: 0, pull: 0, r: 0, amp: 0, rMax: 1, leftAt: 0, firedAt: 0 };
   const x = state.x - scrollX;
   const y = state.y - scrollY;
   const t = now - state.t0;
   const leftAt = state.t0 + WAVE.pullMs;
   const rMax = state.rMax;
-  if (t < 0) return { active: true, x, y, pull: 0, r: 0, amp: 0, rMax, leftAt: 0 };
-  if (t < WAVE.pullMs) return { active: true, x, y, pull: Math.sin((Math.PI * t) / WAVE.pullMs), r: 0, amp: 0, rMax, leftAt: 0 };
+  const firedAt = state.t0 > 0 ? state.t0 : 0;
+  if (t < 0) return { active: true, x, y, pull: 0, r: 0, amp: 0, rMax, leftAt: 0, firedAt };
+  if (t < WAVE.pullMs) return { active: true, x, y, pull: Math.sin((Math.PI * t) / WAVE.pullMs), r: 0, amp: 0, rMax, leftAt: 0, firedAt };
   const s = (t - WAVE.pullMs) / WAVE.leaveMs;
-  if (s >= 1) return { active: false, x, y, pull: 0, r: 1e6, amp: 0, rMax, leftAt };
+  if (s >= 1) return { active: false, x, y, pull: 0, r: 1e6, amp: 0, rMax, leftAt, firedAt };
   const r = rMax * ease(s);
-  return { active: true, x, y, pull: 0, r, amp: WAVE.amp * Math.pow(1 - r / rMax, 1.2), rMax, leftAt };
+  return { active: true, x, y, pull: 0, r, amp: WAVE.amp * Math.pow(1 - r / rMax, 1.2), rMax, leftAt, firedAt };
 }
 
 /** The same in GLSL. uWave: origin (canvas CSS px), radius, amplitude; uWave2: pull, ripple width, rMax. */

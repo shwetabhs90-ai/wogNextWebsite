@@ -19,6 +19,7 @@
  * ───────────────────────────────────────────────────────── */
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { ButtonLink } from "../components/Button";
+import { RollingNumber } from "../components/RollingNumber";
 import { FILM_EXISTS, Film, useFilm } from "../components/Film";
 import { HERO, PLAN_HREF, PLAN_LABEL } from "../content";
 import { HandsCanvas } from "../figures/HandsCanvas";
@@ -110,6 +111,17 @@ export function Hero() {
   // The canvas reports when it can draw; the timeline waits for it (or READY.maxWaitMs).
   const [clock, setClock] = useState(false);
   const skippedEarly = useRef(false); // the visitor acted before the clock started
+  const replayFrom = useRef(0); // ms into the storyboard a replay starts from
+  // The cursor is the bridge, on a fine pointer once the meeting has played; on touch a tap replays it
+  const [finePointer, setFinePointer] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const set = () => setFinePointer(mq.matches);
+    set();
+    mq.addEventListener("change", set);
+    return () => mq.removeEventListener("change", set);
+  }, []);
+  const tapStart = useRef<{ x: number; y: number } | null>(null);
   const onReady = useCallback(() => setClock(true), []);
   useEffect(() => {
     const id = window.setTimeout(() => setClock(true), READY.maxWaitMs);
@@ -177,8 +189,11 @@ export function Hero() {
       endWave();
       return;
     }
+    // A replay (a tap on the hands, on touch) starts from the stillness beat, not from the paper
+    const from = replayFrom.current;
+    replayFrom.current = 0;
     resetWave();
-    setStage(0);
+    setStage(from ? at("present") : 0);
     if (!clock) {
       // Waiting for the hands' images: acting now still means "show me the end"
       const early = () => {
@@ -190,7 +205,7 @@ export function Hero() {
       events.forEach((e) => window.addEventListener(e, early, { once: true, passive: true }));
       return () => events.forEach((e) => window.removeEventListener(e, early));
     }
-    (window as unknown as { __heroT0: number }).__heroT0 = performance.now();
+    (window as unknown as { __heroT0: number }).__heroT0 = performance.now() - from;
     const times: Record<Exclude<Stage, "idle">, number> = {
       arrive: TIMING.arrive,
       present: TIMING.present,
@@ -198,9 +213,9 @@ export function Hero() {
       contact: TIMING.contact,
       settle: TIMING.settle,
     };
-    const ids = Object.entries(times).map(([name, ms]) =>
-      window.setTimeout(() => setStage((s) => Math.max(s, at(name as Stage))), Math.max(ms, 16)),
-    );
+    const ids = Object.entries(times)
+      .filter(([, ms]) => !from || ms > from) // a replay skips what it starts after
+      .map(([name, ms]) => window.setTimeout(() => setStage((s) => Math.max(s, at(name as Stage))), Math.max(ms - from, 16)));
 
     // Anything the visitor does before the settle: everything goes to its final state at once.
     const skip = () => {
@@ -210,7 +225,7 @@ export function Hero() {
       endWave();
     };
     events.forEach((e) => window.addEventListener(e, skip, { once: true, passive: true }));
-    const done = window.setTimeout(() => events.forEach((e) => window.removeEventListener(e, skip)), TIMING.settle);
+    const done = window.setTimeout(() => events.forEach((e) => window.removeEventListener(e, skip)), TIMING.settle - from);
     return () => {
       ids.forEach(clearTimeout);
       clearTimeout(done);
@@ -251,7 +266,7 @@ export function Hero() {
     if (still || !FILM_EXISTS) return;
     const v = video.current as (HTMLVideoElement & { requestVideoFrameCallback?: (cb: (now: number, meta: { mediaTime: number }) => void) => number }) | null;
     if (!v || !v.requestVideoFrameCallback) return;
-    let last = 0;
+    let last = v.currentTime; // from where the film is now: a replay must see the red arrive again
     let first = true;
     let id = 0;
     const watch = (_: number, meta: { mediaTime: number }) => {
@@ -347,7 +362,22 @@ export function Hero() {
       {/* Full bleed. Each hand keeps its place as a box, placed from its measured fingertip; the tips
           meet at the band's centre with a small gap. In motion one canvas draws both hands into those
           boxes; when still, the boxes show the baked engraving and the film's poster. */}
-      <div className="creation" role="img" aria-label={HERO.alt}>
+      <div
+        className="creation"
+        role="img"
+        aria-label={HERO.alt}
+        onPointerDown={(e) => {
+          tapStart.current = e.pointerType === "touch" ? { x: e.clientX, y: e.clientY } : null;
+        }}
+        onPointerUp={(e) => {
+          const t = tapStart.current;
+          tapStart.current = null;
+          // a tap, not a scroll: replay the meeting from the stillness beat
+          if (!t || still || stage !== FINAL || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 10) return;
+          replayFrom.current = TIMING.present;
+          setRun((r) => r + 1);
+        }}
+      >
         <div className="creation-in">
           <div className="creation-adam">
             <div className="hand-scroll">
@@ -370,8 +400,16 @@ export function Hero() {
         </div>
       </div>
 
+      {/* The payoff: "+50" in the hour counter's drums, rolling up from 00 as the wave uncovers it */}
       <p className="hero-hours">
-        <span className="hours-value">{HERO.hours.replace("{n}", String(HOURS))}</span>
+        <span className="hours-line" aria-hidden="true">
+          <span className="hours-big">
+            {HERO.hours.split("{n}")[0]}
+            <RollingNumber text={String(HOURS)} rest={!reached("contact")} jump={skipped || still} />
+          </span>
+          <span className="hours-unit">{HERO.hours.split("{n}")[1].trim()}</span>
+        </span>
+        <span className="visually-hidden">{HERO.hours.replace("{n}", String(HOURS))}</span>
         <span className="hours-caption">{HERO.hoursCaption}</span>
       </p>
 
@@ -405,6 +443,7 @@ export function Hero() {
           generate={{ on: reached("arrive"), ms: GENERATE.ms, instant: skipped }}
           warm={{ on: reached("contact") && !skipped, ms: WARM.ms }}
           hold={!reached("humanReaches")}
+          interactive={stage === FINAL && !still && finePointer}
           onReady={onReady}
         />
       )}

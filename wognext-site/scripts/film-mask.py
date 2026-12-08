@@ -1,9 +1,10 @@
-"""The X-ray's blurred silhouette, for the machine's generation (src/figures/HandsCanvas.tsx).
+"""The X-ray's blurred silhouette and a blurred copy of its structure, for the machine's generation
+(src/figures/HandsCanvas.tsx), which denoises coarse to fine through them into the frame itself.
 
 usage: python3 -I scripts/film-mask.py <film-frame-0.jpg> <out.png> <film-display-width-css>
-The churn of the mosaic covers only where the hand and arm will be: R is the film's ink on its first
-frame, blurred so it thins to nothing about 80 CSS px beyond the hand (at that display width). Saved
-small: the shader filters it.
+R is the film's ink on its first frame, blurred so it thins to nothing about 80 CSS px beyond the hand
+(at that display width): where the grain may be. G is the same ink blurred by 8 CSS px: the hand's
+structure as blurred blobs. Saved small: the shader filters it.
 """
 import sys
 import numpy as np
@@ -20,6 +21,9 @@ px = W / display_w                            # image px per CSS px
 # the right edge (nearest), so nothing ends in a straight line there
 soft = gaussian_filter(ink, 35 * px, mode="nearest")
 soft = np.clip(soft / max(np.percentile(soft, 99), 1e-6), 0, 1) ** 0.8
-small = Image.fromarray((soft * 255 + 0.5).astype(np.uint8), "L").resize((W // 8, H // 8), Image.LANCZOS)
+mid = gaussian_filter(ink, 8 * px, mode="nearest")
+mid = np.clip(mid / max(np.percentile(mid, 99.5), 1e-6), 0, 1)
+rg = np.stack([soft, mid, np.zeros_like(soft)], -1)
+small = Image.fromarray((rg * 255 + 0.5).astype(np.uint8), "RGB").resize((W // 4, H // 4), Image.LANCZOS)
 small.save(out)
 print("ok", small.size)
