@@ -758,6 +758,9 @@ export function HandsCanvas({ adam, film, video, tone, flow, colour, toneSize, t
       const spread = paint.mode === 1 ? Math.min(1, (now - paint.t0) / PAINT.spreadMs) : 1;
       const reach = (1 - Math.pow(1 - spread, 2)) * (Math.max(paint.d0, 1 - paint.d0) + PAINT.feather); // ease-out, even enough to watch it travel
       gl.uniform4f(U.paint, paint.d0, reach, PAINT.feather, paint.mode);
+      // the switch above may have just reset the burin: send its progress again, or this one frame would show
+      // him fully engraved (painted -> re-engraving) or half cut (re-engraving -> painted)
+      gl.uniform1f(U.reveal, engraveClock.current.prog);
       gl.uniform1f(U.colourOk, colourOk ? 1 : 0);
       for (let i = 0; i < 4; i++) {
         lean.v += ((leanGoal - lean.x) * 170 - lean.v * 26) * (dt / 4);

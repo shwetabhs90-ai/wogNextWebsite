@@ -203,3 +203,8 @@ ink = np.maximum(ink * cover2, contour) * 0.92
 out = np.concatenate([np.broadcast_to(INK, ink.shape + (3,)), ink[..., None]], -1)
 Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA").save(pre + "-engrave.webp", "WEBP", lossless=True, method=6)
 print("ok", Ws, Hs, f"{px:.2f} image px per CSS px, {rings} rings per stored period")
+
+# Last, clear what the shaders never read outside his silhouette (bbe6bf3), so the textures the page loads
+# compress smaller; every texel inside and near the arm is kept exactly
+import subprocess
+subprocess.run([sys.executable, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "engrave-trim.py"), pre], check=True)
