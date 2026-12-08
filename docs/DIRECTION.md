@@ -12,14 +12,12 @@ text for contrast.
 
 ## 1. The idea
 
-**The lightbox.** Doctors read X-rays on a lightbox: dark film on a bright page. WogNext looks inside how a company
-works and shows where AI pays, so the page is the bright sheet and the hero is the film. Michelangelo's painted hand
-of Adam, cut from the Sistine Chapel fresco, lies on the paper. Inside the dark film, an X-rayed robot hand reaches
-for it, the way God's hand does in the Creation of Adam. The fingertips nearly touch across the film's edge: people
-on the page, AI in the film, and the gap between them is what WogNext closes. (Owner's idea, 2026-12-08.)
-The film is the only dark thing on the page. Everything else is paper, ink, and isometric line drawings that sit on
-paper the way an engineer's sheet does. Red is the signal. It runs through the film, it fills the main button, and
-it lights the one moving part of the counter drawing. Nothing else is red.
+**One sheet.** WogNext looks inside how a company works and shows where AI pays. The whole page is one sheet of paper
+printed in ink: Michelangelo's hand of Adam, engraved, reaches across the hero toward an X-ray of a robot hand
+printed on the same paper, and their fingertips nearly touch at the centre of the screen. People on one side, AI on
+the other, and the gap between them is what WogNext closes. Red is the signal. It runs down the machine's finger,
+marks the meeting, and fills the main button. Nothing else is red. (The dark film plate of earlier versions is gone:
+the owner rejected it as a dead box on a light page.)
 
 Why it converts: one plain promise, one main action repeated four times, a calculator that gives each visitor
 their own number and carries it into the enquiry, and nothing that looks like a template.

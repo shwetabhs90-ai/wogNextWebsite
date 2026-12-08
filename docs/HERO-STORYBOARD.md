@@ -50,23 +50,45 @@ Use libraries.dev's MIT `distortion-waves` package if it can carry live WebGL an
 without stutter. Otherwise build the wave as our own displacement pass with the same feel: it pulls toward the gap
 first, then leaves it with momentum, and colours its edge. Don't buy Pro: anything paid waits for the owner.
 
+## v2 decisions after the independent check (`docs/notes/neon-libraries.md`)
+
+- Of libraries.dev, only two ideas fit: Image generation (the machine hand arrives generated) and Distortion waves
+  (the contact wave). The rest are AI clichés for this brand or need a microphone, camera or magnetometer.
+- **Rebuild, don't install.** `img-fx` needs three.js (about 150 KB) and would break the 250 KB first-load budget, and
+  every package adds its own WebGL context. Instead the hands band is **one WebGL canvas**: Adam's engraving, the
+  machine's mosaic, the X-ray video as a texture, and the displacement wave. It multiplies onto the paper colour
+  inside the shader, which removes any chance of a box edge around the video.
+- **Words are never displaced.** The wave distorts only the canvas. For the DOM, a radial `clip-path` circle grows from
+  the gap, in step with the wave, with a thin red hairline ring at its edge. It uncovers the ink underline under
+  "pay off" and the "+50 hours a week" block.
+- **Mosaic:** the mechanic (grid) pattern, transparent onto the paper, cells in ink alphas 0.05 to 0.42 (no hard
+  black-white flicker), no red, settling toward the X-ray's frame-0 tone from the wrist to the fingertip over 8 beats.
+- **Wave:** 1 beat pulling toward the gap, then 6 beats outward. Displacement 3 to 6 px at most, no lasting blur; the
+  red trace on the crest at opacity 0.35 or less, gone within 2 beats.
+- **Faster payoff.** Contact at about 3.25 s, not 4.5 s. The engraving and the mosaic overlap from 0 to 1 s, the
+  stillness is 2 beats, and the red runs down the finger at 2× film speed.
+- **Reduced motion or Save-Data:** no WebGL and no video. The static engraving, the X-ray poster, a red point in the
+  gap, the ink underline and "+50 hours a week". The canvas is `aria-hidden`, with the figure described in text.
+- **One more, below the fold:** when the calculator hands its numbers to the contact form, a single 1 px red line
+  traces once around the message box (4 beats) to confirm it. CSS only.
+
 ## Storyboard v2
 
 ```
 /* ─────────────────────────────────────────────────────────
- * HERO STORYBOARD v2: THE MEETING
+ * HERO STORYBOARD v2: THE MEETING (one canvas)
  * One beat = 125ms. Words and buttons are static and clickable from 0.
  *
- *     0ms   paper, words in place; the hands band empty
+ *     0ms   paper, words in place
  *     0ms   Adam ENGRAVES in: lines grow from the shoulder to the fingertip, burin front (8 beats)
- *   250ms   the machine GENERATES: ink mosaic churns in the right half and resolves into the X-ray (10 beats)
- *  1500ms   both hands present, gap open. Stillness (4 beats)
- *  2000ms   Adam's index lifts toward the gap (spring)
- *  2250ms   the machine answers: red runs down its finger (video, 1.5x)
- *  4500ms   CONTACT: the wave pulls toward the gap for 1 beat, then leaves it (6 beats to the hero's edges);
- *           paper, hands and headline ripple as the front passes; a red tint rides the front and fades
- *  4625ms+  behind the front, the after state: "pay off" underlined in ink, "+50 hours a week" with caption
- *  6250ms   film loop at 1x; the engraving's pointer light is live
+ *     0ms   the machine GENERATES: an ink grid mosaic settles from the wrist to the fingertip into frame 0 (8 beats)
+ *  1000ms   both hands present; the video takes over from frame 0
+ *  1250ms   stillness (2 beats)
+ *  1500ms   Adam's index lifts toward the gap (spring); the machine answers: red runs down its finger (video, 2x)
+ *  3250ms   CONTACT: the wave pulls toward the gap for 1 beat, then leaves it (6 beats);
+ *           the canvas ripples 3–6px as the front passes; the DOM clip-path circle grows from the gap in step,
+ *           with a red hairline ring, uncovering the underline under "pay off" and "+50 hours a week"
+ *  4250ms   at rest; the film loops at 1x; the engraving's pointer light is live
  * ───────────────────────────────────────────────────────── */
 ```
 
