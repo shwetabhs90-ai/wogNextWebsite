@@ -1,5 +1,5 @@
 // Shots for the small extras (docs/EGGS.md) at 1440 and 390, 2x.
-// Usage: node scripts/eggs-shots.mjs <what: 404|ee4> <out-dir> [url]
+// Usage: node scripts/eggs-shots.mjs <what: 404|ee4|ee8> <out-dir> [url]
 import { chromium } from "playwright-core";
 
 const [what, out = "../docs/shots/eggs", url = "http://localhost:5481/"] = process.argv.slice(2);
@@ -21,6 +21,24 @@ try {
       await page.hover(".btn-main");
       await page.waitForTimeout(300);
       await page.screenshot({ path: `${out}/404-hover-${s.name}.png`, clip: await page.evaluate(() => { const r = document.querySelector(".btn-main").getBoundingClientRect(); return { x: r.x - 16, y: r.y - 16, width: r.width + 32, height: r.height + 32 }; }) });
+    }
+    if (what === "ee8") {
+      // The colophon on an ordinary day and on the two anniversaries (the page's clock set to each)
+      for (const [name, day] of [["ordinary", "2026-12-09T10:00:00"], ["22dec", "2026-12-22T10:00:00"], ["1nov", "2026-11-01T10:00:00"]]) {
+        const p2 = await browser.newPage({ viewport: { width: s.width, height: s.height }, deviceScaleFactor: 2 });
+        await p2.clock.setFixedTime(new Date(day));
+        await p2.goto(url, { waitUntil: "networkidle" });
+        await p2.evaluate(() => document.fonts.ready);
+        await p2.evaluate(() => document.querySelector(".footer-base").scrollIntoView({ block: "center", behavior: "instant" }));
+        await p2.waitForTimeout(300);
+        const clip = await p2.evaluate(() => {
+          const r = document.querySelector(".footer-base").getBoundingClientRect();
+          return { x: 0, y: r.y - 24, width: innerWidth, height: r.height + 48 };
+        });
+        await p2.screenshot({ path: `${out}/ee8-${name}-${s.name}.png`, clip });
+        console.log(`${s.name} ${name}: ${await p2.evaluate(() => document.querySelector(".footer-anniversary")?.textContent ?? "(no line)")}`);
+        await p2.close();
+      }
     }
     if (what === "ee4") {
       // The brief's number and stamp: send a brief with something in it (Gmail opens a tab), come back to

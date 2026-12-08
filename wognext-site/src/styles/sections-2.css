@@ -519,6 +519,13 @@
   text-wrap: pretty;
 }
 
+/* On 22 Dec and 1 Nov: one quiet line under the colophon, no motion */
+.footer-anniversary {
+  display: block;
+  margin-top: var(--s-1);
+  color: var(--ink-3);
+}
+
 .footer-small {
   grid-column: 9 / -1;
   display: flex;

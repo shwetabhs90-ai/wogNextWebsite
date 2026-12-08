@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { EMAIL, FOOTER } from "../content";
 import { Icon } from "../components/Icon";
 
@@ -6,7 +7,14 @@ import { Icon } from "../components/Icon";
  * wordmark and what WogNext does (1 to 6), the page's sections (7 to 9), the address (10 to 12); then
  * the bottom band with the colophon in Fine and the small print.
  */
+/** Today's anniversary line, if today (on the visitor's own clock) is one of the two days */
+function onThisDay() {
+  const d = new Date();
+  return FOOTER.onThisDay[`${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`];
+}
+
 export function Footer() {
+  const [anniversary] = useState(onThisDay);
   return (
     <footer className="container footer">
       <div className="grid footer-main">
@@ -39,7 +47,10 @@ export function Footer() {
         </div>
       </div>
       <div className="grid footer-base">
-        <p className="fine footer-colophon">{FOOTER.colophon}</p>
+        <p className="fine footer-colophon">
+          {FOOTER.colophon}
+          {anniversary && <span className="footer-anniversary">{anniversary}</span>}
+        </p>
         <p className="label footer-small">
           <span>{FOOTER.copyright}</span>
           <a className="footer-top draw-line" href="#top">

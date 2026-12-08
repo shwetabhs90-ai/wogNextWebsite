@@ -263,6 +263,11 @@ export const FOOTER = {
   line: "AI training and consulting for teams",
   colophon:
     "Set in Instrument Sans and IBM Plex Mono. Adam’s hand from Michelangelo’s Creation of Adam, about 1512, public domain.",
+  // On the two days the hero's sources were first shown, a line is added under the colophon (local date)
+  onThisDay: {
+    "12-22": "On this day in 1895, Wilhelm Röntgen made the first X-ray of a hand: Anna Bertha Röntgen’s, ring and all.",
+    "11-01": "On this day in 1512, the Sistine Chapel ceiling, Adam’s hand among it, was first shown.",
+  } as Record<string, string>,
   siteLabel: "On this page",
   contactLabel: "Contact",
   where: "Online or on site",
