@@ -140,7 +140,7 @@ def lines(u, width, fwu):  # as the shader: a line thinner than a pixel fades wi
 
 # Stage two of the cut (src/figures/engrave.ts, CUT; the hero's light: ENGRAVE_LIGHT 0.35, gain 6), lit from
 # where the light rests (LIGHT_AT_REST: a quarter of his width left of him, 0.35 of his height above)
-CUT = dict(paperAbove=0.999, paperFrom=0.988, minWidth=0.2, density=1.15, rimPx=10.0, hatchBelow=0.1, hatchAngle=22.0, sweepBelow=0.35, sweepAngle=40.0)
+CUT = dict(hairline=0.07, hairlineBelow=0.14, minWidth=0.2, density=1.15, hatchBelow=0.1, hatchAngle=22.0, sweepBelow=0.35, sweepAngle=40.0)
 LIGHT, GAIN = 0.35, 6.0
 Wc, Hc = display_w, display_w * H / W  # his size in CSS px
 lx, ly = -0.25 * Wc, -0.35 * Hc
@@ -169,11 +169,10 @@ Lp = np.maximum(np.hypot(Lx, Ly), 1e-5)
 facing = (ox * Lx + oy * Ly) / (on * Lp)
 cw = 0.625 * (1 + 0.5 * smooth(0.0, 0.6, -facing)) * (1 - smooth(0.0, 0.25, facing))
 contour = np.clip((cw - np.abs(sdf_css)) / aa1 + 0.5, 0, 1) * np.clip(cw * 2 / aa1, 0, 1)
-# the lines: tapering to paper on the lit side, except along the last few px of the edge
 light = 1 - d
-opn = 1 - smooth(CUT["paperFrom"], CUT["paperAbove"], light)
-opn = np.maximum(opn, 0.8 * (1 - smooth(CUT["rimPx"] * 0.4, CUT["rimPx"], -sdf_css)))
-wid = opn * np.clip(0.10 + 0.5 * d, CUT["minWidth"], 0.55)
+# the brightest highlight keeps its lines, thinned smoothly to a hairline: no paper inside the silhouette
+full = np.clip(0.10 + 0.5 * d, CUT["minWidth"], 0.55)
+wid = CUT["hairline"] + (full - CUT["hairline"]) * smooth(0.0, CUT["hairlineBelow"], d)
 ink = lines(u, wid * g2, uw)
 ink = np.maximum(ink, lines(u + 0.5, wid * g2, uw) * np.clip((0.6 - g2) / 0.15, 0, 1))
 per = FLOW_PERIOD * display_w / W / rings  # CSS px between the lines

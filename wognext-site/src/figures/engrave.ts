@@ -58,15 +58,13 @@ export function linePeriod(handWidth: number, textureWidth: number) {
  * the light. Shared with engrave-bake.py's rest state.
  */
 export const CUT = {
-  // Lightness here is 1 - the baked darkness after the light, on the hand's own scale (the darkness is
-  // normalised to its 3rd..97th percentiles, median 0.29). The brief's 0.78 and 0.28 are luminances;
-  // on the photo they cover 3 % and 0.2 % of the arm, so these keep their intent instead: only the
-  // lightest part of the lit side opens to paper and only the darkest shadow is cross-hatched.
-  paperAbove: 0.999, // lightness above which the lines are gone: only the top few percent, the wrist
-  paperFrom: 0.988, // highlight and the forearm's ridge (the owner: "a bit too washed out")
+  // Darkness d is the baked tone after the light, on the hand's own scale (normalised to its 3rd..97th
+  // percentiles, median 0.29). No paper is ever opened inside the silhouette: the brightest highlight keeps
+  // its lines, thinned to a hairline and continuous through it, so it reads as light on skin, not a gap.
+  hairline: 0.07, // the width of a line in the brightest highlight, as a share of the spacing
+  hairlineBelow: 0.14, // darkness under which lines thin smoothly from minWidth to the hairline
   minWidth: 0.2, // everywhere else a line keeps at least this share of the spacing, so form shows in light
   density: 1.15, // the whole tone, 15 % darker, to weigh what the X-ray's mid-greys do
-  rimPx: 10, // CSS px inside the silhouette where thin lines stay, so a lit edge is still described
   hatchBelow: 0.1, // lightness under which the cross-hatching comes in (core shadow)
   hatchAngle: 22, // degrees from horizontal: about 55 degrees across the arm's rings
   sweepBelow: 0.35, // spread under which the rings give way to one oblique sweep
@@ -188,18 +186,15 @@ vec2 adamInk(vec2 css) {
   float edge = gate * (1.0 - gate) * 4.0 * step(uReveal, 0.999);
   d = clamp(d * (1.0 + 0.2 * edge), 0.0, 1.0);
 
-  // Width swells with the tone, from 0.2 to 0.55 of the spacing; only on the very lightest part of the
-  // lit side does it taper to nothing, so the highlights are bare paper. Times the spread, so a line keeps its pixel width where the rings fan
-  // out; where they fan out far a half-period line fills the gap.
+  // Width swells with the tone, from 0.2 to 0.55 of the spacing, and in the brightest highlight thins
+  // smoothly to a hairline, never to paper. Times the spread, so a line keeps its pixel width where the
+  // rings fan out; where they fan out far a half-period line fills the gap.
   float light = 1.0 - d;
-  float open = 1.0 - smoothstep(${CUT.paperFrom.toFixed(2)}, ${CUT.paperAbove.toFixed(2)}, light);
-  // ...except along the last few px of the edge, where the lines run on, thin, and end at the edge
-  open = max(open, 0.8 * (1.0 - smoothstep(${(CUT.rimPx * 0.4).toFixed(1)}, ${CUT.rimPx.toFixed(1)}, -dist)));
-  // the ink loupe (hover, fine pointers): under the cursor the lines swell to full depth and the lit side
-  // fills back in with lines, as if the burin were pressed harder there
+  float full = clamp(0.10 + 0.5 * d, ${CUT.minWidth.toFixed(2)}, 0.55);
+  float wid = mix(${CUT.hairline.toFixed(2)}, full, smoothstep(0.0, ${CUT.hairlineBelow.toFixed(2)}, d));
+  // the ink loupe (hover, fine pointers): under the cursor the lines swell to full depth
   float lk = uLoupe.z * (1.0 - smoothstep(${(LOUPE.radius * 0.66).toFixed(1)}, ${LOUPE.radius.toFixed(1)}, distance(css, uLoupe.xy)));
-  open = max(open, lk);
-  float wid = open * mix(clamp(0.10 + 0.5 * d, ${CUT.minWidth.toFixed(2)}, 0.55), 0.62, lk * 0.9) * gate;
+  wid = mix(wid, 0.62, lk * 0.9) * gate;
   float ink = linesW(u, wid * g, fw);
   ink = max(ink, linesW(u + 0.5, wid * g, fw) * clamp((0.6 - g) / 0.15, 0.0, 1.0));
   // where the rings spread thinnest (the ends of the fingers) they give way to one oblique sweep
