@@ -91,9 +91,11 @@ Google Fonts request.
 Copy is final unless marked. It has been through the declauding pass and a second reader.
 
 **Header** (sticky; `--paper` with a bottom `--rule` once scrolled): wordmark `WogNext` (18 px / 640), links
-Services, How it works, Savings, FAQ, and the main button "Get a plan for your team". Under 900 px: the wordmark,
-the button, and a "Menu" button that opens the links in a panel growing from the header (one shape that grows,
-not a dropdown).
+Services, How it works, Savings, FAQ, and "Get a plan for your team". One red button per screen: while the hero's
+main button is in view, the header's is the second-button style; once the hero's leaves view, the header's
+crossfades to the red main style (180 ms). Under 900 px: the wordmark and a "Menu" button that opens the links in a
+panel growing from the header (one shape that grows, not a dropdown); a compact red "Get a plan" joins them only
+after the hero's main button leaves view.
 
 **Hero** (columns 1 to 7 copy, 8 to 12 the film; stacked on mobile with the film under the buttons). At 1440 × 900
 and 1366 × 768 the h1, lead and buttons sit above the fold.
@@ -102,7 +104,8 @@ and 1366 × 768 the h1, lead and buttons sit above the fold.
 - Lead: We train your people to use Copilot, ChatGPT, Claude and Gemini on the reports, emails, spreadsheets and
   meetings they already deal with. Sessions use your own documents, and we keep coaching after launch.
 - Buttons: "Get a plan for your team" (main), "How it works" (second).
-- Under the buttons, in `--ink-3`: Online or on site. Half-day workshops to multi-week programmes.
+- Under the buttons, in `--ink-3`: Online or on site. Half‑day workshops to multi‑week programmes. (Non-breaking
+  hyphens, U+2011.) Under 480 px both buttons are full width.
 - The film: a 4:5 `--film` plate, radius 3, no border. One mono caption under it in `--ink-3`: `FIG. 1  ROBOT HAND,
   X-RAY`. The video is muted, looping, `playsinline`, poster first, paused off screen. Until it exists, show the
   poster still from the film session, or the empty dark plate.
@@ -114,22 +117,25 @@ Gemini, Power Automate in `--ink-2`, 17 px. Plain text, no logos.
 then the name, one line, the list; under the plates, the training topics as a full-width block)
 - h2: Three ways to work with us
 - Lead: Start with one workshop, or bring us in to change how a whole department works.
-- Training (`FIG. 2`, `Keyboard`): Live, hands-on sessions people use the same day. Microsoft Copilot in Word,
-  Excel, PowerPoint, Outlook and Teams. ChatGPT, Claude and Gemini for daily work. Prompt writing that gets
-  reliable results. Tracks for managers, HR, finance, sales and operations.
-- Consulting (`FIG. 3`, `Loupe`): Advice on where AI is worth paying for, and where it isn't. AI readiness
-  assessment. Use cases ranked by cost and impact. Tool and licence review. Policy, privacy and responsible-use
-  guidelines.
-- Transformation (`FIG. 4`, `Settle`): From the first pilot team to the whole company. Workflow redesign and
-  automation. Pilot teams and internal AI champions. Adoption tracking. Support after launch.
+- List items carry no full stop. The one-line description under each name does.
+- Training (`FIG. 2`, `Keyboard`): Live, hands-on sessions people use the same day. List: Microsoft Copilot in
+  Word, Excel, PowerPoint, Outlook and Teams / ChatGPT, Claude and Gemini for daily work / Prompt writing that gets
+  reliable results / Tracks for managers, HR, finance, sales and operations
+- Consulting (`FIG. 3`, `Loupe`): Advice on where AI is worth paying for, and where it isn't. List: AI readiness
+  assessment / Use cases ranked by cost and impact / Tool and licence review / Policy, privacy and responsible-use
+  guidelines
+- Transformation (`FIG. 4`, `Settle`): From the first pilot team to the whole company. List: Workflow redesign and
+  automation / Pilot teams and internal AI champions / Adoption tracking / Support after launch
+- Figure areas have 24 px inside padding: no drawing comes closer than that to a plate edge at any width.
 - Topics block. Mono label `WHAT WE TRAIN ON`, then a three-column list (one column on mobile), each item a row
   split by `--rule`. The first three carry a mono tag `MOST ASKED` in `--ink-3`: Microsoft 365 Copilot, Copilot in
   Excel, Copilot in Teams. Then ChatGPT, Claude, Gemini, Prompt writing, AI for data analysis, Meeting and email
   automation, Power Automate basics, AI for HR and recruiting, AI for sales and marketing, AI for supply chain and
   operations, AI for leaders, Responsible AI and data safety.
 
-**How it works** (h2 and the `Relay` figure side by side, `FIG. 5`; four steps in a row under them, two on
-tablet, one on mobile; each step has a mono number)
+**How it works** (columns 1 to 5: the h2, then the four steps stacked as a numbered list (mono number, name, one
+line, rows split by rules), then the button. Columns 6 to 12: the `Relay` figure, `FIG. 5`, its top level with the
+h2. On mobile: h2, figure, steps, button.)
 - h2: How an engagement runs
 - 01 Discover. We look at your teams, tools and slowest processes.
 - 02 Prioritise. You get a ranked list of where AI saves the most time and money.
