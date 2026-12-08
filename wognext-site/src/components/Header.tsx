@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { NAV, PLAN_HREF, PLAN_LABEL, PLAN_SHORT } from "../content";
 import { Button, ButtonLink } from "./Button";
+import { Icon } from "./Icon";
 
 /**
  * True while any main (red) button outside the header is on screen: one red button per screen.
@@ -175,6 +176,7 @@ export function Header() {
           {PLAN_SHORT}
         </ButtonLink>
         <Button variant="second" className="menu-btn" aria-expanded={open} aria-controls="menu-panel" onClick={toggle}>
+          <Icon name={open ? "close" : "menu"} />
           {open ? "Close" : "Menu"}
         </Button>
       </div>

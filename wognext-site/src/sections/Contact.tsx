@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { ButtonLink } from "../components/Button";
+import { Icon } from "../components/Icon";
 import { Section, SectionHead } from "../components/Section";
 import { CONTACT, EMAIL } from "../content";
 import { BEAT } from "../motion";
@@ -184,9 +185,7 @@ export function Contact({ draft }: Props) {
               {/* Every label sits in one grid cell, so the button keeps the widest one's width and nothing
                   beside it moves; copied, a small pen tick draws in front (2 beats) */}
               <button type="button" className="label copy-link" data-state={copyState} onClick={copy}>
-                <svg className="copy-tick" viewBox="0 0 12 12" aria-hidden="true">
-                  <path d="M2 6.5 4.8 9.2 10.5 2.5" pathLength="1" />
-                </svg>
+                <Icon name="check" size={12} className="copy-tick" />
                 <span className="copy-stack">
                   <span className="draw-line">{copyLabel}</span>
                   {[CONTACT.copy, CONTACT.copied, mac ? CONTACT.copyByHandMac : CONTACT.copyByHand].map((t) => (

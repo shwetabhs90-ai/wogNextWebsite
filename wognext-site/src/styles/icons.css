@@ -1,0 +1,6 @@
+/* The glyphs (components/Icon.tsx): 16 px grid, 1.25 px stroke, square ends, in the text's colour. */
+.icon {
+  display: block;
+  flex: none;
+  overflow: visible; /* square ends and miters may pass the grid's edge by half a stroke */
+}

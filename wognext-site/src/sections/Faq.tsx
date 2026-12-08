@@ -1,5 +1,6 @@
 import { Section, SectionHead } from "../components/Section";
 import { FAQ } from "../content";
+import { Icon } from "../components/Icon";
 
 export function Faq() {
   return (
@@ -11,7 +12,7 @@ export function Faq() {
             <details key={item.q} className="faq-item">
               <summary className="faq-q">
                 <span className="faq-question">{item.q}</span>
-                <span className="plus" aria-hidden="true" />
+                <Icon name="plus" className="plus" />
               </summary>
               <p className="faq-a">{item.a}</p>
             </details>
