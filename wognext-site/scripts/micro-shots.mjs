@@ -27,7 +27,7 @@ const box = (page, sel, pad = 16) =>
 const center = (page, sel) => page.evaluate((sel) => document.querySelector(sel).scrollIntoView({ block: "center", behavior: "instant" }), sel);
 
 /* CSS motion slowed for these scenarios (timers and page code are not) */
-const SLOW = { b1: 4 };
+const SLOW = { b1: 4, b3: 2 };
 
 /* Each scenario: (page, snap) where snap(label, clip?) records one frame */
 const SCENARIOS = {
@@ -51,6 +51,30 @@ const SCENARIOS = {
       await snap(`${phone ? "scrolled to the message" : "after the jump"} +${Date.now() - t1} ms (motion 1/4)`, clip);
     }
     if (!phone) await snap("the jump, whole screen");
+  },
+  // B3: the first send of an empty brief (Gmail, which opens a tab) draws line 01 red and focuses it;
+  // the second goes through
+  async b3(page, snap) {
+    await page.evaluate(() => document.querySelector(".brief").scrollIntoView({ block: "start", behavior: "instant" }));
+    await page.evaluate(() => scrollBy(0, -24));
+    await page.mouse.move(0, 0);
+    await wait(page, 300);
+    const clip = await box(page, ".brief", 8);
+    const tabs = [];
+    page.context().on("page", (p) => tabs.push(p));
+    const sent = () => page.evaluate(() => document.querySelector(".contact-note").dataset.sent === "true");
+    await snap("empty", clip);
+    await page.click(".brief-alt >> nth=0");
+    await wait(page, 120);
+    await snap(`1st send: ${(await sent()) ? "sent blank" : "held"}`, clip);
+    await wait(page, 500);
+    await snap("+0.6 s", clip);
+    await wait(page, 1300);
+    await snap("+1.9 s", clip);
+    await page.click(".brief-alt >> nth=0");
+    await wait(page, 800);
+    await snap(`2nd send: ${(await sent()) ? "sent" : "held"}`, clip);
+    for (const t of tabs) await t.close();
   },
 };
 

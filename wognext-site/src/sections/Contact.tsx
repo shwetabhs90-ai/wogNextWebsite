@@ -46,6 +46,11 @@ export function Contact({ draft }: Props) {
   const [fromCalc, setFromCalc] = useState(false);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "manual">("idle");
   const [traced, setTraced] = useState(0); // the hand-over (draft.at) whose trace has been seen
+  // An empty brief: the first send draws line 01 in red and puts the visitor there. Nothing is blocked: a
+  // second send, or any typing, goes through as normal.
+  const [guard, setGuard] = useState(false);
+  const guarded = useRef(false);
+  const guardTimer = useRef(0);
   const nameRef = useRef<HTMLInputElement>(null);
   const linesRef = useRef<HTMLDivElement>(null);
   const emailRef = useRef<HTMLAnchorElement>(null);
@@ -85,6 +90,7 @@ export function Contact({ draft }: Props) {
   const update = (key: "name" | "company" | "message") => (e: { target: { value: string } }) => {
     setForm((f) => ({ ...f, [key]: e.target.value }));
     setSent(null);
+    setGuard(false);
     if (key === "message") setFromCalc(false);
   };
   const toggle = (option: string) => () => {
@@ -95,6 +101,21 @@ export function Contact({ draft }: Props) {
     setSent(null);
   };
   const links = compose(form);
+  const empty = !form.name.trim() && !form.company.trim() && !form.message.trim() && form.interest.length === 0;
+  const send = (way: keyof typeof CONTACT.sent) => (e: { preventDefault: () => void }) => {
+    if (empty && !guarded.current) {
+      guarded.current = true;
+      e.preventDefault();
+      setGuard(true);
+      nameRef.current?.focus();
+      window.clearTimeout(guardTimer.current);
+      guardTimer.current = window.setTimeout(() => setGuard(false), 6 * BEAT); // the red returns to ink
+      return;
+    }
+    setGuard(false);
+    setSent(way);
+  };
+  useEffect(() => () => window.clearTimeout(guardTimer.current), []);
 
   // Copy the address; where the clipboard is refused, select it so the visitor can copy it by hand.
   const copy = async () => {
@@ -170,7 +191,7 @@ export function Contact({ draft }: Props) {
                 <span className="number brief-n" aria-hidden="true">01</span>
                 <span className="label">{CONTACT.fields.name}</span>
               </label>
-              <span className="brief-write">
+              <span className="brief-write" data-guard={guard || undefined}>
                 <input ref={nameRef} id={ids.name} className="brief-input" autoComplete="name" value={form.name} onChange={update("name")} />
               </span>
             </div>
@@ -242,16 +263,16 @@ export function Contact({ draft }: Props) {
           </div>
 
           <div className="brief-send">
-            <ButtonLink href={links.app} onClick={() => setSent("app")}>
+            <ButtonLink href={links.app} onClick={send("app")}>
               {CONTACT.send.app}
             </ButtonLink>
             <p className="small brief-or">
               {CONTACT.send.or}{" "}
-              <a className="brief-alt" href={links.gmail} target="_blank" rel="noopener noreferrer" aria-label={CONTACT.sendNames.gmail} onClick={() => setSent("gmail")}>
+              <a className="brief-alt" href={links.gmail} target="_blank" rel="noopener noreferrer" aria-label={CONTACT.sendNames.gmail} onClick={send("gmail")}>
                 <span>{CONTACT.send.gmail}</span>
               </a>
               <span className="brief-dot" aria-hidden="true">·</span>
-              <a className="brief-alt" href={links.outlook} target="_blank" rel="noopener noreferrer" aria-label={CONTACT.sendNames.outlook} onClick={() => setSent("outlook")}>
+              <a className="brief-alt" href={links.outlook} target="_blank" rel="noopener noreferrer" aria-label={CONTACT.sendNames.outlook} onClick={send("outlook")}>
                 <span>{CONTACT.send.outlook}</span>
               </a>
             </p>

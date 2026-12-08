@@ -124,10 +124,18 @@
   background: var(--ink);
   transform: scaleY(0);
   transform-origin: bottom;
-  transition: transform var(--dur) var(--ease-out);
+  transition:
+    transform var(--dur) var(--ease-out),
+    background-color var(--dur-grow) var(--ease);
 }
 
 .brief-write:focus-within::after {
+  transform: none;
+}
+
+/* An empty brief's first send: line 01 draws in the signal red, then returns to ink (Contact.tsx) */
+.brief-write[data-guard]::after {
+  background: var(--signal);
   transform: none;
 }
 
