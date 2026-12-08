@@ -168,6 +168,39 @@
   }
 }
 
+/* Phones: the five sections as a ruled list under the card, each row a full-width link at least 44 px tall
+   with the arrow at its right. Wider, the drawers carry them and the list is not shown. */
+.nf-drawers {
+  justify-self: stretch;
+  display: grid;
+  gap: var(--s-3);
+  margin-bottom: var(--s-5);
+  text-align: start;
+}
+
+.nf-drawers .ruled-list {
+  border-bottom: var(--hairline) solid var(--rule);
+}
+
+.nf-drawers .ruled-list > li {
+  padding-block: 0;
+}
+
+.nf-drawer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: calc(var(--s-7) - var(--s-1));
+  color: var(--ink);
+}
+
+@media (min-width: 641px) {
+  .nf-drawers {
+    display: none;
+  }
+}
+
 .nf > .h2 {
   color: var(--ink);
 }
