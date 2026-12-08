@@ -183,3 +183,27 @@
 .motion .hc [data-part="dial"] .iso-line {
   transition: stroke var(--dur) var(--ease);
 }
+
+/* V3: the reset knob is a real button lying over the drawn knob (HourCounter.tsx places it from the
+   knob's box). It shows only its focus ring; at the start values it is disabled. */
+.hc-stage {
+  position: relative;
+}
+
+.hc-reset {
+  position: absolute;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.hc-reset:disabled {
+  cursor: default;
+}
+
+.hc-reset:focus-visible {
+  outline: var(--focus-ring) solid var(--ink);
+  outline-offset: var(--focus-offset);
+}

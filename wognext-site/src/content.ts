@@ -159,6 +159,8 @@ export const SAVINGS = {
   basis: "Based on 46 working weeks.",
   action: "Get a plan with these numbers",
   fig: { n: 6, name: "Hour counter", hint: "Move the sliders" },
+  // The drawn reset knob on FIG. 6 is a real button: its name for keyboards and screen readers.
+  reset: "Reset the calculator",
 };
 
 export const FAQ = {

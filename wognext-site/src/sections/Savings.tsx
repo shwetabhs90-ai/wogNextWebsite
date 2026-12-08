@@ -8,6 +8,7 @@ import { BEAT, springFor, springLinear } from "../motion";
 import { useArrival } from "../useArrival";
 import {
   SLIDERS,
+  START,
   formatNumber,
   formatRupees,
   hoursPerYear,
@@ -75,6 +76,8 @@ export function Savings({ inputs, onChange, onPlan }: Props) {
             fig={SAVINGS.fig.n}
             title={SAVINGS.fig.name}
             hint={SAVINGS.fig.hint}
+            reset={SAVINGS.reset}
+            onReset={() => onChange(START)}
           />
         </div>
       </div>

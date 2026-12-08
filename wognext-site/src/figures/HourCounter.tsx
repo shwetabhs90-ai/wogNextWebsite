@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { RollingNumber } from "../components/RollingNumber";
-import { formatRupees, hoursPerYear, valuePerYear, type Inputs } from "../model";
+import { START, formatRupees, hoursPerYear, valuePerYear, type Inputs } from "../model";
 import type { Arrival } from "../useArrival";
 import { COUNTER } from "./counter-meta";
-import { BEAT } from "../motion";
+import { BEAT, springLinear } from "../motion";
+import { curve } from "./workline-motion";
 import "./counter.css";
 
 type Props = {
@@ -15,6 +16,9 @@ type Props = {
   fig: number;
   title: string;
   hint: string;
+  /** V3: the reset knob's name, and what it does. */
+  reset?: string;
+  onReset?: () => void;
 };
 
 const digitsOf = (n: number) =>
@@ -34,8 +38,13 @@ const turnOf = (rate: number) => {
  * V2: the part being set answers. While the rate is moved the dial lights (its rim and ticks step up
  * to ink, the needle's tip turns red); while people or hours are moved the drums' digits tick up a
  * weight. Each holds 6 beats after the last change.
+ *
+ * V3: the drawn reset knob works. A real button lies over it (for the keyboard and screen readers as
+ * much as the pointer): pressed, the knob goes down 2 units in a beat and springs back over 2, and as
+ * it lands the inputs go back to their start, so the sliders return and the drums roll back. At the
+ * start values it is disabled.
  */
-export function HourCounter({ inputs, arrival, spring, fig, title, hint }: Props) {
+export function HourCounter({ inputs, arrival, spring, fig, title, hint, reset, onReset }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const hours = hoursPerYear(inputs);
   const value = valuePerYear(inputs);
@@ -202,18 +211,45 @@ export function HourCounter({ inputs, arrival, spring, fig, title, hint }: Props
   }, [inputs]);
   useEffect(() => () => window.clearTimeout(settle.current), []);
 
+  // V3: the reset button sits over the drawn knob, placed from the knob's own box in the drawing.
+  const [knob, setKnob] = useState<CSSProperties | null>(null);
+  useEffect(() => {
+    const el = host.current?.querySelector<SVGGElement>('[data-part="knob"]');
+    if (!el) return;
+    const b = el.getBBox();
+    const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
+    setKnob({ left: pct(b.x, COUNTER.width), top: pct(b.y, COUNTER.height), width: pct(b.width, COUNTER.width), height: pct(b.height, COUNTER.height) });
+  }, [svg]);
+  const atStart = inputs.people === START.people && inputs.hours === START.hours && inputs.rate === START.rate;
+  const press = () => {
+    if (atStart || !onReset) return;
+    const el = host.current?.querySelector<SVGGElement>('[data-part="knob"]');
+    if (el && !still()) {
+      el.animate(
+        [{ transform: "translate(0, 0)" }, { transform: "translate(0, 2px)", offset: 1 / 3, easing: springLinear(260, 14, 2 * BEAT) }, { transform: "translate(0, 0)" }],
+        { duration: 3 * BEAT, easing: curve("--ease-out") },
+      );
+      window.setTimeout(onReset, BEAT);
+    } else onReset();
+  };
+
   return (
     <figure ref={card} className="plate figure-card" aria-label={`Fig. ${fig}, ${title}: ${hours} hours a year`}>
       <div className="figure-corners" aria-hidden="true">
         <span className="label">Fig. {fig}</span>
         <span className="label">{title}</span>
       </div>
-      <div
-        ref={host}
-        className="hc"
-        style={{ aspectRatio: `${COUNTER.width} / ${COUNTER.height}` }}
-        dangerouslySetInnerHTML={art}
-      />
+      <div className="hc-stage">
+        <div
+          ref={host}
+          className="hc"
+          style={{ aspectRatio: `${COUNTER.width} / ${COUNTER.height}` }}
+          dangerouslySetInnerHTML={art}
+        />
+        {reset && knob && (
+          <button type="button" className="hc-reset" style={knob} aria-label={reset} disabled={atStart} onClick={press} />
+        )}
+      </div>
       <div className="figure-corners">
         <span className="label">{hint}</span>
         <span className="number figure-value" aria-live="polite">
