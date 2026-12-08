@@ -26,6 +26,7 @@ type Props = {
   tip: { x: number; y: number }; // Adam's fingertip, shares of his picture
   wrist: number; // Adam's wrist x, share of his picture
   poster?: string; // the film's first frame, until the video has one
+  mask?: string; // the film's blurred silhouette: where the generation's churn may appear
   reveal: { on: boolean; ms: number; instant: boolean }; // Adam's engrave-in
   generate: { on: boolean; ms: number; instant: boolean }; // the machine's mosaic, on its own clock
   warm: { on: boolean; ms: number };
@@ -49,6 +50,9 @@ uniform vec3 uSignal;
 uniform mat3 uAdamInv;   // canvas CSS px -> Adam's own CSS px (through his reach); the rest in ENGRAVE_GLSL
 // The machine
 uniform sampler2D uFilm;
+uniform sampler2D uMask;   // the X-ray's blurred silhouette (scripts/film-mask.py): where the churn may be
+uniform float uMaskOk;
+uniform float uCell;       // the coarsest cell: 24 px on a desktop-sized film, smaller on a phone's
 uniform float uFilmOk;
 uniform vec4 uFilmRect;  // in canvas CSS px
 uniform float uGen;      // 0 -> 1: the mosaic settling into the first frame
@@ -73,13 +77,13 @@ vec3 machine(vec2 css) {
   vec2 uv = rel / uFilmRect.zw;
   float inBox = step(0.0, uv.x) * step(0.0, uv.y) * step(uv.x, 1.0) * step(uv.y, 1.0) * uFilmOk * step(0.0001, uGen);
   vec3 V = texture2D(uFilm, clamp(uv, 0.0, 1.0)).rgb;
-  vec2 big = floor(rel / 24.0);
+  vec2 big = floor(rel / uCell);
   float h = hash2(big);
   float churnEnd = 0.3;                                      // 6 of 20 beats
   float s = clamp((uGen - churnEnd) / (1.0 - churnEnd), 0.0, 1.0);
-  float along = clamp((uRobotWrist - (big.x + 0.5) * 24.0 / uFilmRect.z) / (uRobotWrist - uRobotTip), 0.0, 1.0);
+  float along = clamp((uRobotWrist - (big.x + 0.5) * uCell / uFilmRect.z) / (uRobotWrist - uRobotTip), 0.0, 1.0);
   float q = clamp((s * 1.5 - along * 0.5 - 0.12 * h) / 0.5, 0.0, 1.0);   // this cell's own refinement
-  float size = q < 0.34 ? 24.0 : (q < 0.67 ? 12.0 : 6.0);
+  float size = q < 0.34 ? uCell : (q < 0.67 ? uCell * 0.5 : uCell * 0.25);
   vec2 cell = floor(rel / size);
   float level = cellTone((cell + 0.5) * size / uFilmRect.zw);
   // churn: while coarse, cells flip between neighbouring tones about 8 times a second
@@ -87,9 +91,12 @@ vec3 machine(vec2 css) {
   float flip = floor(hash2(cell + floor(uTime * 8.0) * 0.731) * 3.0) - 1.0;   // -1, 0 or +1 tone
   level = clamp(level + flip * 0.25 * churn, 0.0, 1.0);
   float appear = smoothstep(0.0, 0.12, uGen * 1.4 - 0.1 * hash2(big + 7.0));
-  float a = (0.06 + 0.5 * level) * appear;
-  float fade = smoothstep(0.0, 0.06, uv.x) * smoothstep(0.0, 0.04, 1.0 - uv.x) * smoothstep(0.0, 0.12, uv.y) * smoothstep(0.0, 0.12, 1.0 - uv.y);
-  a = clamp(a, 0.0, 0.56) * mix(fade, 1.0, level);           // no box edge around the grid
+  // the churn follows the hand: cells are densest where the hand and arm will be and thin out to
+  // nothing about 80 px beyond them, so the grid never shows a straight edge
+  float cover = uMaskOk > 0.5 ? texture2D(uMask, clamp((big + 0.5) * uCell / uFilmRect.zw, 0.0, 1.0)).r : 1.0;
+  float present = step(hash2(big + 3.0), cover * 1.3);       // a cell exists at all
+  float a = (0.06 + 0.5 * level) * appear * present * cover;
+  a = clamp(a, 0.0, 0.56);
   vec3 mosaic = mix(vec3(1.0), uInk / uPaper, a);
   vec3 m = mix(mosaic, V, uGen >= 1.0 ? 1.0 : step(1.0, q));
   return mix(vec3(1.0), m, inBox);
@@ -159,7 +166,7 @@ const steer = (c: Clock, on: boolean, ms: number, instant: boolean) => {
   return true;
 };
 
-export function HandsCanvas({ adam, film, video, tone, toneSize, tip, wrist, poster, reveal, generate, warm, hold, onReady }: Props) {
+export function HandsCanvas({ adam, film, video, tone, toneSize, tip, wrist, poster, mask, reveal, generate, warm, hold, onReady }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const engraveClock = useRef(newClock());
   const genClock = useRef(newClock());
@@ -206,7 +213,7 @@ export function HandsCanvas({ adam, film, video, tone, toneSize, tip, wrist, pos
       size: u("uSize"), dpr: u("uDpr"), ink: u("uInk"), paper: u("uPaper"), signal: u("uSignal"),
       tone: u("uTone"), toneOk: u("uToneOk"), adamInv: u("uAdamInv"), adamSize: u("uAdamSize"), light: u("uLight"),
       reveal: u("uReveal"), warm: u("uWarm"), tip: u("uTip"), wrist: u("uWrist"), period: u("uPeriod"), sdf: u("uSdfCss"),
-      contour: u("uContour"), film: u("uFilm"), filmOk: u("uFilmOk"), filmRect: u("uFilmRect"), gen: u("uGen"),
+      contour: u("uContour"), mask: u("uMask"), maskOk: u("uMaskOk"), cell: u("uCell"), film: u("uFilm"), filmOk: u("uFilmOk"), filmRect: u("uFilmRect"), gen: u("uGen"),
       time: u("uTime"), robotWrist: u("uRobotWrist"), robotTip: u("uRobotTip"), wave: u("uWave"), wave2: u("uWave2"),
     };
     const css = getComputedStyle(film.current?.closest(".creation-in") ?? band); // the hands' own measurements
@@ -222,6 +229,7 @@ export function HandsCanvas({ adam, film, video, tone, toneSize, tip, wrist, pos
     gl.uniform1f(U.robotWrist, (parseFloat(css.getPropertyValue("--robot-tip-x")) || 0.03) + (parseFloat(css.getPropertyValue("--robot-hand")) || 0.42));
     gl.uniform1i(U.tone, 0);
     gl.uniform1i(U.film, 1);
+    gl.uniform1i(U.mask, 2);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
@@ -238,6 +246,20 @@ export function HandsCanvas({ adam, film, video, tone, toneSize, tip, wrist, pos
     };
     const toneTex = makeTex(0);
     const filmTex = makeTex(1);
+    const maskTex = makeTex(2);
+    let maskOk = false;
+    if (mask) {
+      const mi = new Image();
+      mi.decoding = "async";
+      mi.onload = () => {
+        gl.activeTexture(gl.TEXTURE2);
+        gl.bindTexture(gl.TEXTURE_2D, maskTex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, mi);
+        maskOk = true;
+        go();
+      };
+      mi.src = mask;
+    }
     let toneOk = false;
     let filmOk = false;
     let told = false;
@@ -406,7 +428,12 @@ export function HandsCanvas({ adam, film, video, tone, toneSize, tip, wrist, pos
       gl.uniform1f(U.reveal, engraveClock.current.prog);
       gl.uniform1f(U.warm, warmV);
       gl.uniform1f(U.filmOk, filmOk && f ? 1 : 0);
-      if (f) gl.uniform4f(U.filmRect, f.left - c.left, f.top - c.top, f.width, f.height);
+      gl.uniform1f(U.maskOk, maskOk ? 1 : 0);
+      if (f) {
+        gl.uniform4f(U.filmRect, f.left - c.left, f.top - c.top, f.width, f.height);
+        // 24 px cells on a desktop-sized film (788 px at 1440), in proportion on a smaller one, never under 12
+        gl.uniform1f(U.cell, Math.max(12, Math.min(24, (24 * f.width) / 788)));
+      }
       // the generation is linear in time, so each of its stages (churn, 24, 12, 6 px) gets its share
       gl.uniform1f(U.gen, genClock.current.ms > 1 && pg < 1 ? pg : genClock.current.prog);
       gl.uniform1f(U.time, (now - t0) / 1000);

@@ -400,6 +400,7 @@ export function Hero() {
           tip={ADAM.tip}
           wrist={ADAM.wrist}
           poster={poster}
+          mask="/media/hero-wide-mask.png"
           reveal={{ on: reached("arrive"), ms: ENGRAVE.ms, instant: skipped }}
           generate={{ on: reached("arrive"), ms: GENERATE.ms, instant: skipped }}
           warm={{ on: reached("contact") && !skipped, ms: WARM.ms }}
