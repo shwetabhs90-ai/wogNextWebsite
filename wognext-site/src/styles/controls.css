@@ -277,6 +277,53 @@ select.input {
   background: var(--ink);
   border: 0;
   border-radius: 0;
+  transition: transform var(--dur) var(--ease);
+}
+
+/* V1: the thumb is the thing you hold: grab, and grabbing while held (the track keeps the pointer: a click
+   there jumps) */
+.range::-webkit-slider-thumb {
+  cursor: grab;
+}
+
+.range::-moz-range-thumb {
+  cursor: grab;
+}
+
+.range:active {
+  cursor: grabbing;
+}
+
+.range:active::-webkit-slider-thumb {
+  cursor: grabbing;
+}
+
+.range:active::-moz-range-thumb {
+  cursor: grabbing;
+  transform: scale(0.9);
+}
+
+/* V1: focus is a crisp 2 px ring around the thumb, 2 px clear of it, not a box around the whole slider */
+.range:focus-visible {
+  outline: none;
+}
+
+.range:focus-visible::-webkit-slider-thumb {
+  box-shadow:
+    0 0 0 var(--focus-ring) var(--paper),
+    0 0 0 calc(2 * var(--focus-ring)) var(--ink);
+}
+
+.range:focus-visible::-moz-range-thumb {
+  box-shadow:
+    0 0 0 var(--focus-ring) var(--paper),
+    0 0 0 calc(2 * var(--focus-ring)) var(--ink);
+}
+
+/* V1: while a slider is dragged the readouts roll in 2 beats, so they keep up with the hand; jumps and the
+   arrival keep their 6 (Slider.tsx marks the section) */
+.motion [data-sliding] .rolling-strip {
+  transition-duration: var(--dur-grow);
 }
 
 
@@ -318,7 +365,12 @@ select.input {
     border-color: var(--ink-3);
   }
 
+  /* one rule per engine: a selector list with the other engine's pseudo-element is dropped whole */
   .range:hover::-webkit-slider-thumb {
+    transform: scale(1.15);
+  }
+
+  .range:hover::-moz-range-thumb {
     transform: scale(1.15);
   }
 }
