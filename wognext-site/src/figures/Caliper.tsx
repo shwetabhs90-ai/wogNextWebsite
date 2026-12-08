@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { RollingNumber } from "../components/RollingNumber";
 import { CLOSE } from "../content";
-import { BEAT, springLinear } from "../motion";
+import { BEAT } from "../motion";
 import { beat, curve } from "./workline-motion";
 import { useNear } from "./workline-near";
 import "./workline.css";
@@ -61,11 +61,11 @@ const BLOOM = 9;
 const RESNAP = { hours: 10, beats: 2 };
 
 /**
- * The payoff's drums roll over --dur-reveal (6 beats, the drums' token) on a spring set through
- * --roll-ease, as Savings sets its own: this one is underdamped, so the number runs past and settles
- * back (about a 16 % overshoot, peaking near 2.4 beats, settled by 6).
+ * The payoff's drums roll over --dur-reveal (6 beats, the drums' token) on an underdamped spring, so each
+ * digit runs past and settles back; RollingNumber holds that bounce within 0.15 of a digit, so the
+ * number never reads as another on the way (the tens' 0 to 5 would otherwise pass for 6).
  */
-const ROLL_EASE = springLinear(144, 12, 6 * BEAT);
+const ROLL_SPRING = { k: 144, c: 12, ms: 6 * BEAT };
 
 const still = () => typeof document !== "undefined" && !document.documentElement.classList.contains("motion");
 
@@ -236,10 +236,10 @@ export function Caliper({ hours, onClose }: { hours: number; onClose?: () => voi
         <span className="label">Caliper</span>
       </div>
       {/* The payoff: the touch's headline. Decorative here; the figure's label says it. */}
-      <p className="cl-payoff" aria-hidden="true" style={{ ["--roll-ease" as string]: ROLL_EASE }}>
+      <p className="cl-payoff" aria-hidden="true">
         <span className="cl-payoff-number">
           {sign}
-          <RollingNumber text={String(hours)} rest={reward < 2} jump={jump} />
+          <RollingNumber text={String(hours)} rest={reward < 2} jump={jump} spring={ROLL_SPRING} />
           {num}
         </span>
         <span className="cl-payoff-unit">{CLOSE.payoff.unit}</span>
