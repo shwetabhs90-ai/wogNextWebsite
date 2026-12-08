@@ -76,7 +76,7 @@ export const LINE = {
   outV: 64, // a tray's centre on the output stack, in front of the belt
   speed: 104, // belt speed, units a second
   ramp: 0.22, // seconds a tray takes to come up to belt speed or stop
-  spawn: 66, // where a tray waits inside the in-feed hood
+  spawn: 116, // where a tray waits inside the in-feed hood
   scan: 214, // station 1, under the arch
   lane0: 330, // the centre of the lane for rank 6; rank 1 is the far right lane
   laneStep: 56,
