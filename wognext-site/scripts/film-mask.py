@@ -3,8 +3,11 @@
 
 usage: python3 -I scripts/film-mask.py <film-frame-0.jpg> <out.png> <film-display-width-css>
 R is the film's ink on its first frame, blurred so it thins to nothing about 80 CSS px beyond the hand
-(at that display width): where the grain may be. G is the same ink blurred by 8 CSS px: the hand's
-structure as blurred blobs. Saved small: the shader filters it.
+(at that display width). G is the same ink blurred by 8 CSS px: the hand's structure as blurred blobs.
+B is the ink blurred by 40 px at the frame's own size (about 15 CSS px): a haze that keeps the hand's
+shape, which is where the generation's grain may be from its first frame, so it never fills the film's
+rectangle (the owner: "formed from a rectangle instead of mirroring the hand shape"). Saved small: the
+shader filters it.
 """
 import sys
 import numpy as np
@@ -23,7 +26,9 @@ soft = gaussian_filter(ink, 35 * px, mode="nearest")
 soft = np.clip(soft / max(np.percentile(soft, 99), 1e-6), 0, 1) ** 0.8
 mid = gaussian_filter(ink, 8 * px, mode="nearest")
 mid = np.clip(mid / max(np.percentile(mid, 99.5), 1e-6), 0, 1)
-rg = np.stack([soft, mid, np.zeros_like(soft)], -1)
+haze = gaussian_filter(ink, 40, mode="nearest")
+haze = np.clip(haze / max(np.percentile(haze, 99), 1e-6), 0, 1) ** 0.9
+rg = np.stack([soft, mid, haze], -1)
 small = Image.fromarray((rg * 255 + 0.5).astype(np.uint8), "RGB").resize((W // 4, H // 4), Image.LANCZOS)
 small.save(out)
 print("ok", small.size)

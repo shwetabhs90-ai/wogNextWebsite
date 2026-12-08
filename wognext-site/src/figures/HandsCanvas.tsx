@@ -135,7 +135,7 @@ vec3 machine(vec2 css, float behind, float flash) {
   vec2 uv = rel / uFilmRect.zw;
   float inBox = step(0.0, uv.x) * step(0.0, uv.y) * step(uv.x, 1.0) * step(uv.y, 1.0) * uFilmOk * step(0.0001, uGen);
   vec3 V = film(uv, 1.0 / uFilmRect.zw, behind);
-  vec2 mk = uMaskOk > 0.5 ? texture2D(uMask, clamp(uv, 0.0, 1.0)).rg : vec2(1.0);
+  vec3 mk = uMaskOk > 0.5 ? texture2D(uMask, clamp(uv, 0.0, 1.0)).rgb : vec3(1.0);
   float inkV = 1.0 - min(V.r, min(V.g, V.b));
   vec3 m;
   if (uGen >= 1.0) {
@@ -150,11 +150,15 @@ vec3 machine(vec2 css, float behind, float flash) {
     float along = clamp((uRobotWrist - uv.x) / (uRobotWrist - uRobotTip), 0.0, 1.0);
     float t = clamp((uGen * 1.4 - 0.1 - along * 0.4) / 0.9, 0.0, 1.0);   // this point's own progress
     float fine = 1.0 - dot(V, vec3(0.299, 0.587, 0.114));
-    float est = t < 0.5 ? mix(mk.r * 0.5, mk.g * 0.75, t / 0.5) : mix(mk.g * 0.75, fine, (t - 0.5) / 0.5);
-    // the noise: 1.5 px grain redrawn about 12 times a second, on the silhouette, fading as it sharpens
+    // from a hand-shaped haze (mk.b: the hand's ink blurred about 15 CSS px), through its 8 px structure,
+    // to the frame itself: never the film's rectangle
+    float est = t < 0.5 ? mix(mk.b * 0.5, mk.g * 0.75, t / 0.5) : mix(mk.g * 0.75, fine, (t - 0.5) / 0.5);
+    // the noise: 1.5 px grain redrawn about 12 times a second, inside the haze, fading as it sharpens
     float n = hash2(floor(css / 1.5) + floor(uTime * 12.0) * 0.371) - 0.5;
-    float grain = n * 1.3 * (1.0 - t) * smoothstep(0.03, 0.45, mk.r);
-    float a = clamp(est + grain, 0.0, 1.0) * mix(0.5, 1.0, t * t) * smoothstep(0.0, 0.08, uGen);
+    float grain = n * 1.3 * (1.0 - t) * smoothstep(0.06, 0.5, mk.b);
+    // and no straight edge ever: the box's own edges feather out over 72 px, wider than the haze
+    float edgePx = min(min(rel.x, rel.y), min(uFilmRect.z - rel.x, uFilmRect.w - rel.y));
+    float a = clamp(est + grain, 0.0, 1.0) * mix(0.5, 1.0, t * t) * smoothstep(0.0, 0.08, uGen) * smoothstep(0.0, 72.0, edgePx);
     m = mix(mix(vec3(1.0), uInk / uPaper, a), V, smoothstep(0.82, 1.0, t));
   }
   return mix(vec3(1.0), m, inBox);
