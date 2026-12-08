@@ -13,3 +13,9 @@
     python3 -I art/scripts/cut-adam-hand.py art/source/creation-of-adam-detail.jpg <out_dir>
 
 The site uses `wognext-site/public/media/adam-hand.png` and `.webp` (666 × 344).
+
+`scripts/cut-adam-arm.py` cuts Adam's whole arm, from the upper arm to the fingertip, out of the full fresco
+(`creation-of-adam-cropped.jpg`). It uses GrabCut seeded by an outline that keeps the knee and body out, and removes
+plaster by its cool colour (Lab b below 145, a below 131.5; flesh is b 147 and up) and sky by hue. It upscales 2× and
+writes `adam-arm.png` (1544 × 446, fingertip at x 0.9981, y 0.4417). The hero uses it so the arm runs off the left
+edge of the screen, and it is the engraving shader's source.
