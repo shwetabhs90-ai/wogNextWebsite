@@ -21,25 +21,24 @@
 }
 
 .tips-stage {
-  /* Measured by scripts/tips-bake.py: each crop's width (cqw of the figure), height over width, and tip */
-  --adam-w: 59.138cqw;
-  --adam-ratio: 0.8659;
-  --adam-tip-x: 0.9914;
-  --adam-tip-y: 0.5942;
-  --xray-w: 64.962cqw;
-  --xray-ratio: 0.7885;
-  --xray-tip-x: 0.0979;
-  --xray-tip-y: 0.5939;
-  /* The stage is as tall above the tips as below them, so its middle is where they meet; the extra
-     paper under the X-ray's fingers is taken back from the layout below */
-  --above: calc(var(--adam-w) * var(--adam-ratio) * var(--adam-tip-y));
-  --below: calc(var(--xray-w) * var(--xray-ratio) * (1 - var(--xray-tip-y)));
+  /* Measured by scripts/tips-bake.py: each window's width (cqw of the figure), height over width, and tip.
+     Adam is about 1.4x his hero size at 1440 and 1.5x on a phone; the X-ray keeps the hero's scale to him. */
+  --adam-w: 55.638cqw;
+  --adam-ratio: 0.8528;
+  --adam-tip-x: 0.9944;
+  --adam-tip-y: 0.4428;
+  --xray-w: 64.594cqw;
+  --xray-ratio: 0.7714;
+  --xray-tip-x: 0.0607;
+  --xray-tip-y: 0.4878;
+  /* The ink reaches about 18.5cqw above the tips (Adam) and 21.5cqw below (the X-ray's fingers); the stage is
+     21.5cqw each side, so its middle is where they meet */
+  --reach: 21.5cqw;
   /* Apart: three times the hero's gap, half on each side */
   --apart: calc(3 * clamp(var(--s-3), 1.5vw, var(--s-5)));
   --open: calc((1 - var(--close)) * var(--apart) / 2);
   position: relative;
-  height: calc(2 * var(--above));
-  margin-bottom: calc(var(--below) - var(--above));
+  height: calc(2 * var(--reach));
 }
 
 .tips-hand {
@@ -48,28 +47,22 @@
   display: block;
 }
 
-.tips-hand > img {
+/* The drawing fills its window: Adam's engraving canvas (or its baked fallback), the X-ray's picture */
+.tips-art,
+.tips-art > img {
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
 }
 
-/* Each finger comes in from its own side, out of the paper: the picture fades along the arm, the image
-   inside it toward the far edge across it (one gradient each, so no mask compositing is needed) */
+/* Each finger comes in from its own side, out of the paper: each window fades toward its outer edge, where
+   it cuts the arm. Both windows are their pictures' full height, so nothing is cut at the top or bottom. */
 .tips-adam {
   mask-image: linear-gradient(to right, transparent, black 38%);
 }
 
-.tips-adam > img {
-  mask-image: linear-gradient(to bottom, transparent, black 14%);
-}
-
 .tips-xray {
   mask-image: linear-gradient(to left, transparent, black 38%);
-}
-
-.tips-xray > img {
-  mask-image: linear-gradient(to top, transparent, black 30%);
 }
 
 .tips-adam {

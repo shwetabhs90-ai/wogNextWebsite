@@ -119,6 +119,14 @@ What changed:
 - **The footer** starts after half as much again as the usual space between sections, so it reads as the last
   page.
 
+The art director's review sent the band's pictures back: "blown up past their sources". Adam's baked engraving
+had been enlarged until its lines turned to grainy mush, and the X-ray was an enlarged crop of the poster. The cause
+was taking pictures made for the hero and scaling them up for a close-up. Adam is now engraved live by the hero's
+own program at the band's size (the executor moved it into a shared module, `src/figures/engrave.ts`), so his lines
+are always a few CSS px apart and drawn at the screen's full resolution. He's drawn about 1.4x his hero size, not
+2.2x. The X-ray is a crop of the film's full 2700 px render frame (made by the film session), stored at 2.5x the
+size it shows. Close crop of the touch at 2x: `docs/shots/end/touch-2x-1440.png`.
+
 Proof: shots at 1440 and 390 in `docs/shots/end/` (sheets: `sheet-band-*.png`, `sheet-brief-footer-*.png`). The
 scroll-linked close was measured in Chrome (0.02 entering, 1.00 at the centre) and with the script fallback forced
 (0.01, 0.50 halfway, 1.00). Reduced motion shows the tips touching. No sideways scroll at 390.
