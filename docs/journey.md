@@ -98,6 +98,35 @@ What replaced it:
 - Adam's hand: photo cut-out, then engraving (`docs/shots/adam-engrave-test.png`, `docs/shots/hero-story/`).
 - The robot hand beside God's hand (`film/out/check/hand-vs-reference-0000.jpg`).
 
+### The end of the page answers the hero
+The itch, in the owner's words: "after constant telling, you haven't done anything with footer and form at bottom".
+A spacing pass had already gone in, and the end of the page was still a generic web form on a plate with a footer
+under it. The system behind it: the end was laid out as separate parts (an FAQ, a form, a footer) and never tied
+back to the story the hero starts. In the hero the fingertips never touch. Nothing later in the page closed that
+gap.
+
+What changed:
+- **Close the gap.** A new band between the FAQ and Contact shows the two fingertips close up, Adam's engraving
+  from the left and the X-ray from the right. As you scroll, they close: when the band enters, the tips are three
+  hero gaps apart, and they touch exactly when the band's middle reaches the middle of the screen. A 6 px red
+  point lights where they meet. Scrolling back opens the gap again. It's the only place on the page where they
+  touch. The close-ups are baked by `scripts/tips-bake.py`, which runs the hero's engraving bake at the close-up's
+  own size so the lines stay 3 px apart. The X-ray is multiplied onto the paper.
+- **The brief.** The form is now printed on the paper: a double hairline frame, a top row reading BRIEF Nº 001 ·
+  WOGNEXT with today's date from the visitor's clock, fields numbered 01 to 04, writing lines in place of boxes,
+  ruled lines for the message, and printed tick boxes that draw an ink tick. Gmail is the one red button; Outlook
+  and the mail app are text links on the same line.
+- **The footer** starts after half as much again as the usual space between sections, so it reads as the last
+  page.
+
+Proof: shots at 1440 and 390 in `docs/shots/end/` (sheets: `sheet-band-*.png`, `sheet-brief-footer-*.png`). The
+scroll-linked close was measured in Chrome (0.02 entering, 1.00 at the centre) and with the script fallback forced
+(0.01, 0.50 halfway, 1.00). Reduced motion shows the tips touching. No sideways scroll at 390.
+
+### Media hooks
+- The band at three scroll positions (`docs/shots/end/sheet-band-1440.png`), or a short scroll capture of the close.
+- The brief empty, then filled with ticks (`docs/shots/end/sheet-brief-footer-1440.png`).
+
 ## Open gaps
 - Proof that only WogNext can supply: trainer names, a city, a phone number, named clients, a sample agenda, prices.
 - A booking link, so "Get a plan for your team" can go straight to a calendar.

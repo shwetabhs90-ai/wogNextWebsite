@@ -6,13 +6,24 @@ import { useArrival } from "../useArrival";
 
 type Props = { draft: { text: string; at: number } | null };
 
-function compose(f: { name: string; company: string; interest: string; message: string }) {
+type Brief = { name: string; company: string; interest: string[]; message: string };
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** Today on the visitor's own clock, printed "8 Dec 2026" (the label style sets it in capitals) */
+function printedToday() {
+  const d = new Date();
+  const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return { iso, text: `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}` };
+}
+
+function compose(f: Brief) {
   const who = f.company ? `${f.name || "Someone"} at ${f.company}` : f.name || "the WogNext site";
   const subject = `Enquiry from ${who}`;
   const body = [
     `Name: ${f.name}`,
     `Company: ${f.company}`,
-    `Interested in: ${f.interest || "not chosen yet"}`,
+    `Interested in: ${f.interest.join(", ") || "not chosen yet"}`,
     "",
     f.message,
   ].join("\n");
@@ -25,10 +36,11 @@ function compose(f: { name: string; company: string; interest: string; message: 
 }
 
 export function Contact({ draft }: Props) {
-  const ids = { name: useId(), company: useId(), interest: useId(), message: useId() };
+  const ids = { name: useId(), company: useId(), message: useId() };
   // "What happens next" plays as a sequence when it arrives: 01, 02, 03, joined by a drawn hairline.
   const [nextList, nextArrival] = useArrival<HTMLOListElement>(1);
-  const [form, setForm] = useState({ name: "", company: "", interest: "", message: "" });
+  const [form, setForm] = useState<Brief>({ name: "", company: "", interest: [], message: "" });
+  const [today] = useState(printedToday);
   const [sent, setSent] = useState<keyof typeof CONTACT.sent | null>(null);
   const [fromCalc, setFromCalc] = useState(false);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "manual">("idle");
@@ -45,10 +57,17 @@ export function Contact({ draft }: Props) {
     nameRef.current?.focus({ preventScroll: true });
   }, [draft]);
 
-  const update = (key: keyof typeof form) => (e: { target: { value: string } }) => {
+  const update = (key: "name" | "company" | "message") => (e: { target: { value: string } }) => {
     setForm((f) => ({ ...f, [key]: e.target.value }));
     setSent(null);
     if (key === "message") setFromCalc(false);
+  };
+  const toggle = (option: string) => () => {
+    setForm((f) => ({
+      ...f,
+      interest: f.interest.includes(option) ? f.interest.filter((o) => o !== option) : [...f.interest, option],
+    }));
+    setSent(null);
   };
   const links = compose(form);
 
@@ -113,60 +132,75 @@ export function Contact({ draft }: Props) {
           </div>
         </div>
 
-        <form className="plate contact-form cap-aligned" onSubmit={(e) => e.preventDefault()}>
-          <div className="contact-pair">
-            <div className="field">
-              <label className="label" htmlFor={ids.name}>
-                {CONTACT.fields.name}
+        {/* The brief: a form printed on the paper, framed by a double hairline (DIRECTION.md, Contact) */}
+        <form className="brief cap-aligned" aria-label={CONTACT.briefName} onSubmit={(e) => e.preventDefault()}>
+          <div className="label brief-top">
+            <span>{CONTACT.brief}</span>
+            <time dateTime={today.iso}>{today.text}</time>
+          </div>
+
+          <div className="brief-pair">
+            <div className="brief-field">
+              <label className="brief-label" htmlFor={ids.name}>
+                <span className="number brief-n" aria-hidden="true">01</span>
+                <span className="label">{CONTACT.fields.name}</span>
               </label>
-              <input ref={nameRef} id={ids.name} className="input" autoComplete="name" value={form.name} onChange={update("name")} />
+              <span className="brief-write">
+                <input ref={nameRef} id={ids.name} className="brief-input" autoComplete="name" value={form.name} onChange={update("name")} />
+              </span>
             </div>
-            <div className="field">
-              <label className="label" htmlFor={ids.company}>
-                {CONTACT.fields.company}
+            <div className="brief-field">
+              <label className="brief-label" htmlFor={ids.company}>
+                <span className="number brief-n" aria-hidden="true">02</span>
+                <span className="label">{CONTACT.fields.company}</span>
               </label>
-              <input
-                id={ids.company}
-                className="input"
-                autoComplete="organization"
-                value={form.company}
-                onChange={update("company")}
-              />
+              <span className="brief-write">
+                <input
+                  id={ids.company}
+                  className="brief-input"
+                  autoComplete="organization"
+                  value={form.company}
+                  onChange={update("company")}
+                />
+              </span>
             </div>
           </div>
 
-          <fieldset className="field choices">
-            <legend className="label">{CONTACT.fields.interest}</legend>
-            <div className="choice-grid">
+          <fieldset className="brief-field brief-ticks">
+            <legend className="brief-label">
+              <span className="number brief-n" aria-hidden="true">03</span>
+              <span className="label">{CONTACT.fields.interest}</span>
+            </legend>
+            <div className="tick-grid">
               {CONTACT.interests.map((option) => (
-                <label key={option} className="choice">
-                  <input
-                    type="radio"
-                    name={ids.interest}
-                    value={option}
-                    checked={form.interest === option}
-                    onChange={update("interest")}
-                  />
-                  <span className="choice-box" aria-hidden="true" />
-                  <span>{option}</span>
+                <label key={option} className="tick">
+                  <input type="checkbox" name="interest" value={option} checked={form.interest.includes(option)} onChange={toggle(option)} />
+                  {/* A printed box; checking it draws an ink tick that runs a little past its corner, like a pen */}
+                  <span className="tick-box" aria-hidden="true">
+                    <svg viewBox="0 0 26 26">
+                      <path d="M7 14.5 10.8 18.5 21 4.5" pathLength="1" />
+                    </svg>
+                  </span>
+                  <span className="small">{option}</span>
                 </label>
               ))}
             </div>
           </fieldset>
 
-          <div className="field">
-            <div className="field-label">
-              <label className="label" htmlFor={ids.message}>
-                {CONTACT.fields.message}
+          <div className="brief-field">
+            <div className="brief-label-row">
+              <label htmlFor={ids.message} className="brief-label">
+                <span className="number brief-n" aria-hidden="true">04</span>
+                <span className="label">{CONTACT.fields.message}</span>
               </label>
               {fromCalc && <span className="label from-calc">{CONTACT.fromCalculator}</span>}
             </div>
-            {/* When the calculator fills the message, one red line traces once around the box to confirm it
-                (CSS, 4 beats); keyed by the hand-over, so each one traces again */}
-            <div key={draft?.at ?? 0} className="message-box" data-traced={fromCalc || undefined}>
+            {/* When the calculator fills the message, one red line traces once around the writing lines (CSS,
+                4 beats); keyed by the hand-over, so each one traces again */}
+            <div key={draft?.at ?? 0} className="brief-write brief-lines" data-traced={fromCalc || undefined}>
               <textarea
                 id={ids.message}
-                className="input"
+                className="brief-input brief-message"
                 rows={5}
                 placeholder={CONTACT.placeholder}
                 value={form.message}
@@ -178,16 +212,25 @@ export function Contact({ draft }: Props) {
             </div>
           </div>
 
-          <div className="contact-send">
+          <div className="brief-send">
             <ButtonLink href={links.gmail} target="_blank" rel="noopener noreferrer" onClick={() => setSent("gmail")}>
               {CONTACT.send.gmail}
             </ButtonLink>
-            <ButtonLink variant="second" href={links.outlook} target="_blank" rel="noopener noreferrer" onClick={() => setSent("outlook")}>
-              {CONTACT.send.outlook}
-            </ButtonLink>
-            <ButtonLink variant="second" href={links.app} onClick={() => setSent("app")}>
-              {CONTACT.send.app}
-            </ButtonLink>
+            <p className="small brief-or">
+              <span className="brief-way">
+                {CONTACT.send.or}{" "}
+                <a className="brief-alt" href={links.outlook} target="_blank" rel="noopener noreferrer" aria-label={CONTACT.sendNames.outlook} onClick={() => setSent("outlook")}>
+                  <span className="draw-line">{CONTACT.send.outlook}</span>
+                </a>
+              </span>
+              <span className="brief-dot" aria-hidden="true">·</span>
+              <span className="brief-way">
+                {CONTACT.send.or}{" "}
+                <a className="brief-alt" href={links.app} aria-label={CONTACT.sendNames.app} onClick={() => setSent("app")}>
+                  <span className="draw-line">{CONTACT.send.app}</span>
+                </a>
+              </span>
+            </p>
           </div>
           <p className="small contact-note" role="status" data-sent={sent ? "true" : "false"}>
             {sent ? CONTACT.sent[sent] : CONTACT.note}

@@ -1,0 +1,129 @@
+/* ---------- Close the gap ----------
+ * Centred: the eyebrow and the h2, then the two fingertips close up, about 70 % of the container wide.
+ * Each picture is placed by its tip (numbers from scripts/tips-bake.py), the tips meet at the stage's
+ * middle, and the scroll closes the gap (src/sections/CloseGap.tsx).
+ */
+@property --close {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+.close-head {
+  justify-items: center;
+  text-align: center;
+}
+
+.tips {
+  width: 70%;
+  margin-inline: auto;
+  container-type: inline-size;
+}
+
+.tips-stage {
+  /* Measured by scripts/tips-bake.py: each crop's width (cqw of the figure), height over width, and tip */
+  --adam-w: 59.138cqw;
+  --adam-ratio: 0.8659;
+  --adam-tip-x: 0.9914;
+  --adam-tip-y: 0.5942;
+  --xray-w: 64.962cqw;
+  --xray-ratio: 0.7885;
+  --xray-tip-x: 0.0979;
+  --xray-tip-y: 0.5939;
+  /* The stage is as tall above the tips as below them, so its middle is where they meet; the extra
+     paper under the X-ray's fingers is taken back from the layout below */
+  --above: calc(var(--adam-w) * var(--adam-ratio) * var(--adam-tip-y));
+  --below: calc(var(--xray-w) * var(--xray-ratio) * (1 - var(--xray-tip-y)));
+  /* Apart: three times the hero's gap, half on each side */
+  --apart: calc(3 * clamp(var(--s-3), 1.5vw, var(--s-5)));
+  --open: calc((1 - var(--close)) * var(--apart) / 2);
+  position: relative;
+  height: calc(2 * var(--above));
+  margin-bottom: calc(var(--below) - var(--above));
+}
+
+.tips-hand {
+  position: absolute;
+  top: 50%;
+  display: block;
+}
+
+.tips-hand > img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Each finger comes in from its own side, out of the paper: the picture fades along the arm, the image
+   inside it toward the far edge across it (one gradient each, so no mask compositing is needed) */
+.tips-adam {
+  mask-image: linear-gradient(to right, transparent, black 38%);
+}
+
+.tips-adam > img {
+  mask-image: linear-gradient(to bottom, transparent, black 14%);
+}
+
+.tips-xray {
+  mask-image: linear-gradient(to left, transparent, black 38%);
+}
+
+.tips-xray > img {
+  mask-image: linear-gradient(to top, transparent, black 30%);
+}
+
+.tips-adam {
+  left: calc(50% - var(--adam-w) * var(--adam-tip-x));
+  width: var(--adam-w);
+  aspect-ratio: 1 / var(--adam-ratio);
+  translate: calc(-1 * var(--open)) calc(var(--adam-tip-y) * -100%);
+}
+
+.tips-xray {
+  left: calc(50% - var(--xray-w) * var(--xray-tip-x));
+  width: var(--xray-w);
+  aspect-ratio: 1 / var(--xray-ratio);
+  translate: var(--open) calc(var(--xray-tip-y) * -100%);
+  mix-blend-mode: multiply;
+}
+
+/* Where they meet: one 6 px red point. It lights over the last 4 % of the close, and stays. */
+.tips-point {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--s-1) + var(--track));
+  height: calc(var(--s-1) + var(--track));
+  border-radius: var(--radius);
+  background: var(--signal);
+  translate: -50% -50%;
+  opacity: clamp(0, (var(--close) - 0.96) * 25, 1);
+}
+
+@keyframes tips-close {
+  from {
+    --close: 0;
+  }
+
+  to {
+    --close: 1;
+  }
+}
+
+/* The scroll closes it: from the stage entering at the bottom to its middle at the viewport's middle */
+@supports (animation-timeline: view()) {
+  .motion .tips-stage {
+    animation: tips-close var(--ease-scroll) both;
+    animation-timeline: view();
+    animation-range: cover 0% cover 50%;
+  }
+}
+
+/* Phones: the figure runs the screen's width and the hands run off its edges, as in the hero */
+@media (max-width: 640px) {
+  .tips {
+    width: 100vw;
+    margin-inline: calc(50% - 50vw);
+    overflow-x: clip;
+  }
+}

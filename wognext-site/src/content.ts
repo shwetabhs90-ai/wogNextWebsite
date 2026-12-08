@@ -178,6 +178,13 @@ export const FAQ = {
   ],
 };
 
+// "Close the gap": the one place on the page where the two fingertips touch (DIRECTION.md, Close the gap)
+export const CLOSE = {
+  name: "The point",
+  title: "Close the gap.",
+  figure: "Adam’s engraved fingertip and the X-ray of a robot’s fingertip touch, with a small red point where they meet.",
+};
+
 export const CONTACT = {
   name: "Contact",
   title: "Tell us about your team",
@@ -190,17 +197,21 @@ export const CONTACT = {
     { n: "02", text: "We read it and reply with a suggested plan for your team." },
     { n: "03", text: "If the plan fits, we set up a call to shape it around your people and tools." },
   ],
+  // The form is printed as a brief: its top row, then the fields numbered like the steps
+  brief: "Brief Nº 001 · WogNext",
+  briefName: "Your brief",
   fields: {
     name: "Your name",
     company: "Company",
-    interest: "I’m interested in",
+    interest: "What you’re after",
     message: "What would you like to improve?",
   },
   placeholder: "For example: our finance team loses most of Monday to the weekly MIS report.",
   fromCalculator: "From the savings calculator",
   interests: ["AI training", "AI consulting", "AI transformation", "Not sure yet"],
   sendLabel: "Send with",
-  send: { gmail: "Send with Gmail", outlook: "Send with Outlook", app: "Use my email app" },
+  send: { gmail: "Send with Gmail", outlook: "Outlook", app: "your mail app", or: "or" },
+  sendNames: { outlook: "Send with Outlook", app: "Send with your mail app" },
   sent: {
     gmail: "Gmail opened in a new tab with your message. Press send there.",
     outlook: "Outlook opened in a new tab with your message. Press send there.",

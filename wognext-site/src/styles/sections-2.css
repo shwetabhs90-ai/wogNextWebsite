@@ -271,50 +271,11 @@
   cursor: pointer;
 }
 
-/* The form: label 8, fields 24 apart, the interest fieldset 32, the buttons 32, the note 16 */
-.contact-form {
-  grid-column: 7 / -1;
-  align-self: start;
-  display: grid;
-  padding: var(--s-6);
-}
-
-.contact-form > * + * {
-  margin-top: var(--field-gap);
-}
-
-.contact-form > .choices {
-  margin-top: var(--fieldset-gap);
-}
-
-.contact-form > .contact-send {
-  margin-top: var(--form-actions);
-}
-
-.contact-form > .contact-note {
-  margin-top: var(--form-note);
-}
-
-.contact-pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--field-gap);
-}
-
 .from-calc {
   color: var(--ink);
 }
 
-/* The calculator's hand-over: one red line traces once around the message box (4 beats), then fades */
-.message-box {
-  position: relative;
-}
-
-.message-box > .input {
-  display: block;
-  width: 100%;
-}
-
+/* The calculator's hand-over: one red line traces once around the writing lines (4 beats), then fades */
 .trace {
   position: absolute;
   inset: 0;
@@ -327,7 +288,6 @@
 .trace rect {
   width: calc(100% - var(--hairline));
   height: calc(100% - var(--hairline));
-  rx: var(--radius); /* the box's own corners */
   fill: none;
   stroke: var(--signal);
   stroke-width: var(--hairline);
@@ -354,17 +314,11 @@
   }
 }
 
-.motion .message-box[data-traced] .trace rect {
+.motion .brief-lines[data-traced] .trace rect {
   stroke-dashoffset: 0;
   animation:
     trace-around calc(4 * var(--beat)) var(--ease-in-out) both,
     trace-fade var(--dur-grow) var(--ease-out) calc(4 * var(--beat)) forwards;
-}
-
-.contact-send {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-3);
 }
 
 .contact-note {
@@ -380,8 +334,9 @@
  * On the 12 columns, between two rules: the wordmark and tagline (1 to 6), the page's sections (7 to 9),
  * the address (10 to 12); then 64, then the bottom band: the colophon in Fine (1 to 8) and the small print.
  */
+/* The last page after the brief: half as much again as the space between sections, then the rule */
 .footer {
-  margin-top: var(--section-gap);
+  margin-top: calc(1.5 * var(--section-gap));
   padding-top: var(--head-from-rule);
   border-top: var(--hairline) solid var(--rule);
 }
@@ -484,7 +439,7 @@
   .faq-head,
   .faq-list,
   .contact-side,
-  .contact-form {
+  .brief {
     grid-column: 1 / -1;
   }
 
@@ -547,7 +502,7 @@
     order: 1;
   }
 
-  .contact-form {
+  .brief {
     order: 2;
   }
 
@@ -560,21 +515,7 @@
   }
 }
 
-@media (max-width: 480px) {
-  .contact-send > .btn {
-    flex: 1 1 100%;
-  }
-}
-
 @media (max-width: 640px) {
-  .contact-form {
-    padding: var(--s-5);
-  }
-
-  .contact-pair {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .faq-a {
     font-size: var(--small-size);
     line-height: var(--small-line);

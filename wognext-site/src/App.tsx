@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { Header } from "./components/Header";
 import { Specimen } from "./components/Specimen";
 import { START, planNote, type Inputs } from "./model";
+import { CloseGap } from "./sections/CloseGap";
 import { Contact } from "./sections/Contact";
 import { Faq } from "./sections/Faq";
 import { Footer } from "./sections/Footer";
@@ -44,6 +45,7 @@ export default function App() {
         <How />
         <Savings inputs={inputs} onChange={setInputs} onPlan={plan} />
         <Faq />
+        <CloseGap />
         <Contact draft={draft} />
       </main>
       <Footer />

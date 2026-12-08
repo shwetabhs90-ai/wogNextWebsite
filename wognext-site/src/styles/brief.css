@@ -1,0 +1,339 @@
+/* ---------- The brief ----------
+ * Contact's form, printed on the paper (DIRECTION.md, Contact): no plate, a double hairline frame, a top
+ * row like a form's header, fields numbered like the steps, writing lines instead of boxes, printed tick
+ * boxes. Columns 7 to 12, level with the h2's capitals.
+ * Rhythm: the top row, 12, a rule, 32, then label 8 input; fields 24 apart; the ticks 32; the writing
+ * lines, 32, the send line, 16, the note.
+ */
+.brief {
+  grid-column: 7 / -1;
+  align-self: start;
+  position: relative;
+  display: grid;
+  padding: var(--s-6);
+  border: var(--hairline) solid var(--ink-3);
+}
+
+/* The frame's inner line: 3 px inside the outer one */
+.brief::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--s-1) - var(--hairline));
+  border: var(--hairline) solid var(--ink-3);
+  pointer-events: none;
+}
+
+.brief > * + * {
+  margin-top: var(--field-gap);
+}
+
+.brief > .brief-pair {
+  margin-top: var(--s-6);
+}
+
+.brief > .brief-ticks {
+  margin-top: var(--fieldset-gap);
+}
+
+.brief > .brief-send {
+  margin-top: var(--form-actions);
+}
+
+.brief > .contact-note {
+  margin-top: var(--form-note);
+}
+
+/* The top row: what it is on the left, today's date on the right, a rule under them */
+.brief-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: var(--s-4);
+  row-gap: var(--s-1);
+  padding-bottom: var(--s-3);
+  border-bottom: var(--hairline) solid var(--rule-strong);
+}
+
+.brief-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--field-gap);
+}
+
+.brief-field {
+  display: grid;
+  gap: var(--field-label);
+  min-width: 0;
+  margin-inline: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* Number then name, both mono; the number turns to ink while its field is being written in */
+.brief-label {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-3);
+  padding: 0;
+}
+
+.brief-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: var(--s-4);
+  row-gap: var(--s-1);
+}
+
+.brief-n {
+  color: var(--ink-3);
+  transition: color var(--dur) var(--ease);
+}
+
+.brief-field:focus-within .brief-n {
+  color: var(--ink);
+}
+
+/* ---------- Writing lines ----------
+ * The input is the space above a 1 px line; the text sits on the line. On focus a 2 px ink line covers it.
+ */
+.brief-write {
+  position: relative;
+  display: block;
+}
+
+.brief-write::before,
+.brief-write::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+
+.brief-write::before {
+  height: var(--hairline);
+  background: var(--rule-strong);
+  transition: background-color var(--dur) var(--ease);
+}
+
+.brief-write::after {
+  height: var(--track);
+  background: var(--ink);
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform var(--dur) var(--ease-out);
+}
+
+.brief-write:focus-within::after {
+  transform: none;
+}
+
+.brief-input {
+  display: block;
+  width: 100%;
+  height: calc(var(--control-h) - var(--s-1)); /* 44: still a full tap target */
+  padding: var(--s-4) 0 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: var(--ink);
+  font-size: var(--body-size);
+  line-height: var(--body-line);
+}
+
+/* The line and the number say where the visitor is writing, so the ring is see-through; forced-colours
+   mode paints it, so focus still shows there */
+.brief-input:focus-visible {
+  outline: var(--focus-ring) solid transparent;
+}
+
+.brief-input::placeholder {
+  color: var(--ink-3);
+}
+
+/* The message: ruled writing lines, 32 px apart, five of them, the last one the field's own line. The text
+   sits 5 px above each rule; the rules scroll with the text. */
+.brief-message {
+  --rule-step: var(--s-6);
+  height: calc(5 * var(--rule-step));
+  min-height: calc(3 * var(--rule-step));
+  padding-top: var(--s-1);
+  line-height: var(--rule-step);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 calc(var(--rule-step) - var(--hairline)),
+    var(--rule-strong) calc(var(--rule-step) - var(--hairline)) var(--rule-step)
+  );
+  background-attachment: local;
+  resize: none;
+}
+
+/* The calculator's red trace stands just off the writing lines */
+.brief-lines > .trace {
+  inset: calc(-1 * var(--s-2));
+  width: calc(100% + 2 * var(--s-2));
+  height: calc(100% + 2 * var(--s-2));
+  max-width: none;
+}
+
+/* ---------- Tick boxes ----------
+ * Real checkboxes, hidden over a printed 14 px box. Checking one draws an ink tick (2 beats).
+ */
+.tick-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--field-gap);
+}
+
+.tick {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: var(--control-h);
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: color var(--dur) var(--ease);
+}
+
+.tick > input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--thumb);
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tick-box {
+  position: relative;
+  flex: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  border: var(--hairline) solid var(--ink);
+}
+
+.tick-box > svg {
+  position: absolute;
+  left: calc(-1 * var(--s-1));
+  bottom: calc(-1 * var(--s-1));
+  width: calc(var(--thumb) + var(--s-3));
+  height: calc(var(--thumb) + var(--s-3));
+  max-width: none;
+  overflow: visible;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tick-box path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset var(--dur) var(--ease);
+}
+
+.tick:has(input:checked) {
+  color: var(--ink);
+}
+
+.tick:has(input:checked) .tick-box path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--dur-grow) var(--ease-out);
+}
+
+.tick:has(input:focus-visible) .tick-box {
+  outline: var(--focus-ring) solid var(--ink);
+  outline-offset: var(--focus-offset);
+}
+
+/* ---------- Sending ----------
+ * The one red button, and on the same line the other two ways as text links whose underline draws.
+ */
+.brief-send {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--s-5);
+  row-gap: var(--s-2);
+}
+
+.brief-or {
+  color: var(--ink-2);
+}
+
+/* "or Outlook" stays together when the line wraps */
+.brief-way {
+  white-space: nowrap;
+}
+
+.brief-dot {
+  padding-inline: var(--s-2);
+}
+
+/* 44 px tall to tap; the underline is drawn under the words, not the box */
+.brief-alt {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-h);
+  color: var(--ink);
+  border-radius: var(--radius);
+}
+
+.brief-alt:focus-visible .draw-line::after {
+  transform: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .brief-write:hover:not(:focus-within)::before {
+    background: var(--ink-3);
+  }
+
+  .tick:hover:not(:has(input:checked)) {
+    color: var(--ink);
+  }
+
+  .brief-alt:hover .draw-line::after {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brief-n,
+  .brief-write::before,
+  .brief-write::after,
+  .tick,
+  .tick-box path,
+  .tick:has(input:checked) .tick-box path {
+    transition: none;
+  }
+}
+
+/* One column: the brief comes straight after the heading (sections-2.css orders it) */
+@media (max-width: 900px) {
+  .brief {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .brief {
+    padding: var(--s-5);
+  }
+
+  .brief-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .tick-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
