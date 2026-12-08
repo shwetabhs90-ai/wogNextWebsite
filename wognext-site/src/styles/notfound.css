@@ -201,6 +201,17 @@
   }
 }
 
+/* Phones: the message comes first, so it is on the first screen; then the card, the list and the button. */
+@media (max-width: 640px) {
+  .nf > .h2 {
+    order: -2;
+  }
+
+  .nf > .lead {
+    order: -1;
+  }
+}
+
 .nf > .h2 {
   color: var(--ink);
 }
