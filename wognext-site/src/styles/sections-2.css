@@ -254,6 +254,18 @@
   color: var(--ink);
 }
 
+/* It settles in with the trace, once the writing lines are in view (2 beats) */
+.motion .from-calc:not([data-seen]) {
+  opacity: 0;
+  transform: translateY(var(--nudge));
+}
+
+.motion .from-calc {
+  transition:
+    opacity var(--dur-grow) var(--ease-out),
+    transform var(--dur-grow) var(--ease-out);
+}
+
 /* The calculator's hand-over: one red line traces once around the writing lines (4 beats), then fades */
 .trace {
   position: absolute;

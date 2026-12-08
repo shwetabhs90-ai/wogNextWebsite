@@ -1,0 +1,92 @@
+// Micro-interactions (docs/MICRO.md), shot before and after at 1440 and 390, 2x.
+// Each scenario returns labelled frames, each clipped to the part that moves; a contact sheet puts the
+// before rows over the after rows.
+// Usage: [MICRO_FRAMES=<dir>] node scripts/micro-shots.mjs <item> <out-dir> [before-url] [after-url]
+//   before: a build of the commit before the change; after: the dev server
+import { chromium } from "playwright-core";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+
+const [item, out = "../docs/shots/micro", before = "http://localhost:5493/", after = "http://localhost:5481/"] = process.argv.slice(2);
+const sizes = [
+  { name: "1440", width: 1440, height: 900 },
+  { name: "390", width: 390, height: 844 },
+];
+
+const wait = (page, ms) => page.waitForTimeout(ms);
+const box = (page, sel, pad = 16) =>
+  page.evaluate(
+    ([sel, pad]) => {
+      const r = document.querySelector(sel).getBoundingClientRect();
+      const x = Math.max(0, r.left - pad);
+      const y = Math.max(0, r.top - pad);
+      return { x, y, width: Math.min(innerWidth - x, r.width + 2 * pad), height: Math.min(innerHeight - y, r.height + 2 * pad) };
+    },
+    [sel, pad],
+  );
+const center = (page, sel) => page.evaluate((sel) => document.querySelector(sel).scrollIntoView({ block: "center", behavior: "instant" }), sel);
+
+/* CSS motion slowed for these scenarios (timers and page code are not) */
+const SLOW = { b1: 4 };
+
+/* Each scenario: (page, snap) where snap(label, clip?) records one frame */
+const SCENARIOS = {
+  // B1: the calculator's hand-over. The trace should play where it can be seen.
+  async b1(page, snap, size) {
+    await center(page, "#savings .btn-main");
+    await wait(page, 400);
+    const phone = size.width < 700;
+    await page.click("#savings .btn-main");
+    if (phone) {
+      await wait(page, 60);
+      await snap("just after the jump: field 01, the lines below");
+      await wait(page, 4000); // a phone reader takes a moment (1 s of motion at 1/4) before scrolling down
+      await center(page, ".brief-lines");
+    }
+    const t1 = Date.now();
+    const clip = await box(page, ".brief-lines", 40);
+    for (const ms of [0, 500, 1100, 1700, 2300, 3600]) {
+      const dt = ms - (Date.now() - t1);
+      if (dt > 0) await wait(page, dt);
+      await snap(`${phone ? "scrolled to the message" : "after the jump"} +${Date.now() - t1} ms (motion 1/4)`, clip);
+    }
+    if (!phone) await snap("the jump, whole screen");
+  },
+};
+
+// The frames are working files; only the sheet is kept (in <out-dir>)
+const framesDir = process.env.MICRO_FRAMES ?? `${out}/frames`;
+mkdirSync(out, { recursive: true });
+mkdirSync(framesDir, { recursive: true });
+const browser = await chromium.launch({ channel: "chrome" });
+const rows = [];
+try {
+  for (const [when, url] of [["before", before], ["after", after]]) {
+    for (const size of sizes) {
+      const page = await browser.newPage({ viewport: { width: size.width, height: size.height }, deviceScaleFactor: 2 });
+      await page.goto(url, { waitUntil: "networkidle" });
+      await page.evaluate(() => document.fonts.ready);
+      // CSS and WAAPI motion at 1/SLOW speed where a scenario asks for it (labels say so), so a
+      // screenshot (100 to 700 ms on the dev page) can't miss a 4-beat move
+      const slow = SLOW[item] ?? 1;
+      if (slow > 1) {
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send("Animation.enable");
+        await cdp.send("Animation.setPlaybackRate", { playbackRate: 1 / slow });
+      }
+      const frames = [];
+      const snap = async (label, clip) => {
+        const path = `${framesDir}/${item}-${when}-${size.name}-${frames.length}.png`;
+        await page.screenshot({ path, clip });
+        frames.push({ path, label });
+      };
+      await SCENARIOS[item](page, snap, size);
+      rows.push({ title: `${when} · ${size.name}`, frames });
+      await page.close();
+    }
+  }
+} finally {
+  await browser.close();
+}
+writeFileSync(`${framesDir}/${item}.json`, JSON.stringify(rows));
+execFileSync("python3", ["-I", new URL("./micro-sheet.py", import.meta.url).pathname, `${framesDir}/${item}.json`, `${out}/${item}-sheet.png`], { stdio: "inherit" });

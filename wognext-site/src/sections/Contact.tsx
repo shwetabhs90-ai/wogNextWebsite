@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ButtonLink } from "../components/Button";
 import { Section, SectionHead } from "../components/Section";
 import { CONTACT, EMAIL } from "../content";
+import { BEAT } from "../motion";
 import { useArrival } from "../useArrival";
 
 type Props = { draft: { text: string; at: number } | null };
@@ -44,7 +45,9 @@ export function Contact({ draft }: Props) {
   const [sent, setSent] = useState<keyof typeof CONTACT.sent | null>(null);
   const [fromCalc, setFromCalc] = useState(false);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "manual">("idle");
+  const [traced, setTraced] = useState(0); // the hand-over (draft.at) whose trace has been seen
   const nameRef = useRef<HTMLInputElement>(null);
+  const linesRef = useRef<HTMLDivElement>(null);
   const emailRef = useRef<HTMLAnchorElement>(null);
   const copyTimer = useRef(0);
 
@@ -56,6 +59,28 @@ export function Contact({ draft }: Props) {
     // The page has already scrolled here; take the visitor to the first field without a second jump.
     nameRef.current?.focus({ preventScroll: true });
   }, [draft]);
+
+  // The red trace and "from the calculator" wait until the writing lines are at least half in view, then
+  // two beats more: on a phone the jump lands on field 01, and the lines are still below the fold.
+  useEffect(() => {
+    const el = linesRef.current;
+    if (!draft || !el) return;
+    let timer = 0;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting || timer) return;
+        timer = window.setTimeout(() => setTraced(draft.at), 2 * BEAT);
+        io.disconnect();
+      },
+      { threshold: 0.5 },
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      window.clearTimeout(timer);
+    };
+  }, [draft]);
+  const seen = fromCalc && draft !== null && traced === draft.at;
 
   const update = (key: "name" | "company" | "message") => (e: { target: { value: string } }) => {
     setForm((f) => ({ ...f, [key]: e.target.value }));
@@ -193,11 +218,15 @@ export function Contact({ draft }: Props) {
                 <span className="number brief-n" aria-hidden="true">04</span>
                 <span className="label">{CONTACT.fields.message}</span>
               </label>
-              {fromCalc && <span className="label from-calc">{CONTACT.fromCalculator}</span>}
+              {fromCalc && (
+                <span className="label from-calc" data-seen={seen || undefined}>
+                  {CONTACT.fromCalculator}
+                </span>
+              )}
             </div>
             {/* When the calculator fills the message, one red line traces once around the writing lines (CSS,
-                4 beats); keyed by the hand-over, so each one traces again */}
-            <div key={draft?.at ?? 0} className="brief-write brief-lines" data-traced={fromCalc || undefined}>
+                4 beats) once they are in view; keyed by the hand-over, so each one traces again */}
+            <div ref={linesRef} key={draft?.at ?? 0} className="brief-write brief-lines" data-traced={seen || undefined}>
               <textarea
                 id={ids.message}
                 className="brief-input brief-message"
