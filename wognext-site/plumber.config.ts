@@ -31,6 +31,9 @@ export default {
         `${T}--focus-offset`, // focus ring offset
         `${T}--press`, // buttons press 1 px down
         `${T}--nudge`, // the arrow moves 2 px on hover
+        `${T}--rise`, // entrances fade up 12 px
+        `${T}--settle`, // content settles 8 px
+        `${T}--part`, // the hands part 24 px on scroll
       ],
     },
     size: {
@@ -64,7 +67,7 @@ export default {
       ],
     },
     motion: {
-      from: [`${T}--dur`, `${T}--ease`, `${T}--dur-grow`, `${T}--stagger`, `${T}--ease-grow`], // 180 ms, cubic-bezier(0.2, 0, 0, 1); 220 ms menu, 30 ms stagger
+      from: [`${T}--dur`, `${T}--ease`, `${T}--dur-grow`, `${T}--stagger`, `${T}--ease-grow`, `${T}--ease-out`, `${T}--ease-in-out`, `${T}--ease-spring`, `${T}--spring-*`, `${T}--dur-*`, `${T}--stagger-*`], // 180 ms, cubic-bezier(0.2, 0, 0, 1); 220 ms menu, 30 ms stagger
     },
     z: {
       from: [`${T}--z-*`],
