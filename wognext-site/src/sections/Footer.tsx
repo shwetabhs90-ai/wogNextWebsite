@@ -9,6 +9,7 @@ export function Footer() {
             WogNext
           </a>
           <p className="footer-text">{FOOTER.line}</p>
+          <p className="footer-text footer-colophon">{FOOTER.colophon}</p>
         </div>
         <nav className="footer-nav" aria-label="Footer">
           <h2 className="label">{FOOTER.siteLabel}</h2>

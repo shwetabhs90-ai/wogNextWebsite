@@ -251,6 +251,12 @@
   gap: var(--s-3);
 }
 
+.footer-colophon {
+  max-width: var(--body-measure);
+  margin-top: var(--s-5);
+  text-wrap: pretty;
+}
+
 .footer-nav,
 .footer-contact {
   display: grid;

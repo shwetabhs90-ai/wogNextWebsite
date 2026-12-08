@@ -196,7 +196,7 @@ export const CONTACT = {
   },
   placeholder: "For example: our finance team loses most of Monday to the weekly MIS report.",
   fromCalculator: "From the savings calculator",
-  interests: ["AI training", "AI consulting", "AI transformation programme", "Not sure yet"],
+  interests: ["AI training", "AI consulting", "AI transformation", "Not sure yet"],
   sendLabel: "Send with",
   send: { gmail: "Send with Gmail", outlook: "Send with Outlook", app: "Use my email app" },
   sent: {
@@ -215,6 +215,8 @@ export const CONTACT = {
 export const FOOTER = {
   copyright: "© 2026 WogNext",
   line: "AI training and consulting for teams",
+  colophon:
+    "Set in Instrument Sans and IBM Plex Mono. Drawings made with the anatomy skill. The X‑ray film made with radiograph‑kit. Adam’s hand from Michelangelo’s Creation of Adam, about 1512, public domain.",
   siteLabel: "On this page",
   contactLabel: "Contact",
   top: "Back to top",
