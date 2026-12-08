@@ -161,6 +161,25 @@ built like the fresco, around the gap.)
 - The gap is `clamp(12px, 1.5vw, 24px)`.
 - At 1440 × 900 all three bands fit on the first screen, with the gap visibly at the centre. Smaller screens let the
   hero run past the fold rather than squeeze the hands.
+- **Adam's hand is an engraving, drawn live by a shader** (owner, 2026-12-08: "why is this hand looks so bad, add some
+  good shader and style to it"). The photo cut-out read as pasted clip art. Now it is a copperplate engraving in
+  `--ink` on the paper, the same ink-on-paper language as the X-ray print beside it. A WebGL fragment shader draws it
+  from `adam-hand.png`, with reference test `docs/shots/adam-engrave-test.png` and maths in
+  `art/scripts/engrave-test.py`:
+  - Tone: the hand's luminance, blurred enough to lose JPEG grain, normalised to its own range, so highlights are
+    paper and shadows dense.
+  - Lines: parallel lines about 3 px apart at 1× that wrap across the arm. Each line's width grows with darkness, and
+    each line is offset by tone, so the lines swell and bend with the form. A second set of lines at about 58°
+    cross-hatches only the deepest shadows. A fine engraved contour runs along the silhouette.
+  - Antialiased in screen space (`fwidth`), so the lines stay crisp at any size or DPR and never moiré. Line spacing
+    is fixed in CSS pixels, not image pixels.
+  - Light from the pointer: a soft normal from the blurred tone is lit from the pointer's position, moving the
+    hatching density by up to ±15 % on a spring, so the hand turns gently in the light as the pointer moves. It rests
+    lit from the top-left.
+  - The intro (Motion, item 1): the engraving is cut in. The line threshold sweeps from the wrist to the fingertip over
+    the hands' 1.0 s entrance, so the lines appear as if engraved.
+  - Fallback: without WebGL, or with reduced motion, a pre-rendered engraving PNG of the rest state.
+  - Budget: render only while animating or while the pointer moves near the hero. Cap DPR at 2.
 - Under 640 px: the same three bands, flowing (no `min-height`). In the hands band each hand is about 62 % of the
   viewport wide, so each one runs off its own edge, and the tips still meet at the centre. Buttons are full width and
   stacked. The hero uses `overflow-x: clip` (never `overflow: hidden` on a wrapper, which breaks the sticky header).
