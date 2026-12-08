@@ -1,3 +1,5 @@
+// Page copy from docs/DIRECTION.md v2 section 4. Apostrophes are typographic; wording is unchanged.
+
 // Contact address (DIRECTION.md section 8).
 export const EMAIL = "enquiries@wognext.com";
 
@@ -10,3 +12,91 @@ export const NAV = [
 
 export const PLAN_LABEL = "Get a plan for your team";
 export const PLAN_HREF = "#contact";
+
+export const HERO = {
+  label: "AI training and consulting for teams",
+  title: ["Your team has the AI tools.", "Let’s make them pay off."],
+  lead: "We train your people to use Copilot, ChatGPT, Claude and Gemini on the reports, emails, spreadsheets and meetings they already deal with. Sessions use your own documents, and we keep coaching after launch.",
+  second: { href: "#how", label: "How it works" },
+  note: "Online or on site. Half-day workshops to multi-week programmes.",
+  caption: { n: 1, name: "Robot hand, X-ray" },
+};
+
+export const TOOLS = {
+  label: "We train on",
+  items: ["Microsoft 365 Copilot", "ChatGPT", "Claude", "Gemini", "Power Automate"],
+};
+
+export type Figure = "Keyboard" | "Loupe" | "Settle" | "Relay";
+
+export const SERVICES = {
+  name: "Services",
+  title: "Three ways to work with us",
+  lead: "Start with one workshop, or bring us in to change how a whole department works.",
+  plates: [
+    {
+      name: "Training",
+      fig: { n: 2, name: "Keyboard", figure: "Keyboard" as Figure, label: "A keyboard whose keys sink under the pointer" },
+      line: "Live, hands-on sessions people use the same day.",
+      items: [
+        "Microsoft Copilot in Word, Excel, PowerPoint, Outlook and Teams.",
+        "ChatGPT, Claude and Gemini for daily work.",
+        "Prompt writing that gets reliable results.",
+        "Tracks for managers, HR, finance, sales and operations.",
+      ],
+    },
+    {
+      name: "Consulting",
+      fig: { n: 3, name: "Loupe", figure: "Loupe" as Figure, label: "A loupe moving over a ruled sheet" },
+      line: "Advice on where AI is worth paying for, and where it isn’t.",
+      items: [
+        "AI readiness assessment.",
+        "Use cases ranked by cost and impact.",
+        "Tool and licence review.",
+        "Policy, privacy and responsible-use guidelines.",
+      ],
+    },
+    {
+      name: "Transformation",
+      fig: { n: 4, name: "Settle", figure: "Settle" as Figure, label: "Scattered tiles settling into a tree around a hub" },
+      line: "From the first pilot team to the whole company.",
+      items: [
+        "Workflow redesign and automation.",
+        "Pilot teams and internal AI champions.",
+        "Adoption tracking.",
+        "Support after launch.",
+      ],
+    },
+  ],
+  topics: {
+    label: "What we train on",
+    tag: "Most asked",
+    asked: ["Microsoft 365 Copilot", "Copilot in Excel", "Copilot in Teams"],
+    rest: [
+      "ChatGPT",
+      "Claude",
+      "Gemini",
+      "Prompt writing",
+      "AI for data analysis",
+      "Meeting and email automation",
+      "Power Automate basics",
+      "AI for HR and recruiting",
+      "AI for sales and marketing",
+      "AI for supply chain and operations",
+      "AI for leaders",
+      "Responsible AI and data safety",
+    ],
+  },
+};
+
+export const HOW = {
+  name: "How it works",
+  title: "How an engagement runs",
+  fig: { n: 5, name: "Relay", figure: "Relay" as Figure, label: "A hub whose path to each tile lights hop by hop" },
+  steps: [
+    { n: "01", name: "Discover", text: "We look at your teams, tools and slowest processes." },
+    { n: "02", name: "Prioritise", text: "You get a ranked list of where AI saves the most time and money." },
+    { n: "03", name: "Train and build", text: "We run workshops, pilots and automations for the teams that gain most." },
+    { n: "04", name: "Sustain", text: "We track who uses it, coach your champions and fix what isn’t working." },
+  ],
+};

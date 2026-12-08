@@ -1,0 +1,53 @@
+import { Fig, LineFigure } from "../components/Figure";
+import { Section } from "../components/Section";
+import { SERVICES } from "../content";
+
+export function Services() {
+  const { topics } = SERVICES;
+  return (
+    <Section id="services" name={SERVICES.name} labelledBy="services-title">
+      <div className="grid services-head">
+        <h2 id="services-title" className="h2">
+          {SERVICES.title}
+        </h2>
+        <p className="lead">{SERVICES.lead}</p>
+      </div>
+
+      <div className="plates">
+        {SERVICES.plates.map((p) => (
+          <article key={p.name} className="plate service">
+            <Fig n={p.fig.n} name={p.fig.name} framing="plate">
+              <LineFigure figure={p.fig.figure} label={p.fig.label} />
+            </Fig>
+            <div className="service-body">
+              <h3 className="h3">{p.name}</h3>
+              <p className="service-line">{p.line}</p>
+              <ul className="ruled-list">
+                {p.items.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          </article>
+        ))}
+      </div>
+
+      <div className="topics">
+        <h3 className="label topics-label">{topics.label}</h3>
+        <ul className="topics-list">
+          {topics.asked.map((t) => (
+            <li key={t}>
+              <span>{t}</span>
+              <span className="label">{topics.tag}</span>
+            </li>
+          ))}
+          {topics.rest.map((t) => (
+            <li key={t}>
+              <span>{t}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </Section>
+  );
+}
