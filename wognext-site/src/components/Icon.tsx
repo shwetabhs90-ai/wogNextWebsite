@@ -52,6 +52,16 @@ const GLYPHS = {
       <path d="M2.5 4.5l5.5 4.5 5.5-4.5" />
     </>
   ),
+  // A sheet with its top corner folded over, and two rules of writing
+  sheet: (
+    <>
+      <path d="M3.5 2.5h6l3 3v8h-9z" />
+      <path d="M9.5 2.5v3h3" />
+      <path d="M5.5 7.5h5M5.5 10.5h3" />
+    </>
+  ),
+  // A handset: the earpiece, the grip and the mouthpiece, its back one arc
+  handset: <path d="M2.5 4l3-1.5 2 3.5-1.5 1.5c.7 1.3 1.7 2.3 3 3L10.5 9l3.5 2-1.5 3A11 11 0 0 1 2.5 4z" />,
 } as const;
 
 export type IconName = keyof typeof GLYPHS;

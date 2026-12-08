@@ -1,16 +1,13 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { ButtonLink } from "../components/Button";
-import { Icon } from "../components/Icon";
-import { ObjectIcon, type ObjectIconName } from "../components/ObjectIcon";
+import { Icon, type IconName } from "../components/Icon";
 import { Section, SectionHead } from "../components/Section";
 import { CONTACT, EMAIL } from "../content";
 import { BEAT } from "../motion";
 import { useArrival } from "../useArrival";
 
-// The object beside each option and step, in the order CONTACT lists them: the options echo the Services
-// figures (typewriter, balance, gear train); the steps are what travels (the email, the reply, the call)
-const INTEREST_ICONS: ObjectIconName[] = ["training", "consulting", "transformation", "unsure"];
-const STEP_ICONS: ObjectIconName[] = ["send", "reply", "call"];
+// The glyph after each step's number, in the order CONTACT lists them: what travels at that step
+const STEP_ICONS: IconName[] = ["mail", "sheet", "handset"];
 
 type Props = { draft: { text: string; at: number } | null };
 
@@ -228,7 +225,7 @@ export function Contact({ draft }: Props) {
                   <span className="number next-n">
                     <span>{step.n}</span>
                     <span>
-                      <ObjectIcon name={STEP_ICONS[i]} />
+                      <Icon name={STEP_ICONS[i]} />
                     </span>
                   </span>
                   <span>{step.text}</span>
@@ -314,7 +311,7 @@ export function Contact({ draft }: Props) {
               <span className="label">{CONTACT.fields.interest}</span>
             </legend>
             <div className="tick-grid">
-              {CONTACT.interests.map((option, i) => (
+              {CONTACT.interests.map((option) => (
                 <label key={option} className="tick">
                   <input type="checkbox" name="interest" value={option} checked={form.interest.includes(option)} onChange={toggle(option)} />
                   {/* A printed box; checking it draws an ink tick that runs a little past its corner, like a pen */}
@@ -323,7 +320,6 @@ export function Contact({ draft }: Props) {
                       <path d="M7 14.5 10.8 18.5 21 4.5" pathLength="1" />
                     </svg>
                   </span>
-                  <ObjectIcon name={INTEREST_ICONS[i]} className="tick-object" />
                   <span className="small">{option}</span>
                 </label>
               ))}

@@ -5,43 +5,14 @@
   overflow: visible; /* square ends and miters may pass the grid's edge by half a stroke */
 }
 
-/* The object icons (components/ObjectIcon.tsx): 24 px isometric objects, paper faces, ink edges.
-   Only the part marked .signal changes, and only to show the active state. */
-.object-icon {
-  display: block;
-  flex: none;
-  overflow: visible;
-  color: var(--ink);
-}
-
-.object-icon .signal {
-  transition:
-    fill var(--dur) var(--ease),
-    stroke var(--dur) var(--ease);
-}
-
-/* In the brief: the object sits between the printed box and the option's words. Ticking the option
-   lights its signal part (the typewriter's key, the balance's knife edge, the driving arbor, the
-   question's point) on the same beat as the pen tick. */
-.tick:has(input:checked) .tick-object .signal {
-  fill: var(--signal);
-  stroke: var(--signal);
-}
-
-/* "What happens next": the object stands in the number's column, after the number, and inks in
-   with it as the sequence plays. The column widens by 24 px to hold both. */
+/* "What happens next": the step's glyph follows its number, 8 px on, and inks in with it as the sequence
+   plays. The number column is its old 48 px plus the glyph and the gap. */
 .next-list > li {
-  grid-template-columns: calc(var(--s-7) + var(--s-5)) 1fr;
+  grid-template-columns: calc(var(--s-7) + var(--s-4) + var(--s-2)) 1fr;
 }
 
 .next-n {
   display: inline-flex;
   align-items: center;
   gap: var(--s-2);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .object-icon .signal {
-    transition: none;
-  }
 }
