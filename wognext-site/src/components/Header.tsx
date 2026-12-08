@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NAV, PLAN_HREF, PLAN_LABEL, PLAN_SHORT } from "../content";
 import { Button, ButtonLink } from "./Button";
 
@@ -57,6 +57,15 @@ export function Header() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const otherRed = useOtherMainInView();
+  const headerRef = useRef<HTMLElement>(null);
+
+  // Set the open state on the header in the tap itself, so the grow starts on that frame rather than
+  // waiting for React to render; React then renders the same value.
+  const toggle = () => {
+    const next = !open;
+    headerRef.current?.setAttribute("data-open", String(next));
+    setOpen(next);
+  };
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -78,7 +87,7 @@ export function Header() {
   }, [open]);
 
   return (
-    <header className="header" data-scrolled={scrolled} data-open={open} data-other-red={otherRed}>
+    <header ref={headerRef} className="header" data-scrolled={scrolled} data-open={open} data-other-red={otherRed}>
       <div className="container header-bar">
         <a className="wordmark" href="#top">
           WogNext
@@ -103,7 +112,7 @@ export function Header() {
         >
           {PLAN_SHORT}
         </ButtonLink>
-        <Button variant="second" className="menu-btn" aria-expanded={open} aria-controls="menu-panel" onClick={() => setOpen((o) => !o)}>
+        <Button variant="second" className="menu-btn" aria-expanded={open} aria-controls="menu-panel" onClick={toggle}>
           {open ? "Close" : "Menu"}
         </Button>
       </div>

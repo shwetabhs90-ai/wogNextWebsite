@@ -114,7 +114,7 @@
   --dur: 180ms;
   --dur-grow: 220ms; /* the mobile menu growing out of the header */
   --stagger: 30ms; /* between the menu's links fading in */
-  --ease-grow: cubic-bezier(0.4, 0, 0.2, 1); /* a grow you can watch: even in and out */
+  --ease-grow: cubic-bezier(0.25, 0.6, 0.3, 1); /* moves from the first frame, settles gently: no dead time after a tap */
   --ease: cubic-bezier(0.2, 0, 0, 1);
 
   /* Layers */
