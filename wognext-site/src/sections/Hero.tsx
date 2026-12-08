@@ -122,7 +122,7 @@ function gapMidpoint(band: HTMLElement, filmPlays: boolean) {
    --hand-tip-x and --hand-tip-y in hero.css */
 const ADAM = {
   tone: "/media/adam-arm-tone.png",
-  still: "/media/adam-arm-engrave.png",
+  still: "/media/adam-arm-engrave.webp",
   width: 1544,
   height: 446,
   tip: { x: 0.9981, y: 0.4417 },

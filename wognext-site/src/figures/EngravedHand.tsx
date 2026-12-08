@@ -79,6 +79,8 @@ void main() {
 export function EngravedHand({ tone, still, width, height, tip, reveal, warm }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [live, setLive] = useState(false);
+  // The baked engraving is fetched only when the shader can't draw: reduced motion, or no WebGL.
+  const [fallback, setFallback] = useState(() => reducedMotion());
   // What the render loop reads, outside React.
   const state = useRef({ reveal: 0, revealFrom: 0, revealAt: 0, revealMs: 0, revealTo: 0, warmAt: -1e9, warmMs: 0 });
   const kick = useRef<() => void>(() => {});
@@ -87,7 +89,10 @@ export function EngravedHand({ tone, still, width, height, tip, reveal, warm }: 
     const el = canvas.current;
     if (!el || reducedMotion()) return;
     const gl = el.getContext("webgl", { premultipliedAlpha: true, alpha: true, antialias: false });
-    if (!gl || !gl.getExtension("OES_standard_derivatives")) return;
+    if (!gl || !gl.getExtension("OES_standard_derivatives")) {
+      setFallback(true);
+      return;
+    }
 
     const shader = (type: number, src: string) => {
       const s = gl.createShader(type)!;
@@ -100,7 +105,10 @@ export function EngravedHand({ tone, still, width, height, tip, reveal, warm }: 
     gl.attachShader(prog, shader(gl.VERTEX_SHADER, VERT));
     gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FRAG));
     gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      setFallback(true);
+      return;
+    }
     gl.useProgram(prog);
     const buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -210,6 +218,7 @@ export function EngravedHand({ tone, still, width, height, tip, reveal, warm }: 
       ro.observe(el);
       setLive(true);
     };
+    img.onerror = () => setFallback(true);
     img.src = tone;
 
     // The pointer moves the light while it is over the hero, and lets it go back to rest when it leaves.
@@ -269,7 +278,7 @@ export function EngravedHand({ tone, still, width, height, tip, reveal, warm }: 
   return (
     <div className="engraved" data-live={live || undefined} style={{ aspectRatio: `${width} / ${height}` }}>
       <canvas ref={canvas} className="engraved-canvas" aria-hidden="true" />
-      <img className="engraved-still" src={still} alt="" width={width} height={height} decoding="async" />
+      {fallback && <img className="engraved-still" src={still} alt="" width={width} height={height} decoding="async" />}
     </div>
   );
 }

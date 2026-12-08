@@ -4,7 +4,7 @@ usage: python3 -I scripts/engrave-bake.py <cut-out.png> <out-prefix> <display-wi
 Writes:
   <out-prefix>-tone.png     at 1x: R = darkness (blurred luminance, normalised to the hand's own range),
                             G = coverage (alpha), B = the silhouette's contour. The shader draws from this.
-  <out-prefix>-engrave.png  at 2x: the engraving at rest (lit from the top-left), for reduced motion and
+  <out-prefix>-engrave.webp at 2x, lossless: the engraving at rest (lit from the top-left), for reduced motion and
                             browsers without WebGL. Lines are 3 CSS px apart when shown <display-width-css> wide.
 The maths follows art/scripts/engrave-test.py; the shader in src/figures/EngravedHand.tsx matches it.
 """
@@ -63,5 +63,5 @@ ink2 = lines(f2, np.clip((d - 0.55) * 1.8, 0, 1), 2 / (period * 1.15 * px))
 ink = np.maximum(ink1, ink2 * 0.9)
 ink = np.maximum(ink, edge * 0.85) * np.clip(alpha * 1.2, 0, 1) * 0.92
 out = np.concatenate([np.broadcast_to(INK, ink.shape + (3,)), ink[..., None]], -1)
-Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA").save(pre + "-engrave.png")
+Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA").save(pre + "-engrave.webp", "WEBP", lossless=True, method=6)
 print("ok", W, H, f"{px:.2f} image px per CSS px")
