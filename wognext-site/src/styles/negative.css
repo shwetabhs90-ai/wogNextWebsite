@@ -3,14 +3,14 @@
 html[data-negative] {
   color-scheme: dark;
   --paper: #0a0b0d;
-  --plate: #101114;
-  --grain-blend: screen; /* the grain prints light on the dark plate */
-  --plate-veil: rgba(20, 21, 25, 0.6);
-  --press-shade: rgba(0, 0, 0, 0.8);
-  --press-light: rgba(255, 255, 255, 0.1);
-  --press-bevel-shade: rgba(0, 0, 0, 0.5);
-  --press-bevel-light: rgba(255, 255, 255, 0.04);
-  --press-shade-hover: rgba(0, 0, 0, 1);
+  --plate: #121417;
+  /* The plate is a lightbox window in the dark plate: a deep shade top and left, a faint light edge, the grain light */
+  --grain-opacity: 0.025;
+  --well: #101216;
+  --well-veil: rgba(19, 22, 27, 0.65);
+  --deboss-shade: rgba(0, 0, 0, 0.65);
+  --deboss-light: rgba(232, 235, 238, 0.14);
+  --deboss-shade-hover: rgba(0, 0, 0, 0.8);
   --rule: rgba(232, 235, 238, 0.12);
   --rule-strong: rgba(232, 235, 238, 0.26);
   --ink: #e8ebee;

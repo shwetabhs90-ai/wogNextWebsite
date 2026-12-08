@@ -17,13 +17,13 @@
   white-space: nowrap;
 }
 
+/* A plate figure's caption is printed on the paper above its impression, like an intaglio plate's margin */
 .fig-plate {
-  gap: 0;
+  gap: var(--s-2);
 }
 
 .fig-plate > .fig-caption {
-  padding: var(--s-3) var(--s-5);
-  border-top: var(--hairline) solid var(--rule);
+  order: -1;
 }
 
 /* Every figure area keeps 24 px between the drawing and the plate's edge, at any width */
@@ -35,17 +35,32 @@
   aspect-ratio: 5 / 4;
 }
 
-/* A plate mark: the figure pressed into the paper, not a card on it (tokens.css, the plate mark). The press
-   flattens the sheet inside (lighter, less grain: the veil); its edge is a darker line top and left and a
-   lighter one bottom and right, with a soft bevel inside, lit from the top-left like the engravings. */
-.plate {
-  background: var(--plate-veil);
+/* A plate mark: the figure pressed into the paper, not a card on it (tokens.css; docs/notes/neon-plate.md). Sharp
+   and shallow, lit from the top-left like the engravings: a 1 px wall in shade top and left with a short soft fall
+   inside, a 1 px wall catching the light bottom and right, and a faint ring so a 1x screen keeps the edge. Inside,
+   the well: the paper pressed smooth, a little darker, with a third of the grain. The captions stay on the open
+   paper around it. Being worked on, 404 and Services first; the other figures' captions are still inside. */
+.plate,
+.fig-plate > .fig-art,
+.nf-card > .pc {
+  background: var(--well-veil);
   border-radius: var(--radius);
   box-shadow:
-    inset 1px 1px 0 var(--press-shade),
-    inset -1px -1px 0 var(--press-light),
-    inset 3px 3px 4px var(--press-bevel-shade),
-    inset -3px -3px 4px var(--press-bevel-light);
+    inset 1px 1px 0 var(--deboss-shade),
+    inset 2px 2px 3px color-mix(in srgb, var(--deboss-shade) 41%, transparent),
+    inset -1px -1px 0 var(--deboss-light),
+    0 0 0 1px color-mix(in srgb, var(--deboss-shade) 41%, transparent);
+}
+
+/* On paper the press leaves no shadow: a plate prints as a 0.5 pt hairline frame */
+@media print {
+  .plate,
+  .fig-plate > .fig-art,
+  .nf-card > .pc {
+    background: none;
+    box-shadow: none;
+    border: 0.5pt solid var(--ink-2);
+  }
 }
 
 /* ---------- Tools row ---------- */
@@ -76,25 +91,26 @@
   gap: var(--gutter);
 }
 
-/* A service: its figure is the plate; the text is printed on the paper below it */
+/* A service: only its figure is pressed; the name and the list are printed flat on the paper below, flush with
+   the plate's left edge */
 .service {
   display: grid;
   grid-template-rows: auto 1fr;
 }
 
-.service > .plate {
+.service .fig-art {
   overflow: hidden;
   transition: box-shadow var(--dur) var(--ease);
 }
 
-/* S1: the card plays its machine as the pointer or focus comes into it; its plate's edge deepens while it does */
-.service:focus-within > .plate {
-  --press-shade: var(--press-shade-hover);
+/* S1: the figure plays its machine as the pointer or focus comes into it; its plate's edge deepens while it does */
+.service:focus-within .fig-art {
+  --deboss-shade: var(--deboss-shade-hover);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .service:hover > .plate {
-    --press-shade: var(--press-shade-hover);
+  .service:hover .fig-art {
+    --deboss-shade: var(--deboss-shade-hover);
   }
 }
 
@@ -287,9 +303,11 @@
 }
 
 @media (max-width: 900px) {
+  /* stacked, each service stands well apart, so a name belongs to the plate above it */
   .plates {
     grid-template-columns: minmax(0, 1fr);
     max-width: var(--body-measure);
+    row-gap: var(--s-7);
   }
 
   .tools {

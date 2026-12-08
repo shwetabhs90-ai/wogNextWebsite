@@ -28,6 +28,8 @@ Gradient text, purple or blue-violet, glow blobs, sparkle icons, emoji, icons in
 generic fade-ups that carry no idea (see Motion for what moves instead), stock photos, invented logos, testimonials or numbers, drop shadows. These words: unlock, empower,
 supercharge, seamless, cutting-edge, leverage, journey, revolutionise. Em dashes and colons in page copy. Centred
 body text. Decoration that pretends to be data (fake timecodes, fake live dots, fake exposure values).
+An inset plate mark is allowed and is not a drop shadow: a figure pressed into the paper, sharp, shallow and lit
+from the top-left (Space, grid, shape).
 
 ## 3. Foundations
 
@@ -68,7 +70,10 @@ Google Fonts request.
 - Each section starts with a full-width `--rule` line and a mono label on it (`SERVICES`, no numbers).
 - Vary the layout from section to section (see section 4). The same label-left, text-right split must not repeat
   in more than two sections.
-- Corner radius 3 px everywhere. No pills. No shadows: plates are `--plate` with a 1 px `--rule` border.
+- Corner radius 3 px everywhere. No pills. No drop shadows. A figure is a plate mark pressed into the paper (owner,
+  2026-12-09: "a paper-like texture", not cards): the `--well` of pressed paper, a 1 px `--deboss-shade` wall top
+  and left, a 1 px `--deboss-light` wall bottom and right, and its captions on the open paper around it. The whole
+  page carries one grain (`--grain` at `--grain-opacity`).
 
 ### Rhythm and hierarchy
 

@@ -7,24 +7,24 @@
 
   /* Colour */
   --paper: #f3f2ee;
-  --plate: #f8f7f3; /* inside a plate mark: the press flattens the sheet, about 2 % lighter than --paper */
+  --plate: #fbfaf7;
 
-  /* The paper's grain (scripts/paper-grain.py): one 128 px tile laid at 160 px, what the paper loses in 255ths.
-     Light paper subtracts it (difference); the negative's dark plate adds it (screen, negative.css). The hero
-     canvas samples the same file, so the hero and the page are one sheet. */
-  --grain: url("/media/paper-grain.png");
-  --grain-size: 160px;
-  --grain-blend: difference;
+  /* The paper's grain (scripts/paper-grain.py): crisp cotton, the same in every direction, one 256 px alpha tile
+     laid as a mask over a layer of ink at --grain-opacity (base.css). The hero canvas samples the same file at the
+     same opacity, so the hero and the page are one sheet. */
+  --grain: url("/media/paper-grain.webp");
+  --grain-size: 256px;
+  --grain-opacity: 0.03; /* about 2.8 % of the paper's tone at the darkest tooth */
 
-  /* The plate mark (sections.css .plate): a figure pressed into the paper, lit from the top-left like the
-     engravings. Inside, a veil that makes --plate over the grain (0.4 × paper + 0.6 × veil) and keeps 40 % of
-     the grain; at the edge a darker line top and left, a lighter line bottom and right, and a soft bevel. */
-  --plate-veil: rgba(252, 251, 247, 0.6);
-  --press-shade: rgba(18, 20, 23, 0.16);
-  --press-light: rgba(255, 255, 255, 0.9);
-  --press-bevel-shade: rgba(18, 20, 23, 0.07);
-  --press-bevel-light: rgba(255, 255, 255, 0.55);
-  --press-shade-hover: rgba(18, 20, 23, 0.28);
+  /* The plate mark (sections.css): each figure pressed into the paper, sharp and shallow, lit from the top-left like
+     the engravings (docs/notes/neon-plate.md, 3.2). The well is the pressed paper, calendered smooth: --well-veil
+     over the grain makes --well and keeps about a third of the grain (about 1 %). */
+  --well: #efeee9;
+  --well-veil: rgba(237, 236, 230, 0.65);
+  --deboss-shade: rgba(18, 20, 23, 0.11); /* the top and left wall; its soft fall and the outer anchor are 41 % of it */
+  --deboss-light: rgba(255, 255, 255, 0.65); /* the bottom and right wall, catching the light */
+  --deboss-shade-hover: rgba(18, 20, 23, 0.15);
+
   --film: #0a0b0d;
   --rule: rgba(18, 20, 23, 0.1);
   --rule-strong: rgba(18, 20, 23, 0.22);

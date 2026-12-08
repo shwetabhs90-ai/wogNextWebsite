@@ -306,6 +306,15 @@ across, and the repeat showed as a pattern. Shorter fibres, about 12 px, hide it
 Services, the negative, a service on hover), `docs/shots/hero-story/plate-grain-1440-c1000.png` (the wave
 over the grain). Download weight, measured on local builds with Chrome and no cache: +7.7 KB at both widths.
 
+**Second round, from neon's independent review** (`docs/notes/neon-plate.md`): the first plate was soft and its
+paper warm, a step toward "antiquarian stationery" when the brand is an AI consultancy. Now the grain is cool and
+the same in every direction (a 9.8 KB alpha tile, set by an opacity token so the negative can make it light). The
+bevel is sharp and shallow, and the well is pressed paper a shade darker than the sheet, so the machines' white
+tops lift off it. Captions moved out onto the paper around the impression, like an intaglio plate's margins. In
+print the plate is a 0.5 pt hairline. Neon also caught that the figures' through-holes and edge fades were filled
+with the old card white; they now use the well. First on the 404 and Services, for the art director to check
+before the other figures follow. Proof: `docs/shots/plate/proto/`.
+
 ### Media hooks
 - The savings figure before and after: the card, then the plate mark. The edge crop at 1x.
 

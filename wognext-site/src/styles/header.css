@@ -6,8 +6,7 @@
   position: sticky;
   top: 0;
   z-index: var(--z-header);
-  background: var(--grain) 0 0 / var(--grain-size) repeat, var(--paper); /* the same sheet as the page */
-  background-blend-mode: var(--grain-blend);
+  background: var(--paper); /* with the sheet's grain inside (base.css) */
 }
 
 /* The bottom rule draws itself across once the page scrolls */

@@ -5,17 +5,41 @@
   box-sizing: border-box;
 }
 
-/* The sheet: the paper with its grain, laid from the page's top-left so it scrolls with the page */
 html {
-  background: var(--grain) 0 0 / var(--grain-size) repeat, var(--paper);
-  background-blend-mode: var(--grain-blend);
+  background: var(--paper);
   interpolate-size: allow-keywords; /* lets the FAQ answers grow to their own height */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   scroll-padding-top: var(--header-h);
 }
 
+/* The sheet's grain: the tile as a mask over a layer of ink, so it follows the ink (light on the negative), laid
+   from the page's top-left so it scrolls with the page. The hero and the header are opaque, so they lay it again
+   inside themselves. Never fixed, never live noise. */
+body::before,
+.hero::before,
+.header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--ink);
+  opacity: var(--grain-opacity);
+  -webkit-mask: var(--grain) 0 0 / var(--grain-size) repeat;
+  mask: var(--grain) 0 0 / var(--grain-size) repeat;
+}
+
+@media print {
+  body::before,
+  .hero::before,
+  .header::before {
+    display: none;
+  }
+}
+
 body {
+  position: relative; /* holds the grain, the page's whole height */
   margin: 0;
   color: var(--ink-2);
   font-family: var(--font-sans);

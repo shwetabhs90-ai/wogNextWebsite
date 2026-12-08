@@ -22,7 +22,7 @@ export function Fig({
   children: ReactNode;
 }) {
   return (
-    <figure className={framing === "plate" ? "fig fig-plate plate" : "fig"}>
+    <figure className={framing === "plate" ? "fig fig-plate" : "fig"}>
       {children}
       <FigCaption n={n} name={name} />
     </figure>

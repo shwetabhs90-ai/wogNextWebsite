@@ -22,7 +22,7 @@
 
 /* What shows through a hole: the bench plate below. */
 .sv .sv-through {
-  fill: var(--plate);
+  fill: var(--well); /* the pressed paper of the plate mark (sections.css) */
   stroke: none;
 }
 
@@ -84,13 +84,13 @@
   position: absolute;
   inset: 0 auto 0 0;
   width: var(--s-4);
-  background: linear-gradient(to right, var(--plate), transparent);
+  background: linear-gradient(to right, var(--well), transparent);
   pointer-events: none;
 }
 
 .sv[data-figure="gears"]::after {
   inset: 0 0 0 auto;
-  background: linear-gradient(to left, var(--plate), transparent);
+  background: linear-gradient(to left, var(--well), transparent);
 }
 
 /* S1: the card plays its machine as the pointer or focus comes into it; its edge sharpens while it does,
