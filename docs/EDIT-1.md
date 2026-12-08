@@ -98,3 +98,20 @@ page. This read wasn't independent of me: I judged neon's points myself.
   UI on the page; item 7's first point is withdrawn.
 - The phone hero isn't cut off. The note sits inside the hero; my capture cropped it.
 - Savings stays sticky rather than tightened. Sticky holds at every viewport height; tightening holds at one.
+
+## Status (2026-12-09)
+
+- Done and checked by eye:
+  - item 1, stage one: the engraving follows the form, and the fingers are separate;
+  - item 2: the X-ray's levels, with the scratches gone;
+  - item 5: the gear train's weight;
+  - item 6: the savings card was already sticky; the empty column was the capture;
+  - the How-it-works labels on phones;
+  - the "Close the gap" line, button and touch.
+- The brief ended up with a single hairline frame after all. It reads cleanly, so it stays.
+- Open:
+  - zero-padded values at rest;
+  - MOST ASKED visible at rest;
+  - the footer colophon;
+  - the contact stubs and mail buttons;
+  - engraving stage two (highlights to paper, cross-hatching only in core shadow, finger seams).
