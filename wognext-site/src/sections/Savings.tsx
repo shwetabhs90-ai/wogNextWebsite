@@ -78,6 +78,7 @@ export function Savings({ inputs, onChange, onPlan }: Props) {
             hint={SAVINGS.fig.hint}
             reset={SAVINGS.reset}
             onReset={() => onChange(START)}
+            fullHint={SAVINGS.full}
           />
         </div>
       </div>

@@ -207,3 +207,21 @@
   outline: var(--focus-ring) solid var(--ink);
   outline-offset: var(--focus-offset);
 }
+
+/* EE1: the hint and the scale-full line in one cell, crossfading over a beat. */
+.hc-hint {
+  display: grid;
+}
+
+.hc-hint > span {
+  grid-area: 1 / 1;
+  opacity: 0;
+}
+
+.hc-hint > [data-on] {
+  opacity: 1;
+}
+
+.motion .hc-hint > span {
+  transition: opacity var(--dur) var(--ease);
+}

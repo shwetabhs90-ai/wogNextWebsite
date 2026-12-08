@@ -164,6 +164,8 @@ export const SAVINGS = {
   fig: { n: 6, name: "Hour counter", hint: "Move the sliders" },
   // The drawn reset knob on FIG. 6 is a real button: its name for keyboards and screen readers.
   reset: "Reset the calculator",
+  // EE1: FIG. 6's hint while every slider is at its maximum.
+  full: "Scale full · start with one pilot team",
 };
 
 export const FAQ = {

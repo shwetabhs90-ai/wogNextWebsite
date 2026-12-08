@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { RollingNumber } from "../components/RollingNumber";
-import { START, formatRupees, hoursPerYear, valuePerYear, type Inputs } from "../model";
+import { SLIDERS, START, formatRupees, hoursPerYear, valuePerYear, type Inputs } from "../model";
 import type { Arrival } from "../useArrival";
 import { COUNTER } from "./counter-meta";
 import { BEAT, springLinear } from "../motion";
@@ -19,10 +19,23 @@ type Props = {
   /** V3: the reset knob's name, and what it does. */
   reset?: string;
   onReset?: () => void;
+  /** EE1: the hint while every slider is at its maximum. */
+  fullHint?: string;
 };
 
 const digitsOf = (n: number) =>
   Array.from({ length: COUNTER.drums }, (_, i) => Math.floor(Math.round(n) / 10 ** i) % 10);
+
+/**
+ * EE1, scale full: with every slider at its maximum the needle stops against a pin this many degrees
+ * past the top tick (a third of a tick). It swings at a point OVER degrees beyond the pin, so it reaches
+ * the pin moving and stops dead there, then rebounds off it in a damped shudder: two bounces, about 2
+ * degrees and then a half (a degree is under half a pixel at page size), settled in 2 beats.
+ */
+const PIN = 3.5;
+const OVER = 12;
+const SHUDDER = { deg: 4, hz: 8, tau: 0.1, beats: 2 };
+const shudderAt = (t: number) => -SHUDDER.deg * Math.exp(-t / SHUDDER.tau) * Math.abs(Math.sin(Math.PI * SHUDDER.hz * t));
 
 const turnOf = (rate: number) => {
   const { min, max, from, span } = COUNTER.rate;
@@ -43,9 +56,13 @@ const turnOf = (rate: number) => {
  * much as the pointer): pressed, the knob goes down 2 units in a beat and springs back over 2, and as
  * it lands the inputs go back to their start, so the sliders return and the drums roll back. At the
  * start values it is disabled.
+ *
+ * EE1: with all three sliders at their maximum the needle pins past its top tick and shudders against
+ * the pin, and the hint crossfades (a beat) to say the scale is full, until a slider comes back.
  */
-export function HourCounter({ inputs, arrival, spring, fig, title, hint, reset, onReset }: Props) {
+export function HourCounter({ inputs, arrival, spring, fig, title, hint, reset, onReset, fullHint }: Props) {
   const host = useRef<HTMLDivElement>(null);
+  const full = inputs.people === SLIDERS.people.max && inputs.hours === SLIDERS.hours.max && inputs.rate === SLIDERS.rate.max;
   const hours = hoursPerYear(inputs);
   const value = valuePerYear(inputs);
   // The drawing is large: load it when the card comes within about 800 px of view. The card keeps its
@@ -73,14 +90,17 @@ export function HourCounter({ inputs, arrival, spring, fig, title, hint, reset, 
     pos: new Array(COUNTER.drums).fill(0) as number[],
     vel: new Array(COUNTER.drums).fill(0) as number[],
     goal: new Array(COUNTER.drums).fill(0) as number[],
-    needle: turnOf(inputs.rate),
-    needleGoal: turnOf(inputs.rate),
+    needle: turnOf(inputs.rate) + (full ? PIN : 0),
+    needleGoal: turnOf(inputs.rate) + (full ? PIN : 0),
     frame: 0,
     last: 0,
     visible: false,
     seen: false,
     drums: [] as SVGGElement[],
     needleEl: null as SVGPathElement | null,
+    // EE1: the shudder against the pin: "pending" until the needle reaches it, then its start time.
+    shudder: null as null | "pending" | number,
+    shake: 0,
   });
 
   const draw = () => {
@@ -89,7 +109,7 @@ export function HourCounter({ inputs, arrival, spring, fig, title, hint, reset, 
       const q = ((s.pos[i] % 10) + 10) % 10;
       el.setAttribute("transform", `translate(0 ${(-q * COUNTER.pitch).toFixed(2)})`);
     });
-    s.needleEl?.setAttribute("transform", `rotate(${s.needle.toFixed(2)})`);
+    s.needleEl?.setAttribute("transform", `rotate(${(s.needle + s.shake).toFixed(2)})`);
   };
 
   const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -110,9 +130,25 @@ export function HourCounter({ inputs, arrival, spring, fig, title, hint, reset, 
         s.vel[i] = 0;
       } else moving = true;
     }
-    s.needle += (s.needleGoal - s.needle) * (1 - Math.exp(-dt / 0.12));
+    // Scale full: the needle swings past where the pin is, and the pin stops it dead; the shudder starts.
+    const chase = s.shudder === "pending" ? s.needleGoal + OVER : s.needleGoal;
+    s.needle += (chase - s.needle) * (1 - Math.exp(-dt / 0.12));
+    if (s.shudder === "pending" && s.needle >= s.needleGoal) {
+      s.needle = s.needleGoal;
+      s.shudder = now;
+    }
     if (Math.abs(s.needleGoal - s.needle) < 0.05) s.needle = s.needleGoal;
     else moving = true;
+    if (typeof s.shudder === "number") {
+      const t = (now - s.shudder) / 1000;
+      if (t < SHUDDER.beats * BEAT) {
+        s.shake = shudderAt(t);
+        moving = true;
+      } else {
+        s.shake = 0;
+        s.shudder = null;
+      }
+    }
     draw();
     s.frame = moving && s.visible ? requestAnimationFrame(tick) : 0;
   };
@@ -123,6 +159,8 @@ export function HourCounter({ inputs, arrival, spring, fig, title, hint, reset, 
       s.pos = [...s.goal];
       s.vel.fill(0);
       s.needle = s.needleGoal;
+      s.shudder = null;
+      s.shake = 0;
       draw();
       return;
     }
@@ -189,11 +227,13 @@ export function HourCounter({ inputs, arrival, spring, fig, title, hint, reset, 
 
   useEffect(() => {
     const s = live.current;
-    s.needleGoal = turnOf(inputs.rate);
+    s.needleGoal = turnOf(inputs.rate) + (full ? PIN : 0);
+    s.shudder = full ? "pending" : null;
+    s.shake = 0;
     if (s.seen) setGoals(hours);
     run();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hours, inputs.rate]);
+  }, [hours, inputs.rate, full]);
 
   // V2: which control is being moved, from what changed.
   const before = useRef(inputs);
@@ -251,7 +291,17 @@ export function HourCounter({ inputs, arrival, spring, fig, title, hint, reset, 
         )}
       </div>
       <div className="figure-corners">
-        <span className="label">{hint}</span>
+        {/* EE1: the hint and the scale-full line share one cell and crossfade. */}
+        <span className="label hc-hint">
+          <span data-on={!full || undefined} aria-hidden={full || undefined}>
+            {hint}
+          </span>
+          {fullHint && (
+            <span data-on={full || undefined} aria-hidden={!full || undefined}>
+              {fullHint}
+            </span>
+          )}
+        </span>
         <span className="number figure-value" aria-live="polite">
           <RollingNumber text={formatRupees(value)} rest={arrival === "waiting"} jump={arrival === "still"} />
         </span>
