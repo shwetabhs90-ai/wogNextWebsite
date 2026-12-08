@@ -27,7 +27,7 @@ const box = (page, sel, pad = 16) =>
 const center = (page, sel) => page.evaluate((sel) => document.querySelector(sel).scrollIntoView({ block: "center", behavior: "instant" }), sel);
 
 /* CSS motion slowed for these scenarios (timers and page code are not) */
-const SLOW = { b1: 4, b2: 4, b3: 2, b4: 4 };
+const SLOW = { b1: 4, b2: 4, b3: 2, b4: 4, q1: 4 };
 
 /* Each scenario: (page, snap) where snap(label, clip?) records one frame */
 const SCENARIOS = {
@@ -155,6 +155,30 @@ const SCENARIOS = {
       const h = await page.evaluate(() => Math.round(document.querySelector(".brief textarea").getBoundingClientRect().height));
       await snap(`${n} lines typed: ${h} px`, await box(page, ".brief-lines", 24));
     }
+  },
+  // Q1: FAQ rows hover, press, open with an ink rule; the answer fades in
+  async q1(page, snap) {
+    await page.evaluate(() => document.querySelector(".faq-item:nth-child(2)").scrollIntoView({ block: "center", behavior: "instant" }));
+    await page.mouse.move(0, 0);
+    await wait(page, 300);
+    const r = await box(page, ".faq-item:nth-child(2)", 0);
+    const clip = { x: r.x - 16, y: r.y - 70, width: r.width + 32, height: 300 };
+    await snap("rest", clip);
+    const q = await box(page, ".faq-item:nth-child(2) .faq-q", 0);
+    await page.mouse.move(q.x + q.width / 2, q.y + q.height / 2);
+    await wait(page, 700);
+    await snap("hover", clip);
+    await page.mouse.down();
+    await wait(page, 700);
+    await snap("pressed", clip);
+    await page.mouse.up();
+    await page.mouse.move(0, 0);
+    await wait(page, 150);
+    await snap("open +0.15 s (1/4)", clip);
+    await wait(page, 450);
+    await snap("+0.6 s (1/4)", clip);
+    await wait(page, 1600);
+    await snap("open", clip);
   },
 };
 

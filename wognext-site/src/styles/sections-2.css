@@ -91,6 +91,12 @@
 
 .faq-item {
   border-top: var(--hairline) solid var(--rule);
+  transition: border-color var(--dur) var(--ease);
+}
+
+/* An open question keeps an ink rule on top, so open answers stand apart while scanning */
+.faq-item[open] {
+  border-top-color: var(--ink);
 }
 
 .faq-q {
@@ -118,6 +124,22 @@
   flex: none;
   width: var(--thumb);
   height: var(--thumb);
+  transition: transform var(--dur) var(--ease);
+}
+
+/* Pointing at a question darkens its rule and grows the + like the sliders' thumbs; pressing presses it */
+@media (hover: hover) and (pointer: fine) {
+  .faq-item:not([open]):has(> .faq-q:hover) {
+    border-top-color: var(--rule-strong);
+  }
+
+  .faq-q:hover .plus {
+    transform: scale(1.15);
+  }
+}
+
+.faq-q:active .plus {
+  transform: scale(0.9);
 }
 
 .plus::before,
@@ -166,7 +188,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .faq-item,
   .faq-item::details-content,
+  .plus,
   .plus::before,
   .plus::after {
     transition: none;
@@ -179,6 +203,17 @@
   padding-bottom: var(--faq-row-pad);
   color: var(--ink-2);
   text-wrap: pretty;
+}
+
+/* The answer fades in as its box opens (2 beats); closing, the box simply folds */
+@keyframes answer-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.motion .faq-item[open] .faq-a {
+  animation: answer-in var(--dur-grow) var(--ease-out);
 }
 
 /* ---------- Contact ----------
