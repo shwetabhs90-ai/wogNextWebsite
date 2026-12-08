@@ -12,8 +12,6 @@ import { RANKED, READOUT, STATIONS, TASKS, TOTAL_NOW, TOTAL_SAVED, rankOf, saved
 const WorkLine = lazy(() => import("../figures/WorkLine").then((m) => ({ default: m.WorkLine })));
 
 const TOUR_MS = 6000;
-/** One beat, in ms (--beat). */
-const BEAT_MS = 125;
 
 /**
  * The step tabs drive the work line; a tour moves on every 6 s until someone picks a step, and waits
@@ -51,12 +49,23 @@ function useSteps(count: number, ref: RefObject<HTMLDivElement | null>) {
     setPicked((n) => n + 1);
     setStep(((i % count) + count) % count);
   };
-  /** Handlers for the panel: while someone is in it, the tour waits. */
+  /**
+   * Handlers for the panel: while someone is in it, the tour waits and the work line holds (its belt
+   * resumes 2 beats after they leave). In it means the pointer is over it, or keyboard focus is inside
+   * it; the focus a mouse click leaves on a row doesn't count, or the line would stay held after the
+   * pointer has gone.
+   */
+  const inside = useRef({ pointer: false, keys: false });
+  const sync = () => setReading(inside.current.pointer || inside.current.keys);
   const hold = {
-    onPointerEnter: () => setReading(true),
-    onPointerLeave: () => setReading(false),
-    onFocus: () => setReading(true),
-    onBlur: () => setReading(false),
+    onPointerEnter: () => ((inside.current.pointer = true), sync()),
+    onPointerLeave: () => ((inside.current.pointer = false), sync()),
+    onFocus: (e: React.FocusEvent) => ((inside.current.keys = (e.target as Element).matches(":focus-visible")), sync()),
+    onBlur: (e: React.FocusEvent) => {
+      if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+      inside.current.keys = false;
+      sync();
+    },
   };
   return { step, picked, pick, hold, touring, touched, reading, advance };
 }
@@ -127,22 +136,17 @@ function NumHead({ full, short }: { full: string; short: string }) {
 type RowProps = { active: string; onWant: (task: string) => void };
 
 /**
- * A task's row: marked while its tray is in the lit station. Pointing at it for two beats, or clicking
- * it (Enter or Space from the keyboard), runs the belt to bring its tray in.
+ * A task's row: marked while its tray is in the lit station. Clicking it (Enter or Space from the
+ * keyboard) runs the belt to bring its tray in. Pointing at it only tints it (how.css): the belt holds
+ * while someone reads the panel, so the mark stays where it is under their pointer.
  */
 function Row({ task, active, onWant, children }: RowProps & { task: string; children: ReactNode }) {
-  const dwell = useRef(0);
   const want = () => onWant(task);
   return (
     <tr
       data-active={task === active || undefined}
       tabIndex={0}
-      onPointerEnter={() => (dwell.current = window.setTimeout(want, 2 * BEAT_MS))}
-      onPointerLeave={() => window.clearTimeout(dwell.current)}
-      onClick={() => {
-        window.clearTimeout(dwell.current);
-        want();
-      }}
+      onClick={want}
       onKeyDown={(e) => {
         if (e.key !== "Enter" && e.key !== " ") return;
         e.preventDefault();
@@ -271,7 +275,11 @@ export function How() {
   // The task whose tray is in the lit station (the table marks its row), and one a row asked for.
   const [active, setActive] = useState("");
   const [want, setWant] = useState<{ task: string; n: number } | null>(null);
-  const onWant = (task: string) => setWant((w) => ({ task, n: (w?.n ?? 0) + 1 }));
+  // A click marks its row at once; the line then runs that tray in, and says nothing while it runs.
+  const onWant = (task: string) => {
+    setActive(task);
+    setWant((w) => ({ task, n: (w?.n ?? 0) + 1 }));
+  };
   const waiting = (
     <WorkLineFrame fig={HOW.fig.n} title={HOW.fig.name} hint={HOW.fig.hint} readout={READOUT[station](trayAtStation(station, 0).task)}>
       <div className="wl wl-wait" />
@@ -321,7 +329,7 @@ export function How() {
         <div ref={figureRef}>
           {near ? (
             <Suspense fallback={waiting}>
-              <WorkLine step={step} picked={picked} fig={HOW.fig.n} title={HOW.fig.name} hint={HOW.fig.hint} belt={HOW.belt} want={want} onTray={setActive} onPick={pick} />
+              <WorkLine step={step} picked={picked} fig={HOW.fig.n} title={HOW.fig.name} hint={HOW.fig.hint} belt={HOW.belt} hold={reading} want={want} onTray={setActive} onPick={pick} />
             </Suspense>
           ) : (
             waiting

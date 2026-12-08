@@ -21,6 +21,8 @@ type Props = {
   onTray?: (task: string) => void;
   /** A station clicked on the drawing: pick its step (W2). */
   onPick?: (step: number) => void;
+  /** Someone is reading the step panel: the belt eases to a stop and holds, and resumes 2 beats after. */
+  hold?: boolean;
   /** EE5: the drive knob's name, and the hint for each belt speed (1×, 2×, held). */
   belt?: { label: string; states: readonly string[]; names: readonly string[] };
 };
@@ -90,7 +92,7 @@ const STILL: Record<Station, number> = {
  * carriage and gauge, the pushers, the press, the gantry and the adoption gauge. It runs only while
  * on screen, and holds a still pose per step under reduced motion.
  */
-export function WorkLine({ step, picked, fig, title, hint, want, onTray, onPick, belt }: Props) {
+export function WorkLine({ step, picked, fig, title, hint, want, onTray, onPick, belt, hold = false }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const station = STATIONS[step % STATIONS.length];
   const [readout, setReadout] = useState(() => READOUT[station](trayAtStation(station, 0).task));
@@ -117,6 +119,9 @@ export function WorkLine({ step, picked, fig, title, hint, want, onTray, onPick,
     knob: 0,
     turn: null as null | { from: number; to: number; start: number },
     mark: null as SVGPathElement | null,
+    // The reading hold: a share of the belt's speed, easing to 0 when held and back to 1 after.
+    go: 1,
+    goRamp: null as null | { from: number; to: number; start: number; beats: number },
     start: () => {},
   });
   const [gear, setGear] = useState(0);
@@ -166,8 +171,10 @@ export function WorkLine({ step, picked, fig, title, hint, want, onTray, onPick,
         s.readout = text;
         setReadout(text);
       }
+      // While it runs quickly to a picked tray, the trays passing the station aren't reported: the
+      // table's mark moves once, to the tray it ends on.
       const task = trayAtStation(s.station, ((time % LOOP) + LOOP) % LOOP).task.name;
-      if (task !== s.tray) {
+      if (task !== s.tray && !s.rush) {
         s.tray = task;
         trayRef.current?.(task);
       }
@@ -188,6 +195,12 @@ export function WorkLine({ step, picked, fig, title, hint, want, onTray, onPick,
         s.speed = s.ramp.from + (s.ramp.to - s.ramp.from) * ease(share);
         if (share >= 1) s.ramp = null;
       }
+      if (s.goRamp) {
+        if (s.goRamp.start < 0) s.goRamp.start = now;
+        const share = Math.min(1, (now - s.goRamp.start) / (s.goRamp.beats * BEAT * 1000));
+        s.go = s.goRamp.from + (s.goRamp.to - s.goRamp.from) * ease(share);
+        if (share >= 1) s.goRamp = null;
+      }
       if (s.turn) {
         if (s.turn.start < 0) s.turn.start = now;
         const share = Math.min(1, (now - s.turn.start) / (BEAT * 1000));
@@ -199,7 +212,7 @@ export function WorkLine({ step, picked, fig, title, hint, want, onTray, onPick,
         const share = Math.min(1, (now - s.rush.start) / (s.rush.dur * 1000));
         s.t = s.rush.from + (s.rush.to - s.rush.from) * ease(share);
         if (share >= 1) s.rush = null;
-      } else s.t += dt * s.speed;
+      } else s.t += dt * s.speed * s.go;
       s.belt += (s.t - before) * LINE.speed;
       if (s.t > LOOP * 1000) s.t -= LOOP * 1000;
       // Phones: follow the selected station's framing (step 02's moves with its active pusher).
@@ -211,7 +224,7 @@ export function WorkLine({ step, picked, fig, title, hint, want, onTray, onPick,
       }
       s.draw(s.t);
       // Held and at rest, the loop sleeps until the knob or a step wakes it.
-      const resting = s.speed === 0 && !s.ramp && !s.turn && !s.rush;
+      const resting = (s.speed === 0 || s.go === 0) && !s.ramp && !s.goRamp && !s.turn && !s.rush;
       s.frame = s.visible && !s.still && !resting ? requestAnimationFrame(tick) : 0;
     };
     const start = () => {
@@ -321,6 +334,23 @@ export function WorkLine({ step, picked, fig, title, hint, want, onTray, onPick,
     s.start();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [want?.n]);
+
+  // Reading the step panel holds the belt (a beat to stop), so what is marked in its table stays put; it
+  // runs on 2 beats after the reader leaves (and takes 2 to come up to speed). A click still runs it.
+  useEffect(() => {
+    const s = live.current;
+    if (hold) {
+      s.goRamp = { from: s.go, to: 0, start: -1, beats: 1 };
+      s.start();
+      return;
+    }
+    if (s.go === 1 && !s.goRamp) return;
+    const wait = window.setTimeout(() => {
+      s.goRamp = { from: s.go, to: 1, start: -1, beats: 2 };
+      s.start();
+    }, 2 * BEAT * 1000);
+    return () => window.clearTimeout(wait);
+  }, [hold]);
 
   // EE5: the knob takes the belt to its next speed, and the hint says which for 8 beats.
   const flashTimer = useRef(0);
