@@ -28,8 +28,10 @@ const ROLL_EASE = springLinear(ROLL.k, ROLL.c, ROLL_MS);
 
 export function Savings({ inputs, onChange, onPlan }: Props) {
   const set = (key: keyof Inputs) => (v: number) => onChange({ ...inputs, [key]: v });
-  // They arrive together: when the whole readout is in view, from 000000 to the default.
+  // The readouts arrive when they are in view, from 000000 to the default; the hour counter when its own
+  // figure is (on a phone it sits above the readouts, a screen apart).
   const [readout, arrival] = useArrival<HTMLDListElement>(1);
+  const [figure, figureArrival] = useArrival<HTMLDivElement>(1);
   const rest = arrival === "waiting";
   const jump = arrival === "still";
   return (
@@ -65,10 +67,10 @@ export function Savings({ inputs, onChange, onPlan }: Props) {
           </div>
         </div>
 
-        <div className="savings-figure cap-aligned">
+        <div ref={figure} className="savings-figure cap-aligned">
           <HourCounter
             inputs={inputs}
-            arrival={arrival}
+            arrival={figureArrival}
             spring={ROLL}
             fig={SAVINGS.fig.n}
             title={SAVINGS.fig.name}
