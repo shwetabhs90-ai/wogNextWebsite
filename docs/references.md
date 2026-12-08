@@ -41,3 +41,8 @@
   different libraries". It changed the hero's motion from timed fades and slides to physical, caused events: the
   meeting sends a distortion wave from the gap (their Distortion waves), and the machine hand is generated out of a
   churning mosaic (their Image generation), redrawn in our ink-on-paper palette. `docs/HERO-STORYBOARD.md` v2.
+
+- **2026-12-09 · libraries.dev "Distortion waves"** (https://libraries.dev/waves). *Shared by the owner* ("the ripple is
+  too bad, look at libraries.dev for a wave kind of thing on transitions"). A thick refracting swell with colour on its
+  edges that carries one state into the next. It replaces the hero's thin contact ripple: the band reveals the met
+  state behind it. Brief sent to the site session.
