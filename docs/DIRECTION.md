@@ -27,7 +27,7 @@ their own number and carries it into the enquiry, and nothing that looks like a 
 ## 2. Banned
 
 Gradient text, purple or blue-violet, glow blobs, sparkle icons, emoji, icons in circles, glass cards, bento grids,
-fade-up on scroll, stock photos, invented logos, testimonials or numbers, drop shadows. These words: unlock, empower,
+generic fade-ups that carry no idea (see Motion for what moves instead), stock photos, invented logos, testimonials or numbers, drop shadows. These words: unlock, empower,
 supercharge, seamless, cutting-edge, leverage, journey, revolutionise. Em dashes and colons in page copy. Centred
 body text. Decoration that pretends to be data (fake timecodes, fake live dots, fake exposure values).
 
@@ -74,10 +74,49 @@ Google Fonts request.
 
 ### Motion
 
-- UI transitions 180 ms, `cubic-bezier(0.2, 0, 0, 1)`. Buttons press 1 px down.
-- What moves: the hero film, the hairline figures (they answer the pointer, and `play` walks them while on screen),
-  the counter drums. Nothing animates on scroll.
-- `prefers-reduced-motion`: the film shows its poster, figures rest, no smooth scrolling.
+Owner, 2026-12-08: "make this site a masterpiece, where is the motion on the site". The old rule ("nothing animates
+on scroll") was a reaction against generic fade-ups, and it left the page dead. The rule now: everything moves, and
+every motion comes from the page's own ideas (drawing a line, developing a print, a machine running, two hands
+reaching). Nothing is a generic fade-up.
+
+Curves and times (tokens in `tokens.css`):
+- `--ease-out`: `cubic-bezier(0.22, 1, 0.36, 1)` for entrances. `--ease-in-out`: `cubic-bezier(0.65, 0, 0.35, 1)` for
+  things that travel. Springs (stiffness 170, damping 26) for anything the pointer moves.
+- Small UI 180 ms. Reveals 600 to 900 ms. The hero's opening 2.4 s in total. Staggers 60 to 90 ms.
+- Transform and opacity only, plus `clip-path` for wipes. Never animate width, height or top/left. Scroll-linked work
+  uses CSS scroll-driven animations (`animation-timeline: view()`) where supported, and appears complete elsewhere.
+
+The choreography:
+1. **Hero opening (on load).** The label types in (mono, 18 ms a character). The h1 rises line by line out of a mask
+   (each line 700 ms, `--ease-out`, 90 ms apart). The lead and buttons fade up 12 px behind it. Then the Creation:
+   Adam's hand slides in from off the left edge to its resting place (1.2 s, `--ease-out`), and at the same time the
+   X-ray develops onto the paper from the right like a print in a tray (its ink goes from nothing to full over 1.4 s,
+   while the arm slides 40 px left into place). The gap is reached at the same moment from both sides, and then the
+   film's own loop takes over (the red runs to the tip).
+2. **Hero on scroll.** As the hero scrolls away, the two hands part slightly (Adam's drifts left 24 px, the X-ray
+   right 24 px, linked to scroll) and the headline moves up a little slower than the page (parallax 0.85). Subtle:
+   felt more than seen.
+3. **Sections arrive by being drawn.** As each section enters, its top rule draws across from left to right (900 ms,
+   `--ease-in-out`), its mono label types in after the rule passes it, then the h2 rises out of its mask, then the
+   content settles (8 px, 600 ms, 70 ms stagger by row). It plays once per section.
+4. **Numbers count.** Every number shown (the step tables' hours, the totals, the Savings readouts) counts up from zero
+   on first view in mono tabular figures over 900 ms. In Savings, moving a slider rolls the readout digits like the
+   counter's drums (each digit slides vertically), never a jump cut.
+5. **The machines run when seen.** The work line starts its tour when it is half in view and pauses off screen. Each
+   Services card's station plays its own action on hover or focus (the press seats a cartridge, the scan curtain
+   falls, a tray stacks), and idles otherwise. The hour counter's drums roll from 000000 to the value on first view.
+6. **Lists and tables.** The training topics and the step tables reveal row by row (40 ms stagger) as they enter.
+   Switching steps crossfades the panel (200 ms) while the table rows re-enter.
+7. **Interaction.** Buttons press 1 px with the arrow sliding 3 px. Links draw their underline from the left on hover.
+   FAQ answers open by growing on a spring (height via `grid-template-rows`), the + turning into − by rotating 90°.
+   Interest tiles fill their square on a 120 ms scale-in. The header gains its bottom rule by drawing it.
+8. **Anchor jumps.** Smooth scroll with `--ease-in-out`, and the target section's rule redraws on arrival.
+
+Reduced motion: every item above is off. Content appears in its final state, the film shows its poster, the
+machines rest at a readable pose, numbers show their values, and scrolling is instant.
+
+Budget: 60 fps at 1440 on this laptop and at 390 under 4× CPU throttle. Nothing shifts layout, and no animation
+blocks reading or clicking. The art director checks each item live, frame by frame where it matters, before it ships.
 
 ### Controls
 
