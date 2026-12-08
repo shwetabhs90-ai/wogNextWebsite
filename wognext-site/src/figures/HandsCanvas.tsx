@@ -53,6 +53,7 @@ uniform vec2 uSize;      // the canvas, CSS px
 uniform float uDpr;
 uniform vec3 uInk;
 uniform vec3 uPaper;
+uniform vec3 uSignal;
 // Adam
 uniform sampler2D uTone;
 uniform float uToneOk;
@@ -153,10 +154,15 @@ vec3 machine(vec2 css) {
 
 void main() {
   vec2 css = vec2(gl_FragCoord.x, uSize.y * uDpr - gl_FragCoord.y) / uDpr;
+  vec2 at = css;
   css -= waveShift(css); // the meeting's wave displaces the canvas, never the words
   float a = adamInk((uAdamInv * vec3(css, 1.0)).xy);
   vec3 m = machine(css);
-  vec3 target = mix(uPaper * m, uInk, a);          // the film multiplied onto the paper, the engraving on top
+  // the crest warms the drawings' own ink red as it passes, never the paper between them
+  float crest = waveCrest(at);
+  vec3 inkNow = mix(uInk, uSignal, crest);
+  m = mix(m, m * mix(vec3(1.0), uSignal / uPaper, 1.0 - min(m.r, min(m.g, m.b))), crest);
+  vec3 target = mix(uPaper * m, inkNow, a);        // the film multiplied onto the paper, the engraving on top
   float alpha = max(a, clamp((1.0 - min(m.r, min(m.g, m.b))) * 40.0, 0.0, 1.0));
   gl_FragColor = vec4(target - uPaper * (1.0 - alpha), alpha); // premultiplied: paper wherever nothing is drawn
 }`;
@@ -206,7 +212,7 @@ export function HandsCanvas({ adam, film, video, tone, toneSize, tip, wrist, pos
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     const u = (n: string) => gl.getUniformLocation(prog, n);
     const U = {
-      size: u("uSize"), dpr: u("uDpr"), ink: u("uInk"), paper: u("uPaper"),
+      size: u("uSize"), dpr: u("uDpr"), ink: u("uInk"), paper: u("uPaper"), signal: u("uSignal"),
       tone: u("uTone"), toneOk: u("uToneOk"), adamInv: u("uAdamInv"), adamSize: u("uAdamSize"), light: u("uLight"),
       reveal: u("uReveal"), warm: u("uWarm"), tip: u("uTip"), wrist: u("uWrist"), period: u("uPeriod"), sdf: u("uSdfCss"),
       contour: u("uContour"), film: u("uFilm"), filmOk: u("uFilmOk"), filmRect: u("uFilmRect"), gen: u("uGen"),
@@ -217,6 +223,8 @@ export function HandsCanvas({ adam, film, video, tone, toneSize, tip, wrist, pos
     const paper = hexToRgb(css.getPropertyValue("--paper"), [0.95, 0.95, 0.93]);
     gl.uniform3f(U.ink, ink[0], ink[1], ink[2]);
     gl.uniform3f(U.paper, paper[0], paper[1], paper[2]);
+    const signal = hexToRgb(css.getPropertyValue("--signal"), [0.82, 0.22, 0.1]);
+    gl.uniform3f(U.signal, signal[0], signal[1], signal[2]);
     gl.uniform2f(U.tip, tip.x, tip.y);
     gl.uniform1f(U.wrist, wrist);
     gl.uniform1f(U.robotTip, parseFloat(css.getPropertyValue("--robot-tip-x")) || 0.03);

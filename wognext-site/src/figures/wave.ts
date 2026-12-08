@@ -16,6 +16,8 @@ export const WAVE = {
   pullReach: 240, // px: the lean fades out over this distance
   amp: 5, // px: the ripple at the front as it leaves (3–6 px), easing to nothing
   width: 44, // px: the ripple's half-width
+  crestAlpha: 0.3, // the red tint on the crest, inside the drawings only
+  crestPx: 360, // the tint is gone by this radius
 };
 
 type State = { t0: number; x: number; y: number; rMax: number };
@@ -73,6 +75,12 @@ export function waveNow(now = performance.now()): WaveNow {
 export const WAVE_GLSL = `
 uniform vec4 uWave;
 uniform vec2 uWave2;
+// How red the drawings are at p: a tint on the crest, at most ${WAVE.crestAlpha}, gone by ${WAVE.crestPx} px
+float waveCrest(vec2 p) {
+  float u = (length(p - uWave.xy) - uWave.z) / uWave2.y;
+  float fade = clamp(1.0 - uWave.z / ${WAVE.crestPx.toFixed(1)}, 0.0, 1.0) * step(0.001, uWave.w);
+  return ${WAVE.crestAlpha.toFixed(2)} * exp(-u * u * 2.0) * fade;
+}
 vec2 waveShift(vec2 p) {
   vec2 q = p - uWave.xy;
   float d = max(length(q), 1e-3);

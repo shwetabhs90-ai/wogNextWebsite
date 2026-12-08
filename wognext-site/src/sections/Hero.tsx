@@ -44,8 +44,9 @@ const ANSWER = { startAt: 2.2, rate: 2 };
 const RED_AT_TIP = 5.7;
 /* The loop's small spark */
 const SPARK = { ringTo: 40, ms: 6 * BEAT, fadeFrom: 0.9, loopRingTo: 24 };
-/* The red hairline ring on the reveal's edge: at most 0.35, gone within 2 beats of leaving the gap */
-const CREST = { alpha: 0.35, fadeMs: 2 * BEAT };
+/* The red hairline on the reveal's edge: 0.5 at the gap, gone by 2 beats or 360 px of radius, whichever
+   comes first. The wave itself reads as the ripple in the drawings, not as a red circle. */
+const CREST = { alpha: 0.5, fadeMs: 2 * BEAT, fadePx: 360 };
 /* The clock starts once the hands can draw (their images loaded), and never later than this */
 const READY = { maxWaitMs: 12 * BEAT };
 /* The engraving near his fingertip warms at contact */
@@ -281,7 +282,8 @@ export function Hero() {
       if (c) {
         const hr = hero.getBoundingClientRect();
         const since = w.leftAt ? now - w.leftAt : -1;
-        const alpha = w.active && since >= 0 ? CREST.alpha * Math.max(0, 1 - since / CREST.fadeMs) : 0;
+        const gone = Math.max(since / CREST.fadeMs, w.r / CREST.fadePx);
+        const alpha = w.active && since >= 0 ? CREST.alpha * Math.max(0, 1 - gone) : 0;
         c.style.opacity = String(alpha);
         if (alpha > 0) {
           c.style.left = `${w.x - hr.left - w.r}px`;

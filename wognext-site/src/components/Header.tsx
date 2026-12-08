@@ -21,20 +21,25 @@ function useOtherMainInView() {
       },
       { rootMargin: "-64px 0px 0px 0px" },
     );
+    // The header starts outlined and turns red only on the observer's own report that no other main
+    // button is in view: deciding before that report would flash it red on the first frame.
     const scan = () => {
       document.querySelectorAll(".btn-main").forEach((el) => {
         if (seen.has(el) || el.closest(".header")) return;
         seen.add(el);
         io.observe(el);
       });
+      let removed = false;
       for (const el of seen) {
         if (!el.isConnected) {
           seen.delete(el);
           visible.delete(el);
           io.unobserve(el);
+          removed = true;
         }
       }
-      setInView(visible.size > 0);
+      if (seen.size === 0) setInView(false); // no other main button anywhere: the header's is the one
+      else if (removed) setInView(visible.size > 0);
     };
     scan();
     // Rescan only when nodes with a main button come or go (the figures rewrite their own markup
