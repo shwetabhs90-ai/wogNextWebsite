@@ -75,6 +75,7 @@ uniform float uMaskOk;
 uniform float uLean;       // px the fingertips lean toward the gap (the arms follow less)
 uniform sampler2D uColour; // the fresco's colour cut-out, for the window under the cursor (straight alpha)
 uniform float uColourOk;
+uniform float uNeg;        // the X-ray negative (EE2): the sheet is a dark plate, the film prints light
 uniform float uLeanA;      // px Adam's index alone lifts toward the gap: hovering his arm, he is ready to reach
 uniform vec2 uArc[10];     // the spark between the fingertips, as a jagged line, in canvas CSS px
 uniform float uArcA;
@@ -124,7 +125,9 @@ vec3 film(vec2 uv, vec2 px, float lit) {
   g = clamp(g + ${FILM_LEVELS.sharpen.toFixed(2)} * (g - blur), 0.0, 1.0);
   g = mix(g, 1.0, red); // under the tendon, paper: it is printed in red alone, never on a dark core
   vec3 grey = levels(vec3(g));
-  return mix(grey, grey * uSignal / uPaper, red);
+  // (a multiply factor against light paper: on the negative's dark plate it is printed light, in scene())
+  vec3 light = uNeg > 0.5 ? vec3(0.953, 0.949, 0.933) : uPaper;
+  return mix(grey, grey * uSignal / light, red);
 }
 
 // The machine as a multiply factor on the paper (1 = no change). It is generated like a diffusion
@@ -147,7 +150,7 @@ vec3 machine(vec2 css, float behind, float flash) {
     // hot: the hand itself turns dark (its 8 px blurred structure, so the shape stays a hand) with its
     // own lines bright, like a negative, then back
     float body = smoothstep(0.08, 0.55, mk.g);
-    vec3 hot = mix(vec3(1.0), uInk / uPaper, body * 0.9);
+    vec3 hot = mix(vec3(1.0), uNeg > 0.5 ? vec3(0.075) : uInk / uPaper, body * 0.9);
     hot = mix(hot, vec3(1.0), clamp(inkV * 2.2, 0.0, 1.0) * body);
     m = mix(m, hot, flash);
   } else {
@@ -163,7 +166,7 @@ vec3 machine(vec2 css, float behind, float flash) {
     // and no straight edge ever: the box's own edges feather out over 72 px, wider than the haze
     float edgePx = min(min(rel.x, rel.y), min(uFilmRect.z - rel.x, uFilmRect.w - rel.y));
     float a = clamp(est + grain, 0.0, 1.0) * mix(0.5, 1.0, t * t) * smoothstep(0.0, 0.08, uGen) * smoothstep(0.0, 72.0, edgePx);
-    m = mix(mix(vec3(1.0), uInk / uPaper, a), V, smoothstep(0.82, 1.0, t));
+    m = mix(mix(vec3(1.0), uNeg > 0.5 ? vec3(0.075) : uInk / uPaper, a), V, smoothstep(0.82, 1.0, t));
   }
   return mix(vec3(1.0), m, inBox);
 }
@@ -226,7 +229,15 @@ vec4 scene(vec2 css, vec2 at) {
   if (css.x > uFilmRect.x - 2.0 && css.y > uFilmRect.y - 2.0 && css.x < uFilmRect.x + uFilmRect.z + 2.0 && css.y < uFilmRect.y + uFilmRect.w + 2.0) m = machine(css, behind, flash);
   // the burin's cutting edge glows warm; behind the front Adam's ink warms, fading behind it
   vec3 inkNow = mix(uInk, uSignal, max(0.35 * adam.y, 0.4 * flash));
-  vec3 target = mix(uPaper * m, paint, pa);        // the film multiplied onto the paper; the fresco under the cursor
+  vec3 filmT = uPaper * m;                         // the film multiplied onto the paper
+  if (uNeg > 0.5) {
+    // on the dark plate the film's ink prints light, like bone on a radiograph; its red stays red
+    vec3 mm = clamp(m, 0.0, 1.0);
+    float red = clamp(mm.r - max(mm.g, mm.b), 0.0, 1.0);
+    filmT = mix(mix(uPaper, uInk, 1.0 - dot(mm, vec3(0.299, 0.587, 0.114))), uSignal, red);
+    paint = paint / uPaper;                        // the fresco in its own colour, not multiplied into the dark
+  }
+  vec3 target = mix(filmT, paint, pa);             // the fresco under the cursor
   target = mix(target, inkNow, a);                // the engraving on top
   target = mix(target, uInk, g);                  // the paper's own grain
   float alpha = max(max(max(a, g), pa), clamp((1.0 - min(m.r, min(m.g, m.b))) * 40.0, 0.0, 1.0));
@@ -354,14 +365,20 @@ export function HandsCanvas({ adam, film, video, tone, flow, colour, toneSize, t
       tone: u("uTone"), toneOk: u("uToneOk"), adamInv: u("uAdamInv"), adamSize: u("uAdamSize"), light: u("uLight"),
       reveal: u("uReveal"), warm: u("uWarm"), tip: u("uTip"), wrist: u("uWrist"), rings: u("uRings"), period: u("uPeriod"), flowTex: u("uFlow"), sdf: u("uSdfCss"),
       contour: u("uContour"), mask: u("uMask"), maskOk: u("uMaskOk"),
-      lean: u("uLean"), leanA: u("uLeanA"), loupe: u("uLoupe"), colour: u("uColour"), colourOk: u("uColourOk"), arc: u("uArc"), arcA: u("uArcA"), film: u("uFilm"), filmOk: u("uFilmOk"), filmRect: u("uFilmRect"), gen: u("uGen"),
+      lean: u("uLean"), leanA: u("uLeanA"), loupe: u("uLoupe"), colour: u("uColour"), colourOk: u("uColourOk"), neg: u("uNeg"), arc: u("uArc"), arcA: u("uArcA"), film: u("uFilm"), filmOk: u("uFilmOk"), filmRect: u("uFilmRect"), gen: u("uGen"),
       time: u("uTime"), robotWrist: u("uRobotWrist"), robotTip: u("uRobotTip"), wave: u("uWave"), wave2: u("uWave2"), wave3: u("uWave3"),
     };
     const css = getComputedStyle(film.current?.closest(".creation-in") ?? band); // the hands' own measurements
-    const ink = hexToRgb(css.getPropertyValue("--ink"), [0.07, 0.08, 0.09]);
-    const paper = hexToRgb(css.getPropertyValue("--paper"), [0.95, 0.95, 0.93]);
-    gl.uniform3f(U.ink, ink[0], ink[1], ink[2]);
-    gl.uniform3f(U.paper, paper[0], paper[1], paper[2]);
+    // the sheet's colours, read again when the X-ray negative swaps them (negative.ts)
+    const colours = () => {
+      const ink = hexToRgb(css.getPropertyValue("--ink"), [0.07, 0.08, 0.09]);
+      const paper = hexToRgb(css.getPropertyValue("--paper"), [0.95, 0.95, 0.93]);
+      gl.useProgram(prog);
+      gl.uniform3f(U.ink, ink[0], ink[1], ink[2]);
+      gl.uniform3f(U.paper, paper[0], paper[1], paper[2]);
+      gl.uniform1f(U.neg, document.documentElement.hasAttribute("data-negative") ? 1 : 0);
+    };
+    colours();
     const signal = hexToRgb(css.getPropertyValue("--signal"), [0.82, 0.22, 0.1]);
     gl.uniform3f(U.signal, signal[0], signal[1], signal[2]);
     gl.uniform2f(U.tip, tip.x, tip.y);
@@ -794,6 +811,14 @@ export function HandsCanvas({ adam, film, video, tone, flow, colour, toneSize, t
     ctaEvents.forEach((t) => ctaEl?.addEventListener(t, ctaOn));
     const offWave = onWave(go);
     const offReach = onReach(go);
+    // the X-ray negative: new colours, drawn now (inside the view transition's update, where no frame comes)
+    const onNegative = () => {
+      colours();
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+      if (visible && !cancelled) draw(performance.now());
+    };
+    window.addEventListener("wog:negative", onNegative);
     const v = video.current;
     v?.addEventListener("play", go);
     v?.addEventListener("seeked", go);
@@ -805,6 +830,7 @@ export function HandsCanvas({ adam, film, video, tone, flow, colour, toneSize, t
       io.disconnect();
       offWave();
       offReach();
+      window.removeEventListener("wog:negative", onNegative);
       hero.removeEventListener("pointermove", onMove as EventListener);
       hero.removeEventListener("pointerleave", onLeave);
       hero.removeEventListener("pointerup", onUp);

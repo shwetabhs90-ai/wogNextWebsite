@@ -1,0 +1,54 @@
+/* EE2, the X-ray negative (src/negative.ts): the sheet as a dark radiograph plate. Paper and ink swap, the
+   rules and figure tones follow them, the signal red stays. */
+html[data-negative] {
+  color-scheme: dark;
+  --paper: #0a0b0d;
+  --plate: #121417;
+  --rule: rgba(232, 235, 238, 0.12);
+  --rule-strong: rgba(232, 235, 238, 0.26);
+  --ink: #e8ebee;
+  --ink-2: #b9bec5;
+  --ink-3: #8d949d;
+  --hairline-hi: #e8ebee;
+  --hairline-edge: #b9bec5;
+  --hairline-mid: #5c626a;
+  --hairline-lo: #24272c;
+  --figure-shade-0: #15171a;
+  --figure-shade-1: #191b1f;
+  --figure-shade-2: #1d2024;
+  --figure-shade-3: #222529;
+  --figure-halo: rgba(0, 0, 0, 0.5);
+}
+
+/* While the sheet switches, nothing transitions (negative.ts) */
+html[data-switching] *,
+html[data-switching] *::before,
+html[data-switching] *::after {
+  transition: none !important;
+}
+
+/* The wipe is the new sheet's own clip (negative.ts animates it); the old one simply stays under it */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* How to leave, in a corner */
+.negative-label {
+  position: fixed;
+  right: var(--s-4);
+  bottom: var(--s-4);
+  z-index: var(--z-header);
+  padding: var(--s-1) var(--s-2);
+  background: var(--paper);
+  border: var(--hairline) solid var(--rule-strong);
+  color: var(--ink-2);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur) var(--ease-out);
+}
+
+.negative-label[data-on] {
+  opacity: 1;
+}
