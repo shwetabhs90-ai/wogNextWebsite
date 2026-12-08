@@ -212,6 +212,36 @@ film.
 ### Media hooks
 - The 100% comparison sheets, old film beside new at 1440 and on a phone; the before/after download table.
 
+### The end of the page answers your hand (2026-12-09)
+
+**The itch:** the owner asked for micro-interactions, and neon's audit (`docs/notes/neon-micro.md`) found that the
+end of the page felt flat until clicked. Its sharpest case: on a phone the calculator's red trace played below the
+fold, so the proof that your numbers carried over was never seen.
+
+**What changed:** nine small moves, each on the beat and each still under reduced motion (`docs/MICRO.md`, the
+ending's items).
+- The brief: the trace waits until the writing lines are half in view; an empty first send draws line 01 in red
+  and puts the cursor there without blocking anything; the focus line draws from the left; filled numbers stay ink;
+  "Copy address" draws a pen tick in a fixed width; the boxes press; the sent note fades; the message grows a rule
+  at a time.
+- The FAQ: rows darken and their + grows under the pointer, press when clicked, and an open row keeps an ink rule
+  while its answer fades in.
+- The header: the phone menu closes on Escape (focus back on Menu), an outside tap or a scroll; the link for the
+  section being read is underlined.
+- The footer: "Back to top" lifts its arrow; the wordmarks press.
+
+**How we know:** each item shot before (a build of the commit before) and after, at 1440 and 390, with CSS motion
+slowed where a frame could miss it: `docs/shots/micro/{b1,b2,b3,b4,b5,q1,h1,h2,f1}-sheet.png`. Moves under 3 px
+are measured in the frames (the arrow rises 3.0 px, the wordmarks and boxes press 1 px).
+
+**Dead ends:** the menu at first closed the moment it opened. The panel grows inside the sticky header and the
+browser scrolls the page to hold it still, which read as the reader scrolling; the header's own growth is now
+taken off. And one commit (fd6f91e) was staged from files read just before another session's icon commit landed,
+so it undid that work for one commit; 44d3b91 put it back.
+
+### Media hooks
+- The B1 sheet's phone rows: the trace finishing off-screen before, playing in view after.
+
 ## Open gaps
 - Proof that only WogNext can supply: trainer names, a city, a phone number, named clients, a sample agenda, prices.
 - A booking link, so "Get a plan for your team" can go straight to a calendar.
@@ -227,6 +257,9 @@ film.
   each deploy).
 
 ## Shipped · 2026-W50
+- The brief, the FAQ, the header and the footer answer your hand: the calculator's trace plays where you can
+  see it, an empty brief points at its first line, the phone menu closes when you move on
+  ([The end of the page answers your hand](#the-end-of-the-page-answers-your-hand-2026-12-09)).
 - A shared link to the site shows the hands meeting: a poster picture and a 7-second clip of the hero
   ([The link preview shows the meeting](#the-link-preview-shows-the-meeting-2026-12-09)).
 - The page downloads half as much: the film in four sizes as AV1, so a 1440 screen gets 1,081 KB on its first screen
