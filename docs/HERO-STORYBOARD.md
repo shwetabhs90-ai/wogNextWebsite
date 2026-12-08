@@ -72,6 +72,19 @@ first, then leaves it with momentum, and colours its edge. Don't buy Pro: anythi
 - **One more, below the fold:** when the calculator hands its numbers to the contact form, a single 1 px red line
   traces once around the message box (4 beats) to confirm it. CSS only.
 
+## v2.1: impact and a readable arrival (owner, 2026-12-08)
+
+The owner: the motion has "no impact", "what did you do with libraries.dev, nothing?", and "the robot hand transition
+is so fast it's almost impossible to see". The v2 rebuild had been filtered too far toward restraint: hairline red,
+3–6 px ripples, a 1 s arrival. Now:
+- The generation runs 20 beats (2.5 s) with visible churn at 24 px cells, refining to 12 and 6 px and resolving
+  from the wrist to the fingertip. Adam engraves in over 16 beats, in parallel, with a faint warm edge at the burin
+  front. Stillness until 2.75 s; the finger lift and the red start then; contact at about 4.5 s.
+- A faint paper grain covers the whole hero, so the wave can be seen travelling across the page. Displacement up to
+  14 px at the crest. A visible red crest line (about 2 px, 0.6 near the gap, thinning to nothing at the edges) with a
+  faint wake. A 1-beat inward pull before it leaves.
+- The words still never move and are readable from 0.
+
 ## Storyboard v2
 
 ```
