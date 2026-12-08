@@ -1,32 +1,52 @@
-# React + TypeScript + Vite
+# WogNext site
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The marketing site for WogNext, built to `docs/DIRECTION.md` (v2) in the repository root. Vite, React and plain CSS.
 
-Currently, two official plugins are available:
+## Run it
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+`npm run build` type-checks and writes the static site to `dist/`. `npm run preview` serves that build.
+
+## Deploy on Cloudflare Pages
+
+Connect the repository in the Cloudflare dashboard (Workers & Pages, Create, Pages, Connect to Git) and set:
+
+| Setting | Value |
+|---|---|
+| Framework preset | None (or Vite) |
+| Root directory | `wognext-site` |
+| Build command | `npm run build` |
+| Build output directory | `dist` |
+| Environment variable | `NODE_VERSION` = `22` |
+
+The site is one page with no server code, so it needs no Functions, redirects or headers file. Every push to the production branch deploys; other branches get preview URLs.
+
+## Where things live
+
+- `src/styles/tokens.css` holds every colour, size, type and motion value. Components use only these tokens.
+- `src/content.ts` holds the page copy, from DIRECTION.md section 4.
+- `src/model.ts` is the savings model (46 working weeks × people × hours saved). The readout and the hour counter both read it.
+- `src/sections/` has one file per section; `src/components/` has the shared parts (header, buttons, figures, film).
+- The hero film: put `hero.mp4`, `hero.webm` and `hero-poster.jpg` in `src/assets/film/`. The plate picks them up on the next build; until then it stays an empty dark plate.
+- The line figures come from `@lucasmarkes/hairline` (MIT), themed by the `--hairline-*` tokens.
+- The hour counter (Fig. 6) is drawn with the anatomy kit, copied into `figure/kit/` (MIT, see its LICENSE). After changing `figure/counter/build.mjs`, run `node figure/counter/build.mjs` to rewrite `src/figures/counter-art.ts`. Add `--page` to also write a check page, then run the anatomy skill's line check on it, which must print `line ends: 0`:
+
+  ```bash
+  node ~/.claude/skills/anatomy/scripts/lines.mjs figure/counter/counter-light.html
+  ```
+
+## Design checks
+
+React Plumber checks the code against the tokens. `plumber.config.ts` points each family at `tokens.css`.
+
+```bash
+npx plumber check
+```
+
+It must report nothing new and no debt. In dev, press Alt+B on the page for its overlay.
+
+`node scripts/shots.mjs <out-dir>` takes full-page screenshots at 1440, 1024 and 390 wide from the running dev server (port 5481), using the installed Google Chrome.
