@@ -17,7 +17,7 @@ export function Hero() {
         <h1 id="hero-title" className="display">
           {HERO.title.map((line) => (
             <span key={line} className="display-line">
-              {line}
+              <span>{line}</span>
             </span>
           ))}
         </h1>

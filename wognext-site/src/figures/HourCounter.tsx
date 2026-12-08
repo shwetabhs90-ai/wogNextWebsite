@@ -5,8 +5,13 @@ import "./counter.css";
 
 type Props = { inputs: Inputs; fig: number; title: string; hint: string };
 
-const STIFF = 140; // the drums' spring: a short roll with a small settle
-const DAMP = 2 * Math.sqrt(STIFF) * 0.72;
+// The drums ride the page's spring (--spring-stiffness, --spring-damping in tokens.css).
+const springOf = () => {
+  const css = getComputedStyle(document.documentElement);
+  const k = parseFloat(css.getPropertyValue("--spring-stiffness")) || 170;
+  const c = parseFloat(css.getPropertyValue("--spring-damping")) || 26;
+  return { k, c };
+};
 
 const digitsOf = (n: number) =>
   Array.from({ length: COUNTER.drums }, (_, i) => Math.floor(Math.round(n) / 10 ** i) % 10);
@@ -77,6 +82,7 @@ export function HourCounter({ inputs, fig, title, hint }: Props) {
     const dt = s.last ? Math.min((now - s.last) / 1000, 1 / 30) : 1 / 60;
     s.last = now;
     let moving = false;
+    const { k: STIFF, c: DAMP } = springOf();
     for (let i = 0; i < COUNTER.drums; i++) {
       for (let step = 0; step < 4; step++) {
         s.vel[i] += ((s.goal[i] - s.pos[i]) * STIFF - s.vel[i] * DAMP) * (dt / 4);

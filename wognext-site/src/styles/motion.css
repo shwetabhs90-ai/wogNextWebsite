@@ -1,0 +1,62 @@
+/*
+ * Interaction on the beat (DIRECTION.md, Motion). Sections don't animate generically: each moves only
+ * by its own verb, in its own stylesheet. Only transform, opacity and clip-path move.
+ */
+
+/* Links draw their underline from the left (2 beats) */
+.draw-line {
+  position: relative;
+}
+
+.draw-line::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(-1 * var(--s-1) / 2);
+  height: var(--hairline);
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--dur-grow) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .draw-line:hover::after {
+    transform: none;
+  }
+}
+
+.draw-line:focus-visible::after {
+  transform: none;
+}
+
+/* Numbers roll like the counter's drums: each digit is a strip of 0 to 9 */
+.rolling {
+  display: inline-flex;
+}
+
+.rolling-sep,
+.rolling-digit {
+  display: inline-block;
+}
+
+.rolling-digit {
+  height: 1lh;
+  overflow: clip;
+}
+
+.rolling-strip {
+  display: block;
+  transform: translateY(calc(var(--d) * -10%)); /* the strip is ten digits tall */
+}
+
+.motion .rolling-strip {
+  transition: transform var(--dur-reveal) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .draw-line::after {
+    transition: none;
+  }
+}

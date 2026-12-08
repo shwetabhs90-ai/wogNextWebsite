@@ -125,7 +125,7 @@
   inset: 0;
   margin: auto;
   background: var(--ink);
-  transition: transform var(--dur) var(--ease);
+  transition: transform var(--dur-grow) var(--ease-in-out);
 }
 
 .plus::before {
@@ -138,8 +138,30 @@
   height: 100%;
 }
 
+/* The + turns into − by rotating its upright bar flat */
 .faq-item[open] .plus::after {
-  transform: scaleY(0);
+  transform: rotate(90deg);
+}
+
+/* The answer opens on two beats */
+.faq-item::details-content {
+  block-size: 0;
+  overflow: clip;
+  transition:
+    block-size var(--dur-grow) var(--ease-in-out),
+    content-visibility var(--dur-grow) allow-discrete;
+}
+
+.faq-item[open]::details-content {
+  block-size: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .faq-item::details-content,
+  .plus::before,
+  .plus::after {
+    transition: none;
+  }
 }
 
 .faq-a {
@@ -341,8 +363,6 @@
   .footer-link:hover,
   .footer-top:hover {
     color: var(--ink);
-    text-decoration: underline;
-    text-underline-offset: var(--s-1);
   }
 }
 

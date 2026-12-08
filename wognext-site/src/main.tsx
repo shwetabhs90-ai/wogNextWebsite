@@ -2,6 +2,10 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles/index.css";
 import App from "./App.tsx";
+import { startMotion } from "./motion";
+
+// Before the first paint: motion is on unless the visitor asked for reduced motion.
+startMotion();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

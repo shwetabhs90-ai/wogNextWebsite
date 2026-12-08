@@ -95,7 +95,9 @@ export function Header() {
         <nav className="header-nav" aria-label="Main">
           {NAV.map((item) => (
             <a key={item.href} className="header-link" href={item.href}>
+              <span className="draw-line">
               {item.label}
+              </span>
             </a>
           ))}
         </nav>

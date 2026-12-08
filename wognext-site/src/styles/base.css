@@ -6,15 +6,10 @@
 }
 
 html {
+  interpolate-size: allow-keywords; /* lets the FAQ answers grow to their own height */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   scroll-padding-top: var(--header-h);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  html {
-    scroll-behavior: smooth;
-  }
 }
 
 body {

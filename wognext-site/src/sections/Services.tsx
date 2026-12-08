@@ -38,14 +38,14 @@ export function Services() {
       <div className="topics">
         <h3 className="label topics-label">{topics.label}</h3>
         <ul className="topics-list">
-          {topics.asked.map((t) => (
-            <li key={t}>
+          {topics.asked.map((t, i) => (
+            <li key={t} style={{ ["--i" as string]: i }}>
               <span>{t}</span>
               <span className="label">{topics.tag}</span>
             </li>
           ))}
-          {topics.rest.map((t) => (
-            <li key={t}>
+          {topics.rest.map((t, i) => (
+            <li key={t} style={{ ["--i" as string]: topics.asked.length + i }}>
               <span>{t}</span>
             </li>
           ))}

@@ -18,7 +18,7 @@ export default function App() {
 
   const plan = useCallback(() => {
     setDraft({ text: planNote(inputs), at: Date.now() });
-    document.getElementById("contact")?.scrollIntoView();
+    document.getElementById("contact")?.scrollIntoView({ behavior: "instant" });
   }, [inputs]);
 
   if (specimen) {

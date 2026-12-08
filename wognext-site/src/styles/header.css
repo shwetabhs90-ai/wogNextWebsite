@@ -7,13 +7,31 @@
   top: 0;
   z-index: var(--z-header);
   background: var(--paper);
-  border-bottom: var(--hairline) solid transparent;
-  transition: border-color var(--dur) var(--ease);
 }
 
-.header[data-scrolled="true"],
-.header[data-open="true"] {
-  border-bottom-color: var(--rule);
+/* The bottom rule draws itself across once the page scrolls */
+.header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--hairline);
+  background: var(--rule);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--dur-grow) var(--ease-in-out);
+}
+
+.header[data-scrolled="true"]::after,
+.header[data-open="true"]::after {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header::after {
+    transition: none;
+  }
 }
 
 .header-bar {

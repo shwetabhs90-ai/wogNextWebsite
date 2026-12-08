@@ -88,8 +88,8 @@ export function Contact({ draft }: Props) {
           <div className="contact-next">
             <h3 className="label">{CONTACT.nextLabel}</h3>
             <ol className="next-list">
-              {CONTACT.next.map((step) => (
-                <li key={step.n}>
+              {CONTACT.next.map((step, i) => (
+                <li key={step.n} style={{ ["--i" as string]: i }}>
                   <span className="number">{step.n}</span>
                   <span>{step.text}</span>
                 </li>
@@ -99,7 +99,7 @@ export function Contact({ draft }: Props) {
 
           <div className="contact-direct">
             <h3 className="label">{CONTACT.emailLabel}</h3>
-            <a ref={emailRef} className="contact-email" href={`mailto:${EMAIL}`}>
+            <a ref={emailRef} className="contact-email draw-line" href={`mailto:${EMAIL}`}>
               {EMAIL}
             </a>
             <div>

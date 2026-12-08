@@ -180,16 +180,28 @@ select.input {
 }
 
 .choice-box {
+  position: relative;
   flex: none;
   width: var(--thumb);
   height: var(--thumb);
   border: var(--hairline) solid var(--ink-3);
   border-radius: var(--radius);
-  padding: var(--track);
-  background: var(--plate) content-box;
-  transition:
-    background-color var(--dur) var(--ease),
-    border-color var(--dur) var(--ease);
+  background: var(--plate);
+  transition: border-color var(--dur) var(--ease);
+}
+
+/* The square fills on a quick scale-in */
+.choice-box::after {
+  content: "";
+  position: absolute;
+  inset: var(--track);
+  background: var(--ink);
+  transform: scale(0);
+  transition: transform var(--dur) var(--ease-out);
+}
+
+.choice:has(input:checked) .choice-box::after {
+  transform: none;
 }
 
 .choice:has(input:checked) {
@@ -198,7 +210,6 @@ select.input {
 }
 
 .choice:has(input:checked) .choice-box {
-  background-color: var(--ink);
   border-color: var(--ink);
 }
 
@@ -274,6 +285,12 @@ select.input {
   transform: scale(0.9);
 }
 
+
+@media (prefers-reduced-motion: reduce) {
+  .choice-box::after {
+    transition: none;
+  }
+}
 
 .range:disabled {
   cursor: not-allowed;

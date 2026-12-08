@@ -1,5 +1,6 @@
 import { Button } from "../components/Button";
 import { Section } from "../components/Section";
+import { RollingNumber } from "../components/RollingNumber";
 import { Slider } from "../components/Slider";
 import { SAVINGS } from "../content";
 import { HourCounter } from "../figures/HourCounter";
@@ -40,11 +41,15 @@ export function Savings({ inputs, onChange, onPlan }: Props) {
           <dl className="readout" aria-live="polite">
             <div className="readout-row">
               <dt className="label">{SAVINGS.hoursLabel}</dt>
-              <dd className="big-number">{formatNumber(hoursPerYear(inputs))}</dd>
+              <dd className="big-number">
+                <RollingNumber text={formatNumber(hoursPerYear(inputs))} />
+              </dd>
             </div>
             <div className="readout-row">
               <dt className="label">{SAVINGS.valueLabel}</dt>
-              <dd className="big-number">{formatRupees(valuePerYear(inputs))}</dd>
+              <dd className="big-number">
+                <RollingNumber text={formatRupees(valuePerYear(inputs))} />
+              </dd>
             </div>
           </dl>
           <p className="readout-basis">{SAVINGS.basis}</p>
