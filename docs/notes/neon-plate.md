@@ -1,0 +1,42 @@
+*(Side note first: [order-1440.png](file:///Users/vijaysingh/unlocalhosted/wogNextWebsite/docs/shots/404/order-1440.png)'s `FIG. 404 PLAN CHEST` is superb, and [i-cards-1440.png](file:///Users/vijaysingh/unlocalhosted/wogNextWebsite/docs/shots/services/i-cards-1440.png)'s `GEAR TRAIN` scale fix landed cleanly.)*
+
+### 1. Is the plate mark the right idea?
+
+**Yes — conditionally.** Today, bright `#FBFAF7` rectangles bordered in grey read like **white SaaS UI cards** pasted onto `#F3F2EE` paper (most visible on [order-1440.png](file:///Users/vijaysingh/unlocalhosted/wogNextWebsite/docs/shots/404/order-1440.png) and [i-cards-1440.png](file:///Users/vijaysingh/unlocalhosted/wogNextWebsite/docs/shots/services/i-cards-1440.png)), breaking continuity with the hero and `BRIEF N° 001` which print directly onto the sheet. A copperplate blind deboss unifies everything into one physical sheet.
+
+**The two real brand risks:**
+- **The 1-pixel tightrope:** Slightly too soft and the edge disappears on office monitors; slightly too heavy/blurry and it reads as **Windows 95 `border-style: inset` or 2020 neumorphism**, not intaglio printmaking.
+- **Vintage drift vs "AI-native":** You already have a 1920s typewriter, beam balance, caliper, and 1512 fresco hand. Pairing them with *warm/heavy parchment grain + deep embossing* tips the brand into **antiquarian stationery shop** instead of **futuristic AI consultancy**. Keep the sheet **cool-neutral, crisp architectural cotton/vellum**, never aged or yellowed.
+
+---
+
+### 2. What would make it fail
+
+- **Legibility at `1×` (Indian corporate Windows laptops):** On cheap `1×` TN/IPS screens in bright offices, an inset bevel under `~6%` alpha vanishes completely — leaving corner captions (`FIG. 7`, `CALIPER`, `CLOSED`) floating unanchored. Over `~14%` or with a wide `> 4 px` blur, it turns pillowy and dated. Dark grain behind `11 px` `--ink-3` mono (`#646A73`, currently `4.9:1`) also dips local contrast near/below WCAG AA `4.5:1`.
+- **Grain cost, banding, and double-graining the hero:**
+  - The hero's WebGL fibre (`noise2(x * 0.012, y * 0.22)` in [HandsCanvas.tsx](file:///Users/vijaysingh/unlocalhosted/wogNextWebsite/wognext-site/src/figures/HandsCanvas.tsx#L177-L181)) is stretched 18:1 horizontally — across a whole page it produces dirty horizontal banding behind body text.
+  - Adding CSS grain *under* the hero while `HandsCanvas` keeps drawing its own grain (which fades out over the bottom `160 px`, line 189) **double-grains the hero** and shows a horizontal seam where the fade ends.
+  - Full-viewport live SVG `<feTurbulence>` or `background-attachment: fixed` tanks scroll FPS on Safari/mobile.
+- **SVG white-curtain seams inside `FIG. 2–7`:** Every figure's holes (`.sv-through`, [services.css:24](file:///Users/vijaysingh/unlocalhosted/wogNextWebsite/wognext-site/src/figures/services.css#L24)) and edge fade masks (`FIG. 4` [services.css:87](file:///Users/vijaysingh/unlocalhosted/wogNextWebsite/wognext-site/src/figures/services.css#L87), mobile `FIG. 5` [workline.css:184](file:///Users/vijaysingh/unlocalhosted/wogNextWebsite/wognext-site/src/figures/workline.css#L184)) hard-reference `var(--plate)` (`#FBFAF7`). If the pressed well switches to `#F0EFEA` / `#F3F2EE`, those masks leave bright white strips along both sides of the drawing.
+- **Services cards' text bodies ([i-cards-1440.png](file:///Users/vijaysingh/unlocalhosted/wogNextWebsite/docs/shots/services/i-cards-1440.png)):** Putting a tall column of bullet points *inside* a debossed plate mark makes it look like a sunken bathroom tile or giant text input. Real printmaking presses **the illustration plate only**; typeset titles and lists sit flat on the open sheet below it.
+- **X-ray negative mode (`#0A0B0D`):** A light deboss's dark top-left inner shadow vanishes on black, while its bright white bottom-right catchlight (`rgba(255,255,255,0.75)`) turns into a glaring **white L-bracket**. A paper-baked grain tile either stays light or looks like snowy TV static.
+- **Phones (`390×844`):** Wide bevel shoulders (`6–8 px`) eat valuable horizontal room inside a `350 px` column; outdoor glare erases faint debosses; and unboxed Services columns stacked vertically will blur together unless separated by strong vertical spacing.
+- **Print / PDF (`@media print`):** Browsers strip inset `box-shadow` and background tiles by default (and forcing them wastes toner on grey paper across A4 pages).
+- *(Unrelated pixel catch in [v-strip-1440x1300.png](file:///Users/vijaysingh/unlocalhosted/wogNextWebsite/docs/shots/caliper/v-strip-1440x1300.png) panel 3: `Caliper`'s underdamped `RollingNumber` spring (`144/12`, [Caliper.tsx:63](file:///Users/vijaysingh/unlocalhosted/wogNextWebsite/wognext-site/src/figures/Caliper.tsx#L63)) overshoots the tens digit from `5` to `6`, flashing **`+60 hours back`** — visually reading as the wrong number. Tighten damping so `5` bounces slightly inside its window without showing `6`. Also confirm the bottom-right `Checking your project...` overlay pill in `order-1440.png` is stripped from production builds.)*
+
+---
+
+### 3. Exact changes to make it work
+
+1. **One pre-baked isotropic cotton tile (shared with hero):** Replace the hero's directional WebGL fibre with a single seamless **`256×256` alpha-only PNG/WebP tile (~10 KB)**, zero low-frequency blotches, capped at **`2.5–3%` effective contrast** (`background: repeat`, never `fixed`, never live `feTurbulence`). Sample the *same* tile inside `HandsCanvas.tsx` so the contact wave ripples the real sheet with zero fade seam and zero double-grain. Darken `--ink-3` slightly (e.g. `#5C626B`) if needed to keep `11 px` mono `≥ 4.5:1` over grain.
+2. **Sharp, shallow plate mark (zero pillow blur):**
+   - Pressed well (`--well`): **`#EFEEE9`** (or `#F0EFEA` — ~1.5% compressed from `#F3F2EE`, *not* bright `#FBFAF7`), with grain reduced to `~1%` so it looks calendered smooth by the roller press.
+   - Crisp top-left raking bevel (`border-radius: 3px`):
+     - `inset 1px 1px 0 rgba(18,20,23,0.11)` + `inset 2px 2px 3px rgba(18,20,23,0.045)`
+     - `inset -1px -1px 0 rgba(255,255,255,0.65)`
+     - Faint `0 0 0 1px rgba(18,20,23,0.045)` outer hairline anchor so `1×` monitors never lose the perimeter.
+   - Update `.sv-through` and the `FIG. 4` / mobile `FIG. 5` edge fade gradients from `var(--plate)` to **`var(--well)`**. Keep `.iso-top` at `#FAF9F5` so the isometric machines stay crisp and lift subtly off the pressed paper. *(Add a note in `DIRECTION.md` §2 carving out `inset` plate marks from the drop-shadow ban so automated token checks allow it.)*
+3. **Captions on the paper, *outside* the impression:** Print `FIG. n` / `TITLE` `8–10 px` **above** the plate mark and `HINT` / `READOUT` `8–10 px` **below** it (like intaglio plate margins). Keep `FIG. 7`'s `+50 hours back` readout inside the empty upper-right area of the plate.
+4. **Services: press ONLY the `5:4` figure; unbox the text body:** Drop the outer card rectangle around `.service-body` ([i-cards-1440.png](file:///Users/vijaysingh/unlocalhosted/wogNextWebsite/docs/shots/services/i-cards-1440.png)). Flush-align `Training` / `Consulting` / `Transformation` and their ruled lists directly with the plate's left edge on `--paper` (kills the 3-card SaaS template look, hides uneven bottom whitespace on `Transformation`, and widens text measure by `48 px`). On hover (`S1`), deepen `--deboss-shade` slightly (`+4%`) + brighten the SVG's stroke tone. On `≤ 900 px` mobile, give `48–56 px` vertical gap between stacked services so each heading unmistakably belongs to its plate. Leave `Contact`'s `BRIEF N° 001` as a flat double-hairline printed form (not debossed).
+5. **Tokenize negative mode and `@media print`:** Put `--well`, `--deboss-shade`, `--deboss-light`, and `--grain-opacity` in [tokens.css](file:///Users/vijaysingh/unlocalhosted/wogNextWebsite/wognext-site/src/styles/tokens.css). In `[data-negative]`, switch from pressed paper to **dark lightbox glass window** (`--well: #101216`, `--deboss-shade: rgba(0,0,0,0.65)`, `--deboss-light: rgba(232,235,238,0.14)`, subtle light-alpha silver-halide grain at `0.025`). In `@media print`, hide grain and replace the inset shadow with a clean `0.5pt` hairline frame.
+6. **Prototype two targets first:** Build **`FIG. 404`** and **Services** before touching all 7 figures, and visually verify on **`1×` non-Retina** (low contrast / bright screen), **`2×`**, **`390×844`**, **negative mode**, and **PDF print preview**.
