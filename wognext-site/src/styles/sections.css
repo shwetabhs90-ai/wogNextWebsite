@@ -41,112 +41,6 @@
   border-radius: var(--radius);
 }
 
-/* ---------- Hero ----------
- * Row 1: label and h1 in columns 1 to 7; lead and buttons in 8 to 12, the lead's top level with the
- * label and the buttons' bottom level with the h1's last baseline. Row 2: the film across all 12
- * columns, with its caption and the note under it.
- */
-.hero {
-  padding-block: var(--s-8) var(--s-9);
-  row-gap: var(--s-7);
-}
-
-.hero-title {
-  grid-column: 1 / 8;
-  display: grid;
-  align-content: space-between;
-  gap: var(--s-5);
-}
-
-.display-line {
-  display: block;
-}
-
-.hero-copy {
-  grid-column: 8 / -1;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: var(--s-5);
-  /* the h1's line box runs about 8 px past its last baseline; stop the buttons on the baseline */
-  padding-bottom: var(--s-2);
-}
-
-.hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-3);
-}
-
-.hero-caption {
-  display: grid;
-  justify-items: start;
-  gap: var(--s-2);
-}
-
-.hero-note {
-  color: var(--ink-3);
-}
-
-.hero-film {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
-  column-gap: var(--gutter);
-  row-gap: var(--s-3);
-}
-
-/* Row 2: the film area starts at column 5 and bleeds off the right edge of the page, the way Adam's
-   arm bleeds off the left. No plate: the film is a print on white, multiplied onto the paper, so only
-   its ink and its red show. Adam's hand is placed from its fingertip against the area's left edge. */
-.hero-stage {
-  --hand-gap: 1.5%; /* Adam's fingertip stops this far short of the film area, as a share of its width */
-  /* The film's robot fingertip at rest, measured on the developed frames (hero-wide; hero-tall below).
-     During the reach it moves left for about 2 s; the page doesn't follow that. */
-  --robot-tip-x: 4.17%;
-  --robot-tip-y: 48.8%;
-  --hand-tip-x: 98%; /* Adam's index tip in the image */
-  --hand-tip-y: 52%;
-  --hand-width: 62%; /* of the film area's width: enough that the forearm leaves the viewport */
-  /* from the container's right edge to the viewport's */
-  --bleed: calc((100vw - min(var(--container), 100vw - 2 * var(--side))) / 2);
-  position: relative;
-  grid-column: 5 / -1;
-  margin-right: calc(-1 * var(--bleed));
-}
-
-.adam {
-  position: absolute;
-  left: calc(-1 * var(--hand-gap));
-  top: var(--robot-tip-y);
-  width: var(--hand-width);
-  transform: translate(calc(-1 * var(--hand-tip-x)), calc(-1 * var(--hand-tip-y)));
-  pointer-events: none;
-}
-
-.adam img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.hero-film > .hero-caption {
-  grid-column: 5 / -1;
-}
-
-.film {
-  position: relative;
-  aspect-ratio: 2 / 1;
-  overflow: hidden;
-}
-
-.film-media {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  mix-blend-mode: multiply;
-}
-
 /* ---------- Tools row ---------- */
 .tools {
   display: flex;
@@ -379,15 +273,9 @@
 }
 
 @media (max-width: 900px) {
-  .hero-title,
-  .hero-copy,
   .services-head > .h2,
   .services-head > .lead {
     grid-column: 1 / -1;
-  }
-
-  .hero {
-    row-gap: var(--s-5);
   }
 
   .plates {
@@ -406,39 +294,7 @@
 }
 
 /* ---------- Mobile ---------- */
-@media (max-width: 480px) {
-  .hero-actions > .btn {
-    flex: 1 1 100%;
-  }
-}
-
 @media (max-width: 640px) {
-  .hero {
-    padding-top: var(--s-6);
-  }
-
-  /* Still side by side: the hand takes about 38 % and bleeds off the left, the plate the rest at 3:4. */
-  .hero-film {
-    display: block;
-  }
-
-  .hero-stage {
-    --robot-tip-x: 4.94%; /* hero-tall */
-    --robot-tip-y: 48.8%;
-    --hand-width: 80%;
-    width: calc(62% + var(--bleed));
-    margin-left: auto;
-    margin-right: calc(-1 * var(--bleed));
-  }
-
-  .film {
-    aspect-ratio: 3 / 4;
-  }
-
-  .hero-caption {
-    margin-top: var(--s-3);
-  }
-
   .step-cols,
   .topics-list {
     grid-template-columns: minmax(0, 1fr);

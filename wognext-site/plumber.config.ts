@@ -43,6 +43,7 @@ export default {
         `${T}--track`, // 2 px slider track
         `${T}--focus-ring`, // 2 px focus ring
         `${T}--body-measure`, // 60ch text measure
+        `${T}--hero-measure`, // 46ch, the hero's lead
       ],
     },
     radius: {
@@ -52,6 +53,7 @@ export default {
       from: [
         `${T}--font-*`,
         `${T}--display-*`,
+        `${T}--hero-size`, // the hero's h1, clamp(44px, 6vw, 92px)
         `${T}--h2-*`,
         `${T}--h3-*`,
         `${T}--body-*`,

@@ -1,0 +1,153 @@
+/*
+ * The hero: one screen in three bands on the page's vertical midline, like the fresco around its gap.
+ *   1. the label and h1, centred, in the top third
+ *   2. the Creation, full bleed: Adam's hand from the left edge, the X-ray arm from the right, their
+ *      fingertips meeting at the centre with a small gap
+ *   3. the lead, the two buttons and the note, centred
+ * The caption sits small at the bottom-left corner of the screen.
+ */
+.hero {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto auto auto;
+  align-content: space-between;
+  row-gap: var(--s-5);
+  min-height: calc(100svh - var(--header-h));
+  padding-block: var(--s-4) var(--s-6);
+}
+
+.hero-head,
+.hero-foot {
+  display: grid;
+  justify-items: center;
+  gap: var(--s-4);
+  text-align: center;
+}
+
+.hero-head > .display {
+  font-size: var(--hero-size);
+}
+
+.display-line {
+  display: block;
+}
+
+.hero-foot > .lead {
+  max-width: var(--hero-measure);
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s-3);
+}
+
+.hero-note {
+  color: var(--ink-3);
+}
+
+.hero .hero-caption {
+  /* small, in the bottom-left corner of the screen, on the container's left edge */
+  width: min(var(--container), 100% - 2 * var(--side));
+  margin-inline: auto;
+}
+
+/* ---------- The Creation ---------- */
+.creation {
+  container-type: inline-size;
+  margin-top: var(--s-5); /* the hand's wrist rises above the band: keep it clear of the headline */
+}
+
+.creation-in {
+  /* Every length here is a share of the band's own width (cqw), so the meeting point is the true
+     centre whatever the scrollbar takes. Tip points are the measured ones; tune them here. */
+  --gap: 1.5cqw; /* between the two fingertips */
+  --hand-tip-x: 0.98; /* Adam's index tip in the image, as a share of its width and height */
+  --hand-tip-y: 0.52;
+  --hand-ratio: 0.5165; /* the image's height over its width (344 / 666) */
+  --robot-tip-x: 0.0417; /* the robot's index tip in hero-wide, at rest (from the film session) */
+  --robot-tip-y: 0.488;
+  --film-ratio: 0.5; /* hero-wide is 2:1 */
+  /* Both pictures are mostly empty paper above and below the hands, so the band is shorter than they
+     are and they overflow it, behind the words. This is what lets the three bands share one screen. */
+  --band-crop: 0.66;
+  /* Adam's tip at the left half's right edge, the robot's at the right half's left edge */
+  --adam-w: calc((50cqw - var(--gap) / 2) / var(--hand-tip-x));
+  --film-w: calc((50cqw - var(--gap) / 2) / (1 - var(--robot-tip-x)));
+  position: relative;
+  height: calc(max(var(--adam-w) * var(--hand-ratio), var(--film-w) * var(--film-ratio)) * var(--band-crop));
+}
+
+.hero-head,
+.hero-foot,
+.hero-caption {
+  position: relative;
+  z-index: 1;
+}
+
+.creation-adam,
+.creation-film {
+  position: absolute;
+  top: 50%;
+  pointer-events: none;
+}
+
+.creation-adam {
+  left: calc(50cqw - var(--gap) / 2 - var(--adam-w) * var(--hand-tip-x));
+  width: var(--adam-w);
+  transform: translateY(calc(var(--hand-tip-y) * -100%));
+}
+
+.creation-adam img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.creation-film {
+  left: calc(50cqw + var(--gap) / 2 - var(--film-w) * var(--robot-tip-x));
+  width: var(--film-w);
+  transform: translateY(calc(var(--robot-tip-y) * -100%));
+}
+
+/* The film is a print: ink and red on white, multiplied onto the paper so the white disappears.
+   Its box keeps its size while empty, so nothing moves when the files arrive. */
+.film {
+  position: relative;
+  aspect-ratio: 2 / 1;
+  overflow: hidden;
+}
+
+.film-media {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mix-blend-mode: multiply;
+}
+
+/* ---------- Phones: each hand about 62 % of the width, running off its own edge ---------- */
+@media (max-width: 640px) {
+  .hero {
+    row-gap: var(--s-5);
+    padding-top: var(--s-5);
+  }
+
+  .creation-in {
+    --robot-tip-x: 0.0494; /* hero-tall */
+    --film-ratio: 1.3333; /* hero-tall is 3:4 */
+    --adam-w: 62cqw;
+    --film-w: 62cqw;
+  }
+
+  .film {
+    aspect-ratio: 3 / 4;
+  }
+
+  .hero-actions {
+    align-self: stretch;
+    flex-direction: column;
+  }
+
+
+}

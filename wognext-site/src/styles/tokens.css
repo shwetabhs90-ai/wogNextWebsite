@@ -37,6 +37,8 @@
   --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
   --display-size: clamp(40px, 4.6vw, 68px);
+  --hero-size: clamp(44px, 6vw, 92px); /* the hero's h1 */
+  --hero-measure: 46ch; /* the hero's lead */
   --display-weight: 560;
   --display-width: 88%;
   --display-tracking: -0.03em;
