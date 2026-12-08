@@ -139,6 +139,15 @@
   flex: none;
 }
 
+/* The three MOST ASKED tags light one after another when the list arrives, one beat apart */
+.motion .topics-list[data-arrival="waiting"] .topic-tag {
+  opacity: 0;
+}
+
+.motion .topics-list[data-arrival="now"] .topic-tag {
+  transition: opacity var(--dur) var(--ease-out) calc(var(--i) * var(--stagger));
+}
+
 /* ---------- How it works ---------- */
 .how-head {
   display: grid;

@@ -4,6 +4,8 @@ import { RollingNumber } from "../components/RollingNumber";
 import { Slider } from "../components/Slider";
 import { SAVINGS } from "../content";
 import { HourCounter } from "../figures/HourCounter";
+import { BEAT, springFor, springLinear } from "../motion";
+import { useArrival } from "../useArrival";
 import {
   SLIDERS,
   formatNumber,
@@ -19,11 +21,20 @@ type Props = {
   onPlan: () => void;
 };
 
+/** The drums and the readouts roll together, over 6 beats on one spring (DIRECTION.md, Motion). */
+const ROLL_MS = 6 * BEAT;
+const ROLL = springFor(ROLL_MS);
+const ROLL_EASE = springLinear(ROLL.k, ROLL.c, ROLL_MS);
+
 export function Savings({ inputs, onChange, onPlan }: Props) {
   const set = (key: keyof Inputs) => (v: number) => onChange({ ...inputs, [key]: v });
+  // They arrive together: when the whole readout is in view, from 000000 to the default.
+  const [readout, arrival] = useArrival<HTMLDListElement>(1);
+  const rest = arrival === "waiting";
+  const jump = arrival === "still";
   return (
     <Section id="savings" name={SAVINGS.name} labelledBy="savings-title">
-      <div className="grid savings">
+      <div className="grid savings" style={{ ["--roll-ease" as string]: ROLL_EASE }}>
         <div className="savings-controls">
           <div className="savings-head">
             <h2 id="savings-title" className="h2">
@@ -38,17 +49,17 @@ export function Savings({ inputs, onChange, onPlan }: Props) {
             <Slider {...SLIDERS.rate} value={inputs.rate} display={formatRupees(inputs.rate)} onChange={set("rate")} />
           </div>
 
-          <dl className="readout" aria-live="polite">
+          <dl ref={readout} className="readout" aria-live="polite">
             <div className="readout-row">
               <dt className="label">{SAVINGS.hoursLabel}</dt>
               <dd className="big-number">
-                <RollingNumber text={formatNumber(hoursPerYear(inputs))} />
+                <RollingNumber text={formatNumber(hoursPerYear(inputs))} rest={rest} jump={jump} />
               </dd>
             </div>
             <div className="readout-row">
               <dt className="label">{SAVINGS.valueLabel}</dt>
               <dd className="big-number">
-                <RollingNumber text={formatRupees(valuePerYear(inputs))} />
+                <RollingNumber text={formatRupees(valuePerYear(inputs))} rest={rest} jump={jump} />
               </dd>
             </div>
           </dl>
@@ -60,7 +71,14 @@ export function Savings({ inputs, onChange, onPlan }: Props) {
         </div>
 
         <div className="savings-figure">
-          <HourCounter inputs={inputs} fig={SAVINGS.fig.n} title={SAVINGS.fig.name} hint={SAVINGS.fig.hint} />
+          <HourCounter
+            inputs={inputs}
+            arrival={arrival}
+            spring={ROLL}
+            fig={SAVINGS.fig.n}
+            title={SAVINGS.fig.name}
+            hint={SAVINGS.fig.hint}
+          />
         </div>
       </div>
     </Section>

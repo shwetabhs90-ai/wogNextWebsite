@@ -29,7 +29,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import { ButtonLink } from "../components/Button";
 import { FILM_EXISTS, Film } from "../components/Film";
 import { HERO, PLAN_HREF, PLAN_LABEL } from "../content";
-import { reducedMotion } from "../motion";
+import { reducedMotion, springLinear } from "../motion";
 import { TOTAL_SAVED } from "../workline.model";
 
 const BEAT = 125; // ms; the page's one tempo (--beat)
@@ -115,20 +115,6 @@ function gapMidpoint(band: HTMLElement, filmPlays: boolean) {
   const robotX = f.left + n(filmPlays ? "--robot-reach-x" : "--robot-tip-x") * f.width;
   const robotY = f.top + n(filmPlays ? "--robot-reach-y" : "--robot-tip-y") * f.height;
   return { x: (adamX + robotX) / 2 - b.left, y: (adamY + robotY) / 2 - b.top };
-}
-
-/** The page spring (stiffness 170, damping 26) as a CSS linear() curve, for one-shot moves. */
-function springEasing(k = 170, c = 26, ms = REACH.ms) {
-  const w = Math.sqrt(k);
-  const z = c / (2 * w);
-  const pts: string[] = [];
-  for (let i = 0; i <= 24; i++) {
-    const t = (ms / 1000) * (i / 24);
-    const x =
-      z >= 1 ? 1 - (1 + w * t) * Math.exp(-w * t) : 1 - Math.exp(-z * w * t) * (Math.cos(w * Math.sqrt(1 - z * z) * t) + (z / Math.sqrt(1 - z * z)) * Math.sin(w * Math.sqrt(1 - z * z) * t));
-    pts.push((i === 24 ? 1 : x).toFixed(3));
-  }
-  return `linear(${pts.join(", ")})`;
 }
 
 const adamWebp = "/media/adam-hand.webp";
@@ -318,7 +304,7 @@ export function Hero() {
     "--develop-ms": `${HANDS.developMs}ms`,
     "--promise-ms": `${PROMISE.drawMs}ms`,
     "--reach-ms": REACH.token,
-    "--reach-ease": springEasing(),
+    "--reach-ease": springLinear(170, 26, REACH.ms), // the page spring (--spring-stiffness, --spring-damping)
     "--reach": `translateX(${REACH.forwardPx}px) rotate(${-REACH.pivotDeg}deg)`,
     "--promise-ink-ms": `${PROMISE.settleToInkMs}ms`,
   } as CSSProperties;

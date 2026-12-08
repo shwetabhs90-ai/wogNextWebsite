@@ -207,6 +207,45 @@
   padding-block: var(--s-3);
   border-top: var(--hairline) solid var(--rule);
   color: var(--ink-2);
+  position: relative;
+}
+
+/* "What happens next" as a sequence: a hairline joins the three numbers, which sit on it like stops.
+   Each number is on a paper box, so the line runs between them. */
+.next-n {
+  position: relative;
+  z-index: 1;
+  justify-self: start;
+  padding-block: var(--s-1);
+  background: var(--paper);
+}
+
+.next-list > li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--s-3) + 0.5lh); /* the number's middle */
+  left: var(--s-2); /* under the middle of the two mono digits (each 0.6em of 13 px) */
+  width: var(--hairline);
+  height: 100%; /* to the same point in the next row */
+  background: var(--rule-strong);
+  transform-origin: top;
+}
+
+/* On arrival: 01 marks, the line draws to 02 (2 beats), 02 marks, on to 03 */
+.motion .next-list[data-arrival="waiting"] .next-n > span {
+  opacity: 0.3;
+}
+
+.motion .next-list[data-arrival="waiting"] > li::before {
+  transform: scaleY(0);
+}
+
+.motion .next-list[data-arrival="now"] .next-n > span {
+  transition: opacity var(--dur) var(--ease-out) calc(var(--i) * var(--dur-grow));
+}
+
+.motion .next-list[data-arrival="now"] > li::before {
+  transition: transform var(--dur-grow) var(--ease-scroll) calc(var(--i) * var(--dur-grow));
 }
 
 .contact-form {

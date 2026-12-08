@@ -2,9 +2,12 @@ import { Fig } from "../components/Figure";
 import { Section } from "../components/Section";
 import { SERVICES } from "../content";
 import { StationFigure } from "../figures/stations";
+import { useArrival } from "../useArrival";
 
 export function Services() {
   const { topics } = SERVICES;
+  // The three MOST ASKED tags light one after another when the list arrives.
+  const [list, arrival] = useArrival<HTMLUListElement>(1);
   return (
     <Section id="services" name={SERVICES.name} labelledBy="services-title">
       <div className="grid services-head">
@@ -37,11 +40,11 @@ export function Services() {
 
       <div className="topics">
         <h3 className="label topics-label">{topics.label}</h3>
-        <ul className="topics-list">
+        <ul ref={list} className="topics-list" data-arrival={arrival}>
           {topics.asked.map((t, i) => (
             <li key={t} style={{ ["--i" as string]: i }}>
               <span>{t}</span>
-              <span className="label">{topics.tag}</span>
+              <span className="label topic-tag">{topics.tag}</span>
             </li>
           ))}
           {topics.rest.map((t, i) => (

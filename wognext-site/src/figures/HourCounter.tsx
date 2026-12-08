@@ -1,16 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { RollingNumber } from "../components/RollingNumber";
 import { formatRupees, hoursPerYear, valuePerYear, type Inputs } from "../model";
+import type { Arrival } from "../useArrival";
 import { COUNTER } from "./counter-meta";
 import "./counter.css";
 
-type Props = { inputs: Inputs; fig: number; title: string; hint: string };
-
-// The drums ride the page's spring (--spring-stiffness, --spring-damping in tokens.css).
-const springOf = () => {
-  const css = getComputedStyle(document.documentElement);
-  const k = parseFloat(css.getPropertyValue("--spring-stiffness")) || 170;
-  const c = parseFloat(css.getPropertyValue("--spring-damping")) || 26;
-  return { k, c };
+type Props = {
+  inputs: Inputs;
+  /** When Savings arrives: the drums roll from 000000 with the readouts ("still": they're simply there) */
+  arrival: Arrival;
+  /** The spring the readouts roll on, so drums and readouts move as one */
+  spring: { k: number; c: number };
+  fig: number;
+  title: string;
+  hint: string;
 };
 
 const digitsOf = (n: number) =>
@@ -27,7 +30,7 @@ const turnOf = (rate: number) => {
  * as the readout (46 x people x hours). Each drum rolls the short way to its digit on a spring.
  * The rate dial's needle shows the cost of an hour. It rests off screen and under reduced motion.
  */
-export function HourCounter({ inputs, fig, title, hint }: Props) {
+export function HourCounter({ inputs, arrival, spring, fig, title, hint }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const hours = hoursPerYear(inputs);
   const value = valuePerYear(inputs);
@@ -82,7 +85,7 @@ export function HourCounter({ inputs, fig, title, hint }: Props) {
     const dt = s.last ? Math.min((now - s.last) / 1000, 1 / 30) : 1 / 60;
     s.last = now;
     let moving = false;
-    const { k: STIFF, c: DAMP } = springOf();
+    const { k: STIFF, c: DAMP } = spring;
     for (let i = 0; i < COUNTER.drums; i++) {
       for (let step = 0; step < 4; step++) {
         s.vel[i] += ((s.goal[i] - s.pos[i]) * STIFF - s.vel[i] * DAMP) * (dt / 4);
@@ -126,10 +129,6 @@ export function HourCounter({ inputs, fig, title, hint }: Props) {
     const io = new IntersectionObserver(
       ([entry]) => {
         s.visible = entry.isIntersecting;
-        if (s.visible && !s.seen) {
-          s.seen = true; // first sight: the drums roll up from zero
-          setGoals(hoursPerYear(inputsRef.current));
-        }
         if (s.visible) run();
         else if (s.frame) {
           cancelAnimationFrame(s.frame);
@@ -160,6 +159,20 @@ export function HourCounter({ inputs, fig, title, hint }: Props) {
     });
   };
 
+  // Savings arrives: the drums roll up from zero with the readouts, or land at once.
+  useEffect(() => {
+    const s = live.current;
+    if (!svg || s.seen || arrival === "waiting") return;
+    s.seen = true;
+    setGoals(hoursPerYear(inputsRef.current));
+    if (arrival === "still") {
+      s.pos = [...s.goal];
+      s.vel.fill(0);
+      draw();
+    } else run();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [arrival, svg]);
+
   useEffect(() => {
     const s = live.current;
     s.needleGoal = turnOf(inputs.rate);
@@ -183,7 +196,7 @@ export function HourCounter({ inputs, fig, title, hint }: Props) {
       <div className="figure-corners">
         <span className="label">{hint}</span>
         <span className="number figure-value" aria-live="polite">
-          {formatRupees(value)}
+          <RollingNumber text={formatRupees(value)} rest={arrival === "waiting"} jump={arrival === "still"} />
         </span>
       </div>
     </figure>

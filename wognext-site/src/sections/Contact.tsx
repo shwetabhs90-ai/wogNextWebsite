@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Button, ButtonLink } from "../components/Button";
 import { Section } from "../components/Section";
 import { CONTACT, EMAIL } from "../content";
+import { useArrival } from "../useArrival";
 
 type Props = { draft: { text: string; at: number } | null };
 
@@ -25,6 +26,8 @@ function compose(f: { name: string; company: string; interest: string; message: 
 
 export function Contact({ draft }: Props) {
   const ids = { name: useId(), company: useId(), interest: useId(), message: useId() };
+  // "What happens next" plays as a sequence when it arrives: 01, 02, 03, joined by a drawn hairline.
+  const [nextList, nextArrival] = useArrival<HTMLOListElement>(1);
   const [form, setForm] = useState({ name: "", company: "", interest: "", message: "" });
   const [sent, setSent] = useState<keyof typeof CONTACT.sent | null>(null);
   const [fromCalc, setFromCalc] = useState(false);
@@ -87,10 +90,12 @@ export function Contact({ draft }: Props) {
 
           <div className="contact-next">
             <h3 className="label">{CONTACT.nextLabel}</h3>
-            <ol className="next-list">
+            <ol ref={nextList} className="next-list" data-arrival={nextArrival}>
               {CONTACT.next.map((step, i) => (
                 <li key={step.n} style={{ ["--i" as string]: i }}>
-                  <span className="number">{step.n}</span>
+                  <span className="number next-n">
+                    <span>{step.n}</span>
+                  </span>
                   <span>{step.text}</span>
                 </li>
               ))}

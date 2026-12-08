@@ -51,8 +51,13 @@
   transform: translateY(calc(var(--d) * -10%)); /* the strip is ten digits tall */
 }
 
+/* They roll on the same spring as the counter's drums, over the same 6 beats (Savings sets --roll-ease) */
 .motion .rolling-strip {
-  transition: transform var(--dur-reveal) var(--ease-out);
+  transition: transform var(--dur-reveal) var(--roll-ease, var(--ease-out));
+}
+
+.motion .rolling[data-landing] .rolling-strip {
+  transition: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

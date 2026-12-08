@@ -10,6 +10,7 @@ import { How } from "./sections/How";
 import { Savings } from "./sections/Savings";
 import { Services } from "./sections/Services";
 import { Tools } from "./sections/Tools";
+import { markJump } from "./motion";
 
 export default function App() {
   const specimen = typeof window !== "undefined" && window.location.search.includes("specimen");
@@ -18,6 +19,7 @@ export default function App() {
 
   const plan = useCallback(() => {
     setDraft({ text: planNote(inputs), at: Date.now() });
+    markJump(); // Contact is reached by a jump, so it shows its final state
     document.getElementById("contact")?.scrollIntoView({ behavior: "instant" });
   }, [inputs]);
 
