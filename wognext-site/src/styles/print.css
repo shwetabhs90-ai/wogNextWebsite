@@ -23,8 +23,12 @@
     --plate: var(--on-signal);
     --ink: var(--film);
     --ink-2: var(--film);
-    --section-gap: var(--s-7);
-    --head-from-rule: var(--s-5);
+  }
+
+  /* Tighter between sections than on screen: a page is short */
+  .section {
+    margin-top: var(--s-7);
+    padding-top: var(--s-5);
   }
 
   body {
