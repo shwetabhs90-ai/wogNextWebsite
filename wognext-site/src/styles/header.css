@@ -34,6 +34,13 @@
   }
 }
 
+/* The page keeps focused things clear of this header (base.css, scroll-padding-top). The header's own
+   controls are already in view, so they ask for no scroll: without this, each Tab onto one jumped the page
+   up by hundreds of px, because the padding is measured against the header they sit in. */
+.header :is(a, button) {
+  scroll-margin-top: calc(-1 * var(--header-h));
+}
+
 .header-bar {
   display: flex;
   align-items: center;
