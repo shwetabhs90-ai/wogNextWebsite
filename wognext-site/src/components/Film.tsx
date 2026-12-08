@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 
+// The film is a print: ink and red on white, multiplied onto the paper so the white disappears.
 // The film session delivers hero-wide (2:1) and hero-tall (3:4) into src/assets/film/, each as
-// .mp4 and .webm with a .jpg poster. One of the two is chosen by width; until they exist the plate
-// stays empty and dark.
+// .mp4 and .webm with a .jpg poster. One of the two is chosen by width; until they exist the area
+// stays empty: paper, with Adam's hand beside it.
 const files = import.meta.glob<string>("../assets/film/hero-*.{mp4,webm,jpg}", {
   eager: true,
   query: "?url",
