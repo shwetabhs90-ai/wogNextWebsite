@@ -1,0 +1,38 @@
+/*
+ * The page container (1240 px, 12 columns) and the section frame: each section
+ * starts with a full-width rule with its mono label on it.
+ */
+.container {
+  width: min(var(--container), 100% - 2 * var(--side));
+  margin-inline: auto;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  column-gap: var(--gutter);
+}
+
+.hr {
+  height: var(--hairline);
+  background: var(--rule);
+  border: 0;
+  margin: 0;
+}
+
+/* Section frame */
+.section {
+  padding-bottom: var(--section-pad);
+}
+
+.section-mark {
+  display: flex;
+  align-items: center;
+  border-top: var(--hairline) solid var(--rule);
+  padding-top: var(--s-4);
+  margin-bottom: var(--s-8);
+}
+
+.col-full {
+  grid-column: 1 / -1;
+}

@@ -1,0 +1,135 @@
+/*
+ * Sticky header. Paper with a bottom rule once scrolled. Under 900 px the links
+ * move into a panel that grows out of the header itself (one shape that grows).
+ */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-header);
+  background: var(--paper);
+  border-bottom: var(--hairline) solid transparent;
+  transition: border-color var(--dur) var(--ease);
+}
+
+.header[data-scrolled="true"],
+.header[data-open="true"] {
+  border-bottom-color: var(--rule);
+}
+
+.header-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  height: var(--header-h);
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  margin-right: auto;
+  color: var(--ink);
+  font-size: var(--wordmark-size);
+  font-weight: var(--wordmark-weight);
+  letter-spacing: var(--h3-tracking);
+  border-radius: var(--radius);
+}
+
+.header-nav {
+  display: flex;
+  gap: var(--s-1);
+  margin-right: var(--s-4);
+}
+
+.header-link {
+  display: inline-flex;
+  align-items: center;
+  height: var(--control-h);
+  padding-inline: var(--s-3);
+  border-radius: var(--radius);
+  color: var(--ink-2);
+  font-size: var(--button-size);
+  transition: color var(--dur) var(--ease);
+}
+
+.header-link:hover {
+  color: var(--ink);
+}
+
+.header-cta {
+  flex: none;
+}
+
+.menu-btn {
+  display: none;
+}
+
+/* The panel: the header grows to hold it */
+.header-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--dur) var(--ease);
+}
+
+.header-panel-in {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.header[data-open="true"] .header-panel {
+  grid-template-rows: 1fr;
+}
+
+.panel-nav {
+  display: grid;
+  padding-bottom: var(--s-4);
+}
+
+.panel-link {
+  display: flex;
+  align-items: center;
+  height: var(--control-h);
+  border-top: var(--hairline) solid var(--rule);
+  color: var(--ink);
+  font-size: var(--h3-size);
+  font-weight: var(--h3-weight);
+  letter-spacing: var(--h3-tracking);
+}
+
+@media (max-width: 900px) {
+  .header-nav {
+    display: none;
+  }
+
+  .menu-btn {
+    display: inline-flex;
+    padding-inline: var(--s-3);
+  }
+}
+
+@media (min-width: 901px) {
+  .header-panel {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .header-cta {
+    padding-inline: var(--s-3);
+  }
+
+  .header-cta .btn-arrow {
+    display: none;
+  }
+}
+
+/* Wordmark, the full button label and Menu share 350 px at 390 wide */
+@media (max-width: 420px) {
+  .header-bar {
+    gap: var(--s-1);
+  }
+
+  .header-cta,
+  .menu-btn {
+    padding-inline: var(--s-2);
+  }
+}

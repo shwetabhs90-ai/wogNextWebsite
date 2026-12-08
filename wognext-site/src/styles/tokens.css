@@ -1,0 +1,122 @@
+/*
+ * WogNext tokens (DIRECTION.md v2, section 3). Every value lives here.
+ * Components use only these custom properties.
+ */
+:root {
+  color-scheme: light;
+
+  /* Colour */
+  --paper: #f3f2ee;
+  --plate: #fbfaf7;
+  --film: #0a0b0d;
+  --rule: rgba(18, 20, 23, 0.1);
+  --rule-strong: rgba(18, 20, 23, 0.22);
+  --ink: #121417;
+  --ink-2: #474c54;
+  --ink-3: #646a73;
+  --signal: #d2381a;
+  --signal-hover: color-mix(in oklab, var(--signal), black 6%);
+  --on-signal: #ffffff;
+
+  /* Hairline figures, light theme (section 5) */
+  --hairline-plate: var(--plate);
+  --hairline-hi: #121417;
+  --hairline-edge: #474c54;
+  --hairline-mid: #a3a7ad;
+  --hairline-lo: #dad9d4;
+  --hairline-stroke: 0.9;
+
+  /* Type */
+  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --display-size: clamp(40px, 4.6vw, 68px);
+  --display-weight: 560;
+  --display-width: 88%;
+  --display-tracking: -0.03em;
+  --display-line: 1;
+
+  --h2-size: clamp(30px, 3vw, 44px);
+  --h2-weight: 560;
+  --h2-width: 92%;
+  --h2-tracking: -0.022em;
+  --h2-line: 1.06;
+
+  --h3-size: 19px;
+  --h3-weight: 560;
+  --h3-width: 100%;
+  --h3-tracking: -0.01em;
+  --h3-line: 1.3;
+
+  --body-size: 17px;
+  --body-weight: 400;
+  --body-width: 100%;
+  --body-line: 1.55;
+  --body-measure: 60ch;
+
+  --label-size: 12px;
+  --label-weight: 500;
+  --label-tracking: 0.06em;
+  --label-line: 1.2;
+
+  --number-size: 13px;
+  --number-weight: 400;
+  --number-line: 1.3;
+
+  --number-big-size: clamp(30px, 3vw, 44px);
+  --number-big-tracking: -0.02em;
+
+  --wordmark-size: 18px;
+  --wordmark-weight: 640;
+
+  --button-size: 15px;
+  --button-weight: 560;
+
+  /* Space: 4 px base */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 64px;
+  --s-9: 96px;
+  --s-10: 128px;
+
+  --section-pad: 112px;
+
+  /* Grid */
+  --container: 1240px;
+  --columns: 12;
+  --gutter: 24px;
+  --side: 32px;
+  --hairline: 1px;
+
+  /* Shape */
+  --radius: 3px;
+  --control-h: 48px;
+  --button-pad: 20px;
+  --header-h: 64px;
+  --thumb: 14px;
+  --track: 2px;
+  --focus-ring: 2px;
+  --focus-offset: 2px;
+  --press: 1px;
+  --nudge: 2px;
+
+  /* Motion */
+  --dur: 180ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Layers */
+  --z-header: 10;
+}
+
+@media (max-width: 640px) {
+  :root {
+    --body-size: 16px;
+    --side: 20px;
+    --section-pad: 72px;
+  }
+}

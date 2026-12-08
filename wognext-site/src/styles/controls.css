@@ -1,0 +1,227 @@
+/* Buttons, fields and range sliders, in every state. */
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  height: var(--control-h);
+  padding: 0 var(--button-pad);
+  border: var(--hairline) solid transparent;
+  border-radius: var(--radius);
+  font-family: var(--font-sans);
+  font-size: var(--button-size);
+  font-weight: var(--button-weight);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease),
+    color var(--dur) var(--ease),
+    transform var(--dur) var(--ease);
+}
+
+.btn:active:not(:disabled, [aria-disabled="true"]) {
+  transform: translateY(var(--press));
+}
+
+.btn:focus-visible {
+  outline: var(--focus-ring) solid var(--ink);
+  outline-offset: var(--focus-offset);
+}
+
+.btn-arrow {
+  width: var(--s-3);
+  height: var(--s-3);
+  flex: none;
+  transition: transform var(--dur) var(--ease);
+}
+
+.btn:hover:not(:disabled, [aria-disabled="true"]) .btn-arrow {
+  transform: translateX(var(--nudge));
+}
+
+/* Main: the one red action */
+.btn-main {
+  background: var(--signal);
+  color: var(--on-signal);
+}
+
+.btn-main:hover:not(:disabled, [aria-disabled="true"]) {
+  background: var(--signal-hover);
+}
+
+/* Second: outline */
+.btn-second {
+  background: transparent;
+  border-color: var(--rule-strong);
+  color: var(--ink);
+}
+
+.btn-second:hover:not(:disabled, [aria-disabled="true"]) {
+  border-color: var(--ink-2);
+}
+
+/* Disabled: no red, no hover, no press */
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  background: transparent;
+  border-color: var(--rule);
+  color: var(--ink-3);
+  cursor: not-allowed;
+}
+
+/* ---------- Fields ---------- */
+.field {
+  display: grid;
+  gap: var(--s-2);
+}
+
+.field-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s-4);
+}
+
+.input {
+  width: 100%;
+  height: var(--control-h);
+  padding: 0 var(--s-4);
+  background: var(--plate);
+  border: var(--hairline) solid var(--rule-strong);
+  border-radius: var(--radius);
+  color: var(--ink);
+  font-size: var(--body-size);
+  line-height: var(--body-line);
+  transition:
+    border-color var(--dur) var(--ease),
+    background-color var(--dur) var(--ease);
+}
+
+textarea.input {
+  height: auto;
+  min-height: calc(var(--control-h) * 2.5);
+  padding-block: var(--s-3);
+  resize: vertical;
+}
+
+select.input {
+  appearance: none;
+  padding-right: var(--s-7);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--ink-2) 50%),
+    linear-gradient(135deg, var(--ink-2) 50%, transparent 50%);
+  background-position:
+    calc(100% - var(--s-5)) 50%,
+    calc(100% - var(--s-5) + var(--s-1)) 50%;
+  background-size: var(--s-1) var(--s-1);
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+
+.input::placeholder {
+  color: var(--ink-3);
+}
+
+.input:hover:not(:disabled, :focus) {
+  border-color: var(--ink-3);
+}
+
+.input:focus {
+  outline: none;
+}
+
+.input:focus-visible,
+.input:focus {
+  border-color: var(--ink-2);
+  outline: var(--focus-ring) solid var(--ink);
+  outline-offset: var(--focus-offset);
+}
+
+.input:disabled {
+  background: var(--paper);
+  border-color: var(--rule);
+  color: var(--ink-3);
+  cursor: not-allowed;
+}
+
+/* ---------- Range ---------- */
+.range {
+  --fill: 50%;
+  width: 100%;
+  height: var(--s-6);
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+}
+
+.range::-webkit-slider-runnable-track {
+  height: var(--track);
+  background: linear-gradient(
+    to right,
+    var(--ink) var(--fill),
+    var(--rule-strong) var(--fill)
+  );
+  border-radius: 0;
+}
+
+.range::-moz-range-track {
+  height: var(--track);
+  background: var(--rule-strong);
+}
+
+.range::-moz-range-progress {
+  height: var(--track);
+  background: var(--ink);
+}
+
+.range::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: calc((var(--track) - var(--thumb)) / 2);
+  background: var(--ink);
+  border: 0;
+  border-radius: 0;
+  transition: transform var(--dur) var(--ease);
+}
+
+.range::-moz-range-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  background: var(--ink);
+  border: 0;
+  border-radius: 0;
+}
+
+.range:hover::-webkit-slider-thumb {
+  transform: scale(1.15);
+}
+
+.range:active::-webkit-slider-thumb {
+  transform: scale(0.9);
+}
+
+.range:focus {
+  outline: none;
+}
+
+.range:focus-visible::-webkit-slider-thumb {
+  outline: var(--focus-ring) solid var(--ink);
+  outline-offset: var(--focus-offset);
+}
+
+.range:focus-visible::-moz-range-thumb {
+  outline: var(--focus-ring) solid var(--ink);
+  outline-offset: var(--focus-offset);
+}
+
+.range:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
