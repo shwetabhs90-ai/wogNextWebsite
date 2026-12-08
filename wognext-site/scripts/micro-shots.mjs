@@ -223,6 +223,25 @@ const SCENARIOS = {
     await wait(page, 600);
     await snap(`scroll 80 px: ${await state()}`, view);
   },
+  // H1: the header link for the section being read is ink and underlined
+  async h1(page, snap, size) {
+    const head = { x: 0, y: 0, width: size.width, height: 64 };
+    if (size.width <= 900) {
+      await snap("390: the links live in the menu", head);
+      return;
+    }
+    await page.mouse.move(0, 400);
+    await wait(page, 300);
+    await snap("over the hero", { ...head, x: 440, width: 1000 });
+    for (const id of ["services", "how", "savings", "faq", "contact"]) {
+      await page.evaluate((id) => {
+        const el = document.getElementById(id);
+        scrollTo(0, el.getBoundingClientRect().top + scrollY - innerHeight * 0.2);
+      }, id);
+      await wait(page, 600);
+      await snap(`reading #${id}`, { ...head, x: 440, width: 1000 });
+    }
+  },
 };
 
 // The frames are working files; only the sheet is kept (in <out-dir>)

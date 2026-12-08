@@ -75,6 +75,15 @@
   }
 }
 
+/* The section being read: its link in ink, underlined (the underline draws, 2 beats) */
+.header-link[aria-current] {
+  color: var(--ink);
+}
+
+.header-link[aria-current] .draw-line::after {
+  transform: none;
+}
+
 .header-cta,
 .header-cta-short {
   flex: none;

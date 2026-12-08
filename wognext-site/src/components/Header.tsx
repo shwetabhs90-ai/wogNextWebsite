@@ -61,10 +61,35 @@ function useOtherMainInView() {
 /** px of scroll that closes the open menu */
 const SCROLL_CLOSES = 40;
 
+const SECTIONS = NAV.map((item) => item.href.slice(1));
+
+/** The section being read: the one crossing a thin band 40 % down the screen (none over the hero or contact) */
+function useCurrentSection() {
+  const [current, setCurrent] = useState<string | null>(null);
+  useEffect(() => {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) setCurrent(e.target.id);
+          else setCurrent((c) => (c === e.target.id ? null : c));
+        }
+      },
+      { rootMargin: "-40% 0px -59% 0px" },
+    );
+    SECTIONS.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) io.observe(el);
+    });
+    return () => io.disconnect();
+  }, []);
+  return current;
+}
+
 export function Header() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const otherRed = useOtherMainInView();
+  const current = useCurrentSection();
   const headerRef = useRef<HTMLElement>(null);
 
   // Set the open state on the header in the tap itself, so the grow starts on that frame rather than
@@ -124,7 +149,12 @@ export function Header() {
         </a>
         <nav className="header-nav" aria-label="Main">
           {NAV.map((item) => (
-            <a key={item.href} className="header-link" href={item.href}>
+            <a
+              key={item.href}
+              className="header-link"
+              href={item.href}
+              aria-current={current === item.href.slice(1) ? "location" : undefined}
+            >
               <span className="draw-line">
               {item.label}
               </span>
