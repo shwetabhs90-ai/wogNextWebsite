@@ -86,31 +86,36 @@ Curves and times (tokens in `tokens.css`):
 - Transform and opacity only, plus `clip-path` for wipes. Never animate width, height or top/left. Scroll-linked work
   uses CSS scroll-driven animations (`animation-timeline: view()`) where supported, and appears complete elsewhere.
 
-The choreography:
-1. **Hero opening (on load).** The label types in (mono, 18 ms a character). The h1 rises line by line out of a mask
-   (each line 700 ms, `--ease-out`, 90 ms apart). The lead and buttons fade up 12 px behind it. Then the Creation:
-   Adam's hand slides in from off the left edge to its resting place (1.2 s, `--ease-out`), and at the same time the
-   X-ray develops onto the paper from the right like a print in a tray (its ink goes from nothing to full over 1.4 s,
-   while the arm slides 40 px left into place). The gap is reached at the same moment from both sides, and then the
-   film's own loop takes over (the red runs to the tip).
-2. **Hero on scroll.** As the hero scrolls away, the two hands part slightly (Adam's drifts left 24 px, the X-ray
-   right 24 px, linked to scroll) and the headline moves up a little slower than the page (parallax 0.85). Subtle:
-   felt more than seen.
-3. **Sections arrive by being drawn.** As each section enters, its top rule draws across from left to right (900 ms,
-   `--ease-in-out`), its mono label types in after the rule passes it, then the h2 rises out of its mask, then the
-   content settles (8 px, 600 ms, 70 ms stagger by row). It plays once per section.
-4. **Numbers count.** Every number shown (the step tables' hours, the totals, the Savings readouts) counts up from zero
-   on first view in mono tabular figures over 900 ms. In Savings, moving a slider rolls the readout digits like the
-   counter's drums (each digit slides vertically), never a jump cut.
-5. **The machines run when seen.** The work line starts its tour when it is half in view and pauses off screen. Each
-   Services card's station plays its own action on hover or focus (the press seats a cartridge, the scan curtain
-   falls, a tray stacks), and idles otherwise. The hour counter's drums roll from 000000 to the value on first view.
-6. **Lists and tables.** The training topics and the step tables reveal row by row (40 ms stagger) as they enter.
-   Switching steps crossfades the panel (200 ms) while the table rows re-enter.
-7. **Interaction.** Buttons press 1 px with the arrow sliding 3 px. Links draw their underline from the left on hover.
-   FAQ answers open by growing on a spring (height via `grid-template-rows`), the + turning into − by rotating 90°.
-   Interest tiles fill their square on a 120 ms scale-in. The header gains its bottom rule by drawing it.
-8. **Anchor jumps.** Smooth scroll with `--ease-in-out`, and the target section's rule redraws on arrival.
+The choreography (tightened after the independent review, `docs/notes/neon-hero-motion.md`: three big moments,
+everything else quiet and quick):
+1. **Hero opening (on load), about 1.1 s in all.** The h1 is readable at once: its lines rise out of a mask (500 ms,
+   `--ease-out`, 70 ms apart), starting at 0. Over the same window the two hands slide in toward the gap, each 120 px
+   from its own side at the same speed (1.0 s, `--ease-out`), Adam fading up from 0 and the X-ray developing like a
+   print (its opacity and contrast from nothing to full). The lead and buttons fade up 8 px from 300 ms. Buttons are
+   clickable from 0. Then the film's loop takes over (the red runs to the tip).
+2. **Hero on scroll.** As the hero scrolls away, the hands part slightly (24 px each, linked to scroll). Entrance and
+   scroll transforms live on separate wrapper elements so they never overwrite each other.
+3. **Sections arrive by being drawn.** As a section enters, its top rule draws across (600 ms, `--ease-in-out`); its
+   label, h2 and content come in overlapped with it (h2 out of its mask at 120 ms, content 8 px at 200 ms, 50 ms
+   stagger), so each section is settled within 900 ms. No typewriter text. If the section enters during a fast
+   scroll or after an anchor jump, it appears in its final state at once.
+4. **Numbers.** The Savings readouts count up on first view (900 ms) and roll digit by digit like the counter's
+   drums when a slider moves, interruptibly. The step tables' totals count once on first view; their row numbers
+   don't. Animated digits are `aria-hidden` beside the real value for screen readers, and slider updates reach an
+   `aria-live="polite"` region debounced to 500 ms.
+5. **The machines run when seen.** The work line starts its tour when half in view, and pauses off screen and on
+   `visibilitychange`. Moving parts animate as grouped `<g>` transforms, never through React re-renders. Each
+   Services card's station plays its own action on hover or focus, and idles otherwise. The hour counter's drums roll
+   from 000000 to the value on first view.
+6. **Lists and tables.** The training topics reveal row by row (40 ms stagger) on first view. Switching steps
+   crossfades the panel (200 ms) with no row re-entry, so arrow-key scrubbing stays fast. The step tabs' 2 px
+   underline slides between tabs on the spring.
+7. **Interaction.** Buttons press 1 px with the arrow sliding 3 px. Links draw their underline from the left. FAQ
+   answers open with a CSS transition on `grid-template-rows` (240 ms; acceptable layout cost for one short block,
+   no JS spring), and the icon's vertical bar rotates 90° to lie flat, turning + into −. Interest tiles fill their
+   square on a 120 ms scale-in. The header gains its bottom rule by drawing it.
+8. **Anchor jumps.** Smooth scroll that stops the moment the visitor wheels or touches, with `scroll-margin-top` for
+   the sticky header. No redraw on arrival.
 
 Reduced motion: every item above is off. Content appears in its final state, the film shows its poster, the
 machines rest at a readable pose, numbers show their values, and scrolling is instant.
@@ -149,12 +154,16 @@ built like the fresco, around the gap.)
      (fingertip at its right edge), and the film takes the right half with its fingertip at its left edge. Both are
      placed from their measured tip points. No plate, box or border: the film is the "print" version (white ground,
      ink, red) laid on the paper with `mix-blend-mode: multiply`.
-  3. The lead (max 46ch, centred), the two buttons side by side and centred, and under them the note in `--ink-3`.
-- The caption (`FIG. 1  ADAM'S HAND, MICHELANGELO, ABOUT 1512 · A ROBOT HAND, X-RAY`) sits small in mono at the
-  bottom-left corner of the hero screen, not in the composition.
-- At 1440 × 900 all three bands fit on the first screen, with the gap visibly at the centre.
-- Under 640 px: the same three bands. In the hands band each hand is about 62 % of the viewport wide, so each one
-  runs off its own edge, and the tips still meet at the centre. Buttons are full width and stacked.
+  3. The lead (max 46ch, centred; the hero lead is the one place body text is centred), the two buttons side by side
+     and centred, and under them the note in `--ink-3`.
+- The caption (`FIG. 1  ADAM'S HAND, MICHELANGELO, ABOUT 1512 · A ROBOT HAND, X-RAY`) sits directly under the hands
+  band, small mono, centred on the gap, so it belongs to the picture and can't collide with band 3.
+- The gap is `clamp(12px, 1.5vw, 24px)`.
+- At 1440 × 900 all three bands fit on the first screen, with the gap visibly at the centre. Smaller screens let the
+  hero run past the fold rather than squeeze the hands.
+- Under 640 px: the same three bands, flowing (no `min-height`). In the hands band each hand is about 62 % of the
+  viewport wide, so each one runs off its own edge, and the tips still meet at the centre. Buttons are full width and
+  stacked. The hero uses `overflow-x: clip` (never `overflow: hidden` on a wrapper, which breaks the sticky header).
 - Motion: see Motion, item 1. The hands slide in from both edges and meet at the gap.
 
 The shot (the film's script):

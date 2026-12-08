@@ -1,0 +1,69 @@
+New since your last turn. The owner rejected two things harshly. (1) The hero: a headline row with a dark video plate stacked under it ('who suggested this layout, where have you seen this layout'), and the black plate on a light page. (2) No motion ('make this site a masterpiece, where is the motion'). The new hero and the new motion system are pasted below. Don't use tools. Form your own view, then answer briefly: 1. Will this hero read as a masterpiece-level, distinctive composition at 1440x900 and 390x844, or still as a template? What breaks? 2. Which motion items are strong, which are gimmicks, and what is missing that a top studio would do? 3. Performance or accessibility traps. 4. Your top three changes, ranked.
+
+**Hero** (owner, 2026-12-08, on the stacked version: "who is so dumbfuck to suggest this layout". A text row with a
+picture band under it is the stock template, and the hands never related to the words. Now it is one composition
+built like the fresco, around the gap.)
+- One screen: `min-height: calc(100svh - header)`. Three bands, all centred on the page's vertical midline:
+  1. The label and h1, centred, in the top third. h1 `clamp(44px, 6vw, 92px)`, the two lines as they are.
+  2. The Creation, full-bleed across the viewport (it ignores the container). Adam's hand comes in from the left edge
+     of the viewport and the X-ray arm from the right edge, and their fingertips meet at exactly 50 % of the
+     viewport's width, a 1.5 vw gap between them, at the band's mid-height. Adam's image takes the left half
+     (fingertip at its right edge), and the film takes the right half with its fingertip at its left edge. Both are
+     placed from their measured tip points. No plate, box or border: the film is the "print" version (white ground,
+     ink, red) laid on the paper with `mix-blend-mode: multiply`.
+  3. The lead (max 46ch, centred), the two buttons side by side and centred, and under them the note in `--ink-3`.
+- The caption (`FIG. 1  ADAM'S HAND, MICHELANGELO, ABOUT 1512 · A ROBOT HAND, X-RAY`) sits small in mono at the
+  bottom-left corner of the hero screen, not in the composition.
+- At 1440 × 900 all three bands fit on the first screen, with the gap visibly at the centre.
+- Under 640 px: the same three bands. In the hands band each hand is about 62 % of the viewport wide, so each one
+  runs off its own edge, and the tips still meet at the centre. Buttons are full width and stacked.
+- Motion: see Motion, item 1. The hands slide in from both edges and meet at the gap.
+
+The shot (the film's script):
+### Motion
+
+Owner, 2026-12-08: "make this site a masterpiece, where is the motion on the site". The old rule ("nothing animates
+on scroll") was a reaction against generic fade-ups, and it left the page dead. The rule now: everything moves, and
+every motion comes from the page's own ideas (drawing a line, developing a print, a machine running, two hands
+reaching). Nothing is a generic fade-up.
+
+Curves and times (tokens in `tokens.css`):
+- `--ease-out`: `cubic-bezier(0.22, 1, 0.36, 1)` for entrances. `--ease-in-out`: `cubic-bezier(0.65, 0, 0.35, 1)` for
+  things that travel. Springs (stiffness 170, damping 26) for anything the pointer moves.
+- Small UI 180 ms. Reveals 600 to 900 ms. The hero's opening 2.4 s in total. Staggers 60 to 90 ms.
+- Transform and opacity only, plus `clip-path` for wipes. Never animate width, height or top/left. Scroll-linked work
+  uses CSS scroll-driven animations (`animation-timeline: view()`) where supported, and appears complete elsewhere.
+
+The choreography:
+1. **Hero opening (on load).** The label types in (mono, 18 ms a character). The h1 rises line by line out of a mask
+   (each line 700 ms, `--ease-out`, 90 ms apart). The lead and buttons fade up 12 px behind it. Then the Creation:
+   Adam's hand slides in from off the left edge to its resting place (1.2 s, `--ease-out`), and at the same time the
+   X-ray develops onto the paper from the right like a print in a tray (its ink goes from nothing to full over 1.4 s,
+   while the arm slides 40 px left into place). The gap is reached at the same moment from both sides, and then the
+   film's own loop takes over (the red runs to the tip).
+2. **Hero on scroll.** As the hero scrolls away, the two hands part slightly (Adam's drifts left 24 px, the X-ray
+   right 24 px, linked to scroll) and the headline moves up a little slower than the page (parallax 0.85). Subtle:
+   felt more than seen.
+3. **Sections arrive by being drawn.** As each section enters, its top rule draws across from left to right (900 ms,
+   `--ease-in-out`), its mono label types in after the rule passes it, then the h2 rises out of its mask, then the
+   content settles (8 px, 600 ms, 70 ms stagger by row). It plays once per section.
+4. **Numbers count.** Every number shown (the step tables' hours, the totals, the Savings readouts) counts up from zero
+   on first view in mono tabular figures over 900 ms. In Savings, moving a slider rolls the readout digits like the
+   counter's drums (each digit slides vertically), never a jump cut.
+5. **The machines run when seen.** The work line starts its tour when it is half in view and pauses off screen. Each
+   Services card's station plays its own action on hover or focus (the press seats a cartridge, the scan curtain
+   falls, a tray stacks), and idles otherwise. The hour counter's drums roll from 000000 to the value on first view.
+6. **Lists and tables.** The training topics and the step tables reveal row by row (40 ms stagger) as they enter.
+   Switching steps crossfades the panel (200 ms) while the table rows re-enter.
+7. **Interaction.** Buttons press 1 px with the arrow sliding 3 px. Links draw their underline from the left on hover.
+   FAQ answers open by growing on a spring (height via `grid-template-rows`), the + turning into − by rotating 90°.
+   Interest tiles fill their square on a 120 ms scale-in. The header gains its bottom rule by drawing it.
+8. **Anchor jumps.** Smooth scroll with `--ease-in-out`, and the target section's rule redraws on arrival.
+
+Reduced motion: every item above is off. Content appears in its final state, the film shows its poster, the
+machines rest at a readable pose, numbers show their values, and scrolling is instant.
+
+Budget: 60 fps at 1440 on this laptop and at 390 under 4× CPU throttle. Nothing shifts layout, and no animation
+blocks reading or clicking. The art director checks each item live, frame by frame where it matters, before it ships.
+
+### Controls
