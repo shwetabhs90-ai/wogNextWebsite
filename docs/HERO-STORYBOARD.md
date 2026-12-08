@@ -81,6 +81,44 @@ Adam's hand, and the meeting happens when you close the gap.
 - Frame strips by scroll position (p = 0, 0.2, 0.4, 0.6, 0.7, 0.75, 1) at 1440 and 390, and a drag strip, are
   looked at before anything is called done. No frame over 17 ms during the reach.
 
+### v3.1: after the independent check (`docs/notes/neon-hero-v3.md`)
+
+Where this and v3 above differ, this wins.
+
+- **The pin is shorter.** About 60 % of the viewport's height in all: 45 % of reach, 15 % of hold. At 1440×900 that
+  is about 400 px of scroll for about 126 px of reach, so the hand visibly moves with each wheel notch. v3's numbers
+  (120 %, with contact at p 0.7) contradicted each other.
+- **Phones have no pin.** Where the hero is taller than the screen under the header, p comes from the hero scrolling
+  out (contact when about 35 % of it has left), so the buttons are never held below the fold.
+- **Words tell the story while the gap closes.** A small mono line under the gap changes with p:
+  - "01 · Your team has the tools" while the gap is wide;
+  - "02 · We train them on their own work" from p 0.3;
+  - at contact it becomes "+50 hours a week" (the payoff).
+  Without these lines it would only be an arm sliding.
+- **One number drives it.** Reach is a JS value computed in a passive scroll listener and handed to the shader as a
+  uniform. There is no CSS scroll timeline to read back, and the canvas stays the size of the sticky frame, not the
+  runway.
+- **Contact latches even when it's skipped.** A fast fling past the hero still sets the met state, even when the
+  canvas is off screen. The repeat spark re-arms only once p falls below 0.45, so trackpad jitter around contact
+  can't strobe the flash.
+- **Early scroll finishes the arrival.** If someone scrolls before the hands are drawn, the engrave and the
+  generation complete quickly first; a half-drawn arm never moves.
+- **The hint appears when the machine is ready.** It shows once the red has reached its hold frame (about 4.3 s),
+  not at 3.25 s.
+  - The film is held a little before the tip (RED_AT_TIP − 0.15 s). The glow at the tip is the shader's, so it
+    still shows where the film can't play (iOS Low Power Mode).
+  - While nothing moves, the WebGL loop stops. The breathing glow is a small CSS element over the tip.
+- **The drag can be found, and it's honest.**
+  - On fine pointers, a hairline rail runs from Adam's fingertip to the gap, with the grab cursor on the hand.
+    Dragging uses pointer capture and no text selection.
+  - A focusable button sits in the gap: Enter, Space or → bridges it. On touch, a tap on the gap bridges it.
+  - After a drag or a bridge, the rest of the reach runway shows the met state at rest, and nothing reopens. The
+    page is never scrolled for the visitor.
+- **The spark is quieter.** It starts at a 24 px gap, not 40, with a slower, finer arc. That reads as copperplate,
+  not a Tesla coil. It waits 300 ms after a drag ends before it follows the cursor.
+- **Kept, against the review:** the caliper band stays. The owner asked for it to be made rewarding the same day.
+  The hero is the meeting, and the caliper is the measurement taken at the end.
+
 ## v2: physical, not slides (owner, 2026-12-08)
 
 The owner: "I don't like this PowerPoint transition you do in the hero section", pointing at https://libraries.dev/.
