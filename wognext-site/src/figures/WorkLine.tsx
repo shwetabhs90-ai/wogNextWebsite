@@ -17,7 +17,7 @@ import {
   trayAtStation,
   type Station,
 } from "../workline.model";
-import { ADOPT, GAUGE, PRESS, WORKLINE_SVG } from "./workline-art";
+import { ADOPT, COUNTER_PITCH, GAUGE, PRESS, WORKLINE_SVG } from "./workline-art";
 import { CART, HEIGHT, OUT, STATION_BOX, WIDTH, cartridgeAt, depth, frameOf, gripperSvg, seamD, shift, slotOf, traySvg } from "./workline-geometry";
 import { byPress, scene, toolIndex } from "./workline-scene";
 import { WorkLineFrame } from "./workline-frame";
@@ -114,6 +114,7 @@ export function WorkLine({ step, picked, fig, title, hint }: Props) {
     const ramCart = q<SVGGElement>('[data-part="ram-cart"]');
     const carriage = q<SVGGElement>('[data-part="carriage"]');
     const gripper = q<SVGGElement>('[data-part="gripper"]');
+    const drums = Array.from(svg.querySelectorAll<SVGGElement>(".wl-counter [data-drum]")).sort((a, b) => Number(a.dataset.drum) - Number(b.dataset.drum));
     let ramTool = -1;
     let gripKey = "";
     const memo = new Map<Element, string>();
@@ -220,8 +221,16 @@ export function WorkLine({ step, picked, fig, title, hint }: Props) {
         flag(ramCart, "data-cartridge-lit", lit === "build" && tool >= 0);
       }
 
-      // Station 4: the adoption gauge. (The hour counter's drums join when its module lands.)
+      // Station 4: the adoption gauge, and the counter's drums rolling to the hours saved so far this
+      // week, like an odometer: each drum turns on only while the one below it rolls from 9 to 0.
       set(adopt, "transform", `rotate(${(ADOPT.from + ADOPT.span * st.adoption).toFixed(2)} ${ADOPT.x} ${-ADOPT.z})`);
+      drums.forEach((el, i) => {
+        const place = 10 ** i;
+        const below = st.counted % place;
+        const carry = i === 0 ? 0 : Math.max(0, below - (place - 1));
+        const q = i === 0 ? st.counted % 10 : (Math.floor(st.counted / place) % 10) + carry;
+        set(el, "transform", `translate(0 ${(-q * COUNTER_PITCH).toFixed(2)})`);
+      });
 
       // The output gantry.
       const g = gantryAt(t);

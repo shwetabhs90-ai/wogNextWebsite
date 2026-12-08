@@ -224,3 +224,70 @@
     aspect-ratio: 1.1;
   }
 }
+
+/* Station 4's hour counter (FIG. 6's own geometry). Its drums are the station's lit part: plain
+   while another step is selected, in --signal when Sustain is. */
+.wl .hc-well {
+  fill: var(--figure-shade-0);
+}
+
+.wl .hc-bezel {
+  fill: var(--plate);
+}
+
+.wl .hc-spacer {
+  fill: var(--hairline-edge);
+}
+
+.wl .hc-shadow {
+  stop-color: var(--film);
+}
+
+.wl .hc-inside {
+  stroke: none;
+}
+
+.wl .hc-inside[data-shade="0"],
+.wl .hc-inside[data-shade="2"] {
+  fill: var(--figure-shade-0);
+}
+
+.wl .hc-inside[data-shade="1"] {
+  fill: var(--figure-shade-1);
+}
+
+.wl .hc-drum {
+  fill: var(--figure-shade-3);
+  transition: fill var(--dur) var(--ease);
+}
+
+.wl .hc-drum-stop {
+  stop-color: var(--figure-shade-3);
+}
+
+.wl .hc-digits {
+  fill: var(--ink);
+  font-family: var(--font-mono);
+  font-weight: var(--label-weight);
+  font-variant-numeric: tabular-nums;
+}
+
+.wl[data-lit="sustain"] .hc-drum {
+  fill: var(--signal);
+}
+
+.wl[data-lit="sustain"] .hc-drum-stop {
+  stop-color: var(--signal);
+}
+
+.wl[data-lit="sustain"] .hc-digits {
+  fill: var(--on-signal);
+}
+
+.wl[data-lit="sustain"] .hc-barrel :is(.iso-fill, .iso-top) {
+  fill: var(--signal);
+}
+
+.wl[data-lit="sustain"] .hc-barrel .iso-shade {
+  fill: var(--signal-hover);
+}

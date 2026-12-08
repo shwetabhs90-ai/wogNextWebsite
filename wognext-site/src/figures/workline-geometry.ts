@@ -12,7 +12,7 @@ export const WIDTH = 1200;
 export const HEIGHT = 620;
 
 // ---------- The world ----------
-export const BENCH = { x: 0, y: -132, w: 1068, d: 236, r: 10 };
+export const BENCH = { x: 0, y: -132, w: 1124, d: 236, r: 10 };
 export const BENCH_H = 14;
 export const FOOT_H = 6;
 
