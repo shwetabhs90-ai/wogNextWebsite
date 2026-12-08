@@ -66,12 +66,44 @@ handoff, stale copy, half-width tables, and 590 KB of drawing data loaded before
 fixes were checked live. One left: the menu waits about 130 ms before it grows. The checking routine is now part of
 the bar in `docs/DIRECTION.md`.
 
+### The hero, rebuilt three times in one evening
+The owner's words, in order: the black film plate on the light page and the stacked layout ("who is so dumbfuck to
+suggest this layout"); then "where is the motion on the site"; then "the motion you have added is ass, it has no
+rhythm"; then "the hero section should feel like an event, like humanity meeting its next evolution"; then "why is
+this hand looks so bad, add some good shader"; then "the xray hand doesn't look properly rigged".
+
+The system behind all of it: the art director judged pieces (a fingertip, a pose, a zoom) inside a frame that was
+never questioned. The dark plate, the text-then-picture stack and a list of unrelated effects all came from that.
+What replaced it:
+- **One sheet, no box.** The X-ray now prints as ink on the page's paper, with a white-ground video under
+  `mix-blend-mode: multiply`. A plain encode decodes the paper as 253, which shows as a box; the film session's
+  encode holds it at exactly 255.
+- **One composition.** The headline is centred; the two hands span the viewport and meet at its exact centre; the
+  call to action sits below.
+- **An event.** The storyboard (`docs/HERO-STORYBOARD.md`): the human finger lifts first, the machine's red signal
+  answers, a spark fires at the gap, and the payoff lands where the eye already is: "pay off" underlines itself,
+  "+50 hours a week" counts up, and the button answers.
+- **A motion grammar.** One 125 ms beat for every timing on the page, and each section moves only as its content
+  means (the machines run, the hours count, the steps tick in order). Generic reveals were deleted.
+- **Adam as an engraving.** A WebGL shader turns the painted hand into copperplate lines that bend with the form and
+  turn under the pointer. The low-resolution full-fresco arm merged the fingers into a lump with holes, so the arm
+  is now a composite: the sharp hand from the close crop registered onto the long arm (IoU 0.896), tone-matched
+  and crossfaded (`art/scripts/compose-adam-arm.py`).
+- **A real hand for the machine.** The robot hand was re-rigged against God's hand cut from the same fresco: spread
+  knuckles, metacarpals, real phalanx proportions, curls that increase toward the tip, and a visible thumb. No moving
+  part touches another at rest or at the reach.
+
+### Media hooks
+- The hero storyboard as a frame strip (`docs/shots/hero-story/open-1440-strip.png`), before and after the beat.
+- Adam's hand: photo cut-out, then engraving (`docs/shots/adam-engrave-test.png`, `docs/shots/hero-story/`).
+- The robot hand beside God's hand (`film/out/check/hand-vs-reference-0000.jpg`).
+
 ## Open gaps
 - Proof that only WogNext can supply: trainer names, a city, a phone number, named clients, a sample agenda, prices.
 - A booking link, so "Get a plan for your team" can go straight to a calendar.
 - Answers to the buyer questions only WogNext can give: NDAs and data handling (DPDP), batch sizes, on-site cities.
 - The example team in How it works uses illustrative numbers. Real ones from a client would be stronger.
-- The hero film is not rendered yet: the robot is being reposed as God's hand, and the stills go to the owner before the render.
+- The hero film is not rendered yet. It's re-rigged, the stills are with the owner, and the render waits for their OK.
 
 ## Shipped · 2026-W50
 - (nothing shipped yet; the new site runs locally at http://localhost:5481)
