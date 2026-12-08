@@ -27,7 +27,7 @@ const box = (page, sel, pad = 16) =>
 const center = (page, sel) => page.evaluate((sel) => document.querySelector(sel).scrollIntoView({ block: "center", behavior: "instant" }), sel);
 
 /* CSS motion slowed for these scenarios (timers and page code are not) */
-const SLOW = { b1: 4, b2: 4, b3: 2 };
+const SLOW = { b1: 4, b2: 4, b3: 2, b4: 4 };
 
 /* Each scenario: (page, snap) where snap(label, clip?) records one frame */
 const SCENARIOS = {
@@ -99,6 +99,50 @@ const SCENARIOS = {
     await page.mouse.move(0, 0);
     await wait(page, 1500);
     await snap("both filled, focus on 03", await box(page, ".brief", 8));
+  },
+  // B4: the copy tick (and nothing moves beside it), the tick box press, the sent note's fade
+  async b4(page, snap) {
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await center(page, ".contact-address");
+    await page.mouse.move(0, 0);
+    await wait(page, 300);
+    const clip = await box(page, ".contact-address", 16);
+    const widths = () => page.evaluate(() => Math.round(document.querySelector(".copy-link").getBoundingClientRect().width));
+    const w0 = await widths();
+    await snap(`copy: rest, ${w0} px wide`, clip);
+    await page.click(".copy-link");
+    await page.mouse.move(0, 0);
+    await wait(page, 200);
+    await snap(`+0.2 s (1/4), ${await widths()} px`, clip);
+    await wait(page, 600);
+    await snap(`+0.8 s (1/4), ${await widths()} px`, clip);
+    await page.evaluate(() => document.querySelector(".brief .tick").scrollIntoView({ block: "center", behavior: "instant" }));
+    await wait(page, 200);
+    const tick = await box(page, ".brief .tick", 12);
+    await snap("box: rest", tick);
+    await page.mouse.move(tick.x + 20, tick.y + tick.height / 2);
+    await page.mouse.down();
+    await wait(page, 600);
+    await snap("box: held down", tick);
+    await page.mouse.up();
+    await page.mouse.move(0, 0);
+    await page.fill(".brief input[autocomplete=name]", "Asha Rao");
+    await page.evaluate(() => document.querySelector(".contact-note").scrollIntoView({ block: "center", behavior: "instant" }));
+    await wait(page, 200);
+    const note = await box(page, ".brief-send", 16);
+    const noteClip = { ...note, height: note.height + 70 };
+    await snap("note: rest", noteClip);
+    const tabs = [];
+    page.context().on("page", (p) => tabs.push(p));
+    await page.click(".brief-alt >> nth=0");
+    await page.mouse.move(0, 0);
+    await wait(page, 100);
+    await snap("sent +0.1 s (1/4)", noteClip);
+    await wait(page, 400);
+    await snap("+0.5 s (1/4)", noteClip);
+    await wait(page, 1200);
+    await snap("+1.7 s", noteClip);
+    for (const t of tabs) await t.close();
   },
 };
 

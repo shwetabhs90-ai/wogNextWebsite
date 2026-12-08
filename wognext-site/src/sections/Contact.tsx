@@ -168,8 +168,20 @@ export function Contact({ draft }: Props) {
               <a ref={emailRef} className="contact-email draw-line" href={`mailto:${EMAIL}`}>
                 {EMAIL}
               </a>
-              <button type="button" className="label copy-link draw-line" onClick={copy}>
-                {copyLabel}
+              {/* Every label sits in one grid cell, so the button keeps the widest one's width and nothing
+                  beside it moves; copied, a small pen tick draws in front (2 beats) */}
+              <button type="button" className="label copy-link" data-state={copyState} onClick={copy}>
+                <svg className="copy-tick" viewBox="0 0 12 12" aria-hidden="true">
+                  <path d="M2 6.5 4.8 9.2 10.5 2.5" pathLength="1" />
+                </svg>
+                <span className="copy-stack">
+                  <span className="draw-line">{copyLabel}</span>
+                  {[CONTACT.copy, CONTACT.copied, mac ? CONTACT.copyByHandMac : CONTACT.copyByHand].map((t) => (
+                    <span key={t} className="copy-size" aria-hidden="true">
+                      {t}
+                    </span>
+                  ))}
+                </span>
               </button>
             </p>
             <span className="visually-hidden" role="status">
@@ -278,7 +290,10 @@ export function Contact({ draft }: Props) {
             </p>
           </div>
           <p className="small contact-note" role="status" data-sent={sent ? "true" : "false"}>
-            {sent ? CONTACT.sent[sent] : CONTACT.note}
+            {/* keyed by what it says, so each new note fades in */}
+            <span key={sent ?? "note"} className="contact-note-text">
+              {sent ? CONTACT.sent[sent] : CONTACT.note}
+            </span>
           </p>
         </form>
       </div>

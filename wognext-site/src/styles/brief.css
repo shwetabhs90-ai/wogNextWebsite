@@ -259,6 +259,15 @@
   transition: stroke-dashoffset var(--dur-grow) var(--ease-out);
 }
 
+/* Pressing a box (or its words) presses the box, like a button (1 beat) */
+.tick-box {
+  transition: transform var(--dur) var(--ease);
+}
+
+.tick:active .tick-box {
+  transform: translateY(var(--press));
+}
+
 .tick:has(input:focus-visible) .tick-box {
   outline: var(--focus-ring) solid var(--ink);
   outline-offset: var(--focus-offset);
@@ -325,6 +334,7 @@
   .brief-write::before,
   .brief-write::after,
   .tick,
+  .tick-box,
   .tick-box path,
   .tick:has(input:checked) .tick-box path {
     transition: none;

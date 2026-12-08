@@ -243,11 +243,60 @@
 }
 
 .copy-link {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--s-1);
   padding: 0;
   background: none;
   border: 0;
   border-radius: var(--radius);
   cursor: pointer;
+}
+
+/* The labels share one cell: the widest sets the width, only the live one shows */
+.copy-stack {
+  display: inline-grid;
+}
+
+.copy-stack > * {
+  grid-area: 1 / 1;
+  justify-self: start;
+}
+
+.copy-size {
+  visibility: hidden;
+}
+
+.copy-link:focus-visible .draw-line::after {
+  transform: none;
+}
+
+/* The pen tick: its space is always kept; copying draws it (2 beats) */
+.copy-tick {
+  align-self: center;
+  width: var(--s-3);
+  height: var(--s-3);
+  overflow: visible;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.copy-tick path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset var(--dur) var(--ease);
+}
+
+.copy-link[data-state="copied"] {
+  color: var(--ink);
+}
+
+.copy-link[data-state="copied"] .copy-tick path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--dur-grow) var(--ease-out);
 }
 
 .from-calc {
@@ -319,6 +368,29 @@
 
 .contact-note[data-sent="true"] {
   color: var(--ink);
+}
+
+/* A new note fades in (2 beats); its colour turns with it */
+@keyframes note-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.contact-note {
+  transition: color var(--dur-grow) var(--ease);
+}
+
+.motion .contact-note-text {
+  animation: note-in var(--dur-grow) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .copy-tick path,
+  .copy-link[data-state="copied"] .copy-tick path,
+  .contact-note {
+    transition: none;
+  }
 }
 
 /* ---------- Footer ----------
@@ -417,6 +489,10 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
+  .copy-link:hover .draw-line::after {
+    transform: none;
+  }
+
   .copy-link:hover,
   .footer-top:hover {
     color: var(--ink);
