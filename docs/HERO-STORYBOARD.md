@@ -24,6 +24,63 @@ This file is the spec; `src/sections/Hero.tsx` carries the same storyboard comme
   off (reduced motion), the still frame alone shows two hands nearly touching, a red point in the gap, "+50 hours a
   week" under it and an ink underline under "pay off". At 390 px the same order reads.
 
+## v3: the visitor makes the meeting (owner, 2026-12-09)
+
+The owner: "make the hero interactable and some sort of scrollytelling". Until now the hero played by itself, and
+the visitor only watched. The cursor lean (10 px) and the spark were there, but nobody found them. v3 hands the
+decisive move to the visitor, which is also what the headline says: the tools are ready, and the people have to
+reach. This replaces v2's "no pinned scroll sequence" rule.
+
+**The idea in one line.** The machine is ready and waits at the gap. The human reach is yours: scroll, or drag
+Adam's hand, and the meeting happens when you close the gap.
+
+**Storyboard v3** (one beat = 125 ms; the pin is measured in the hero's own scroll progress p, 0 → 1)
+
+```
+ load, by itself (about 3.5 s, as v2.1 up to the answer):
+     0ms   Adam engraves in; the machine generates out of its grain cloud
+  2500ms   both hands present, Adam held back: the gap is wide (about 140 CSS px at 1440, 70 at 390)
+  2750ms   the machine answers: red runs down its finger at 2x and STOPS just short of the tip
+           (film held at its last frame before contact); the tip glows and breathes once a second: ready
+  3250ms   the hint fades in under the gap: "Scroll to reach" (phones) / "Scroll, or drag his hand" (desktop)
+
+ the reach, driven by the visitor (scroll p 0 -> 0.7, or a drag):
+   p 0     gap wide; Adam's arm at rest
+   p 0-0.7 Adam's whole arm travels toward the gap with p (transform only, eased so the last 15 % slows);
+           his index lifts over the last 30 % (the v2 REACH spring, now driven by p); the hint fades out by p 0.15
+   gap < 40 px   the spark starts to crackle between the tips, brighter as the gap shrinks
+   p 0.7   CONTACT, once per page load on the forward crossing: the film plays on from the tip frame, the
+           X-ray's negative flash, the warm band up Adam's arm, the wave, "pay off" underlined, "+50" rolls up
+
+ the hold (p 0.7 -> 1): nothing new arrives; the met state rests while the visitor reads, then the pin releases
+
+ back up (p falls under 0.7): the arm eases back and the gap reopens; the underline and "+50" stay (earned);
+           crossing forward again plays the spark and a smaller flash, not the full wave
+```
+
+**Rules.**
+- The pin is about 120 % of the viewport's height of scroll (100 % of reach, 20 % of hold). The words, the
+  buttons and the header stay on screen through the whole pin. "Get a plan for your team" is clickable from the
+  first frame, and nobody has to finish the story to act.
+- Scroll is never hijacked: no snapping, no smooth-scroll library, no wheel interception. Progress is
+  `position: sticky` plus the scroll offset, with a CSS scroll timeline where supported and the same curve in
+  script.
+- The drag works on fine pointers only. Adam's hand shows a grab cursor. Dragging right sets reach directly, and
+  reach is the larger of the scroll's and the drag's. Releasing short of contact springs back to the scroll's
+  reach (170/26). Dragging into contact counts the same as scrolling into it, and the page doesn't move.
+- On touch, scrolling does the reach; tapping the hands after contact replays the spark.
+- Under reduced motion there is no pin: the met state shows at once, as now.
+- The cursor lean and pointer light from v2.1 keep working after contact.
+- Nothing is scrubbed in the film. It plays the answer to the tip frame and holds; at contact it plays on. A
+  scrubbed video stutters, and the meaning doesn't need it: the machine is ready and waits.
+
+**Tests.**
+- A first-time visitor who never scrolls still sees the hands, the ready glow and the hint inside 4 s.
+- Someone who scrolls fast past the hero still gets the met state; nothing is left half-done.
+- A drag to contact and a scroll to contact give the same frame.
+- Frame strips by scroll position (p = 0, 0.2, 0.4, 0.6, 0.7, 0.75, 1) at 1440 and 390, and a drag strip, are
+  looked at before anything is called done. No frame over 17 ms during the reach.
+
 ## v2: physical, not slides (owner, 2026-12-08)
 
 The owner: "I don't like this PowerPoint transition you do in the hero section", pointing at https://libraries.dev/.
