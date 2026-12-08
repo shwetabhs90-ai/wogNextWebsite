@@ -79,15 +79,12 @@
 }
 
 .hero-caption {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--s-2) var(--s-5);
+  display: grid;
+  justify-items: start;
+  gap: var(--s-2);
 }
 
 .hero-note {
-  margin-left: auto;
   color: var(--ink-3);
 }
 
@@ -430,12 +427,7 @@
   }
 
   .hero-caption {
-    flex-direction: column;
     margin-top: var(--s-3);
-  }
-
-  .hero-note {
-    margin-left: 0;
   }
 
   .step-cols,
