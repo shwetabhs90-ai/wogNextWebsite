@@ -339,7 +339,7 @@
 
 .motion .hero:not([data-after]) .hero-hours,
 .motion .hero:not([data-after]) .promise::after {
-  clip-path: circle(var(--wave-r, 0px) at var(--wave-x, 50%) var(--wave-y, 50%));
+  clip-path: var(--wave-clip, circle(0px)); /* the wave's front, from wave.ts (wavePath) */
 }
 
 /* ---------- v3: the visitor closes the gap ---------- */

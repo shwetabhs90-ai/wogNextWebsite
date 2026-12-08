@@ -29,7 +29,7 @@ import { FILM_EXISTS, Film, useFilm } from "../components/Film";
 import { HERO, PLAN_HREF, PLAN_LABEL } from "../content";
 import { HandsCanvas } from "../figures/HandsCanvas";
 import { REACH, adamPose, bridge, enableReach, isBridged, onReach, reachGoal, resetReach, setDragReach, setScrollReach, travelPx } from "../figures/reach";
-import { endWave, fireWave, onWave, resetWave, waveNow } from "../figures/wave";
+import { endWave, fireWave, onWave, resetWave, waveNow, wavePath } from "../figures/wave";
 import { BEAT, reducedMotion, springLinear } from "../motion";
 import { TOTAL_SAVED } from "../workline.model";
 
@@ -392,8 +392,8 @@ export function Hero() {
     bridge();
   };
 
-  // The words are never displaced. The wave's own circle (its centre drifting away from Adam as it grows)
-  // clips them, so its band uncovers the underline under "pay off" and the hours as it passes.
+  // The words are never displaced. The wave's own front (each side on its own radius) clips them, so its
+  // band uncovers the underline under "pay off" and the hours as it passes.
   useEffect(() => {
     const hero = root.current;
     if (!hero) return;
@@ -406,9 +406,8 @@ export function Hero() {
         const r = el.getBoundingClientRect();
         // the underline is drawn below "pay off" (hero.css, .promise::after), so its circle is placed from there
         const top = el.classList.contains("promise") ? r.bottom + 0.06 * parseFloat(getComputedStyle(el).fontSize) : r.top;
-        el.style.setProperty("--wave-r", `${Math.min(w.r, 1e5)}px`);
-        el.style.setProperty("--wave-x", `${w.cx - r.left}px`);
-        el.style.setProperty("--wave-y", `${w.cy - top}px`);
+        el.style.setProperty("--wave-r", `${Math.min(w.r, 1e5)}px`); // read by scripts/hero-contact.mjs
+        el.style.setProperty("--wave-clip", wavePath(w, r.left, top));
       }
       hero.toggleAttribute("data-after", w.r >= 1e5);
       if (w.active) frame = requestAnimationFrame(paint);
