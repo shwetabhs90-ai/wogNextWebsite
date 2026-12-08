@@ -200,7 +200,7 @@ Total 116 hours a week now, 66 after, 50 saved: 2 hours per person per week, the
 default (25 people × 2 h). Cuts of 40 to 46 %, which leave time for people to check the work. One term everywhere on
 the page: "hours saved" (the calculator's readout label becomes HOURS SAVED EACH YEAR).
 
-**FIG. 5  THE WORK LINE** (anatomy skill, Hero size, 120 to 160 parts, light theme, azimuth about 35° to show the
+**FIG. 5  THE WORK LINE** (anatomy skill, Hero size, 120 to 160 parts, light theme, azimuth 55° (the shared `camera.ts`), to show the
 long side, elevation 30°, full width, about 2:1 on desktop). A machine on a bench that does WogNext's job. Each
 station is a real mechanism, and every number it shows comes from the model above.
 - Bench: a long cast base on six feet, a groove inset from its edge, corner screws, a label plate at the left end
@@ -278,7 +278,7 @@ turns to `−`)
 - **Hairline** is retired from the page (2026-12-08): its library figures stood for a word (keyboard means
   training) instead of showing the work, and the owner called them too simplistic. Remove the package.
 - **Anatomy** (`~/.claude/skills/anatomy`): every drawing on the page. One family: light theme, one camera
-  (azimuth about 35°, elevation 30°), one world scale, the skill's tone hierarchy, one `--signal` lit part per
+  (azimuth 55°, elevation 30°, the shared `src/figures/camera.ts`), one world scale, the skill's tone hierarchy, one `--signal` lit part per
   figure. Every figure passes the skill's line check (`line ends: 0`), the audit where it has round parts or tubes,
   and its 4× look at both 1440 and 390 wide.
 - **Radiograph film**: made in its own session, to the shot in section 4. File names and sizes are listed there.
