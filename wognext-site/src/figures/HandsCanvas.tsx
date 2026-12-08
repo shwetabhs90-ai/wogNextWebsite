@@ -1,6 +1,6 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { springFor } from "../motion";
-import { ENGRAVE_GLSL, LIGHT_AT_REST, SDF_RANGE, contourWidth, spacing } from "./engrave";
+import { ENGRAVE_GLSL, LIGHT_AT_REST, SDF_RANGE, contourWidth, rings } from "./engrave";
 import { WAVE_GLSL, onWave, setWaveUniforms, waveNow } from "./wave";
 
 /**
@@ -22,6 +22,7 @@ type Props = {
   film: RefObject<HTMLElement | null>; // the film's box
   video: RefObject<HTMLVideoElement | null>;
   tone: string;
+  flow: string; // the baked flow texture: the direction Adam's lines run (engrave-bake.py)
   toneSize: { width: number; height: number };
   tip: { x: number; y: number }; // Adam's fingertip, shares of his picture
   wrist: number; // Adam's wrist x, share of his picture
@@ -203,7 +204,7 @@ const steer = (c: Clock, on: boolean, ms: number, instant: boolean) => {
   return true;
 };
 
-export function HandsCanvas({ adam, film, video, tone, toneSize, tip, wrist, poster, mask, reveal, generate, warm, hold, interactive, onReady }: Props) {
+export function HandsCanvas({ adam, film, video, tone, flow, toneSize, tip, wrist, poster, mask, reveal, generate, warm, hold, interactive, onReady }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const engraveClock = useRef(newClock());
   const genClock = useRef(newClock());
@@ -251,7 +252,7 @@ export function HandsCanvas({ adam, film, video, tone, toneSize, tip, wrist, pos
     const U = {
       size: u("uSize"), dpr: u("uDpr"), ink: u("uInk"), paper: u("uPaper"), signal: u("uSignal"),
       tone: u("uTone"), toneOk: u("uToneOk"), adamInv: u("uAdamInv"), adamSize: u("uAdamSize"), light: u("uLight"),
-      reveal: u("uReveal"), warm: u("uWarm"), tip: u("uTip"), wrist: u("uWrist"), period: u("uPeriod"), sdf: u("uSdfCss"),
+      reveal: u("uReveal"), warm: u("uWarm"), tip: u("uTip"), wrist: u("uWrist"), rings: u("uRings"), flowTex: u("uFlow"), sdf: u("uSdfCss"),
       contour: u("uContour"), mask: u("uMask"), maskOk: u("uMaskOk"), hot: u("uHot"), band: u("uBand"), bandA: u("uBandA"),
       lean: u("uLean"), arc: u("uArc"), arcA: u("uArcA"), film: u("uFilm"), filmOk: u("uFilmOk"), filmRect: u("uFilmRect"), gen: u("uGen"),
       time: u("uTime"), robotWrist: u("uRobotWrist"), robotTip: u("uRobotTip"), wave: u("uWave"), wave2: u("uWave2"),
@@ -270,6 +271,7 @@ export function HandsCanvas({ adam, film, video, tone, toneSize, tip, wrist, pos
     gl.uniform1i(U.tone, 0);
     gl.uniform1i(U.film, 1);
     gl.uniform1i(U.mask, 2);
+    gl.uniform1i(U.flowTex, 3);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
@@ -287,6 +289,7 @@ export function HandsCanvas({ adam, film, video, tone, toneSize, tip, wrist, pos
     const toneTex = makeTex(0);
     const filmTex = makeTex(1);
     const maskTex = makeTex(2);
+    const flowTex = makeTex(3);
     let maskOk = false;
     if (mask) {
       const mi = new Image();
@@ -318,19 +321,27 @@ export function HandsCanvas({ adam, film, video, tone, toneSize, tip, wrist, pos
       gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, src);
     };
-    const toneImg = new Image();
-    toneImg.decoding = "async";
-    toneImg.onload = () => {
-      upload(0, toneTex, toneImg);
-      toneOk = true;
-      tell();
-      go();
+    // Adam needs both his textures, the tone and the flow, before he is drawn
+    let adamWait = 2;
+    const adamTex = (src: string, unit: number, tex: WebGLTexture | null) => {
+      const img = new Image();
+      img.decoding = "async";
+      img.onload = () => {
+        upload(unit, tex, img);
+        if (--adamWait === 0) {
+          toneOk = true;
+          tell();
+          go();
+        }
+      };
+      img.onerror = () => {
+        toneOk = true; // nothing to wait for
+        tell();
+      };
+      img.src = src;
     };
-    toneImg.onerror = () => {
-      toneOk = true; // nothing to wait for
-      tell();
-    };
-    toneImg.src = tone;
+    adamTex(tone, 0, toneTex);
+    adamTex(flow, 3, flowTex);
     let lastVideoTime = -1;
     let videoSize = "";
     // The first video frame allocates the texture (the costly upload); later frames reuse it.
@@ -483,7 +494,7 @@ export function HandsCanvas({ adam, film, video, tone, toneSize, tip, wrist, pos
       if (map) {
         gl.uniformMatrix3fv(U.adamInv, false, map.m);
         gl.uniform2f(U.adamSize, map.w, map.h);
-        gl.uniform1f(U.period, spacing(map.w));
+        gl.uniform1f(U.rings, rings(map.w, toneSize.width));
         gl.uniform1f(U.contour, contourWidth(map.w));
         gl.uniform1f(U.sdf, (2 * SDF_RANGE * map.w) / toneSize.width);
       }
@@ -607,7 +618,7 @@ export function HandsCanvas({ adam, film, video, tone, toneSize, tip, wrist, pos
       v0?.removeEventListener("loadeddata", firstFrame);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tone, poster]);
+  }, [tone, flow, poster]);
 
   // The engrave-in and the generation, from the hero's timeline, each on its own clock
   useEffect(() => {

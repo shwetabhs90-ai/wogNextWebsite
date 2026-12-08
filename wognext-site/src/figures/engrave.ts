@@ -12,21 +12,39 @@
  * and ENGRAVE_LIGHT_GAIN, how strongly the surface's slope turns it (2.5).
  *
  * Uniforms:
- *   uTone      the baked tone texture (scripts/engrave-bake.py): R darkness, G coverage, B signed distance
- *   uToneOk    1 once the texture is on the GPU
+ *   uTone      the baked tone texture (scripts/engrave-bake.py): R darkness, G inner contours, B signed distance
+ *   uFlow      the baked flow texture: R, G the phase of the distance from the shoulder (cos, sin of
+ *              2 pi d / FLOW_PERIOD), B how far the rings spread apart (0.2 to 1)
+ *   uToneOk    1 once both textures are on the GPU
+ *   uRings     lines per turn of the stored phase: rings(his displayed width, the texture's width)
  *   uAdamSize  his whole picture's displayed size, CSS px
  *   uLight     the light, in his CSS px (LIGHT_AT_REST × uAdamSize when nothing moves it)
  *   uReveal    0 → 1, the burin front from the shoulder to the fingertip (1 = fully engraved)
  *   uWarm      0 → 1, density near the fingertip (+10 %)
  *   uTip       the fingertip, shares of the picture
  *   uWrist     the wrist's x, share of the picture (the tone falls off to its left)
- *   uPeriod    line spacing, CSS px: spacing(his displayed width)
  *   uSdfCss    CSS px per unit of the distance channel: 2 × SDF_RANGE × displayed width ÷ texture width
  *   uContour   the contour's half-width, CSS px: contourWidth(his displayed width)
  */
 
 /** The distance channel covers this many texture pixels each side of the silhouette (engrave-bake.py). */
 export const SDF_RANGE = 24;
+
+/** One turn of the flow texture's stored phase, in texture pixels (engrave-bake.py, FLOW_PERIOD). */
+export const FLOW_PERIOD = 48;
+
+/** The engraving's own line spacing, in texture pixels: the reference cut (art/scripts/engrave-flow-proto.py, P=6). */
+export const LINE_PERIOD = 6;
+
+/**
+ * How many lines one turn of the stored phase holds: LINE_PERIOD texture px apart, or spacing() CSS px
+ * where that is wider (a small hand on a screen with few pixels). A whole number, so the lines stay
+ * continuous where the phase wraps.
+ */
+export function rings(handWidth: number, textureWidth: number) {
+  const period = Math.max(LINE_PERIOD, (spacing(handWidth) * textureWidth) / handWidth);
+  return Math.max(1, Math.round(FLOW_PERIOD / period));
+}
 
 /** Where the light rests, as shares of his displayed size: above his top-left. */
 export const LIGHT_AT_REST = { x: -0.25, y: -0.35 };
@@ -56,14 +74,15 @@ export const ENGRAVE_GLSL = `
 #define ENGRAVE_LIGHT_GAIN 2.5
 #endif
 uniform sampler2D uTone;
+uniform sampler2D uFlow;
 uniform float uToneOk;
+uniform float uRings;
 uniform vec2 uAdamSize;  // his whole picture, as displayed, CSS px
 uniform vec2 uLight;     // in his CSS px
 uniform float uReveal;   // 0 -> 1: the engrave-in
 uniform float uWarm;
 uniform vec2 uTip;
 uniform float uWrist;
-uniform float uPeriod;
 uniform float uSdfCss;
 uniform float uContour;
 
@@ -77,11 +96,21 @@ float lines(float u, float w) {
   return clamp((w - f) / aa + 0.5, 0.0, 1.0) * clamp(w / aa, 0.0, 1.0);
 }
 
-// Adam's ink coverage (x) and how near the burin's cutting edge it is (y), at a point in his own CSS px
+// lines(), with the pixel's width in u given: u's own derivative jumps where the phase wraps
+float linesW(float u, float w, float fw) {
+  float f = abs(fract(u) - 0.5) * 2.0;
+  float aa = max(fw * 2.0, 1e-4);
+  return clamp((w - f) / aa + 0.5, 0.0, 1.0) * clamp(w / aa, 0.0, 1.0);
+}
+
+// Adam's ink coverage (x) and how near the burin's cutting edge it is (y), at a point in his own CSS px.
+// The lines follow the form (docs/EDIT-1.md, fix 1): rings of equal distance from the shoulder, measured
+// inside the arm, so they cross the forearm and bend into each finger.
 vec2 adamInk(vec2 css) {
   vec2 uv = css / uAdamSize;
+  vec2 st = clamp(uv, 0.0, 1.0);
   float inBox = step(0.0, uv.x) * step(0.0, uv.y) * step(uv.x, 1.0) * step(uv.y, 1.0) * uToneOk;
-  vec3 t = texture2D(uTone, clamp(uv, 0.0, 1.0)).rgb;
+  vec3 t = texture2D(uTone, st).rgb;
   float dark = t.r;
   float dist = (t.b - 0.5) * uSdfCss;               // CSS px to the silhouette, positive outside
   float px1 = max(fwidth(dist), 1e-4);
@@ -100,22 +129,31 @@ vec2 adamInk(vec2 css) {
   d = clamp(d * (1.0 + 0.10 * uWarm * near), 0.0, 1.0);
   d *= mix(0.7, 1.0, clamp(uv.x / uWrist, 0.0, 1.0)); // the arm leads the eye to the hand
 
-  float a1 = radians(-14.0), a2 = a1 + radians(58.0);
-  float u1 = dot(css, vec2(cos(a1), sin(a1))) / uPeriod + 1.6 * d;
-  float u2 = dot(css, vec2(cos(a2), sin(a2))) / (uPeriod * 1.15) + 1.0 * d;
+  // The flow: a line where the phase crosses zero, uRings of them per stored turn
+  vec3 fl = texture2D(uFlow, st).rgb;
+  vec2 cs = fl.rg * 2.0 - 1.0;
+  float r2 = max(dot(cs, cs), 1e-4);
+  float u = uRings * (atan(cs.y, cs.x) / 6.2831853 + 0.5);
+  float dth = (abs(cs.x * dFdx(cs.y) - cs.y * dFdx(cs.x)) + abs(cs.x * dFdy(cs.y) - cs.y * dFdy(cs.x))) / r2;
+  float fw = uRings * dth / 6.2831853;
+  float g = fl.b;                                    // < 1 where the rings spread apart
 
-  // The burin front, shoulder to fingertip: uneven, and each line grows down its own direction
+  // The burin front, shoulder to fingertip: uneven, and each line grows down the arm
   float along = uv.x / uTip.x;
-  float lead = 0.10 * hash1(floor(u1)) + 0.08 * noise1(along * 7.0 + 3.1);
+  float lead = 0.10 * hash1(floor(u)) + 0.08 * noise1(along * 7.0 + 3.1);
   float local = (uReveal * 1.3 - along - lead) / 0.14;
-  float down = dot(css, vec2(-sin(a1), cos(a1))) / uAdamSize.y;
-  float gate = clamp((local - down) / 0.12, 0.0, 1.0);
+  float gate = clamp((local - uv.y) / 0.12, 0.0, 1.0);
   // the cutting edge: just behind the front the ink is 1.2x dense, so you see it being cut
   float edge = gate * (1.0 - gate) * 4.0 * step(uReveal, 0.999);
   d = clamp(d * (1.0 + 0.2 * edge), 0.0, 1.0);
 
-  // Ink never covers more than about 0.72: dense hatching with paper between the lines
-  float ink = max(lines(u1, 0.6 * clamp(d * 1.15, 0.0, 1.0) * gate), lines(u2, 0.3 * clamp((d - 0.5) * 2.2, 0.0, 1.0) * gate));
+  // Width swells with the tone, at most 0.55 of the spacing, so there is always paper between the
+  // lines; times the spread, so a line keeps its pixel width where the rings fan out, and where they
+  // fan out far a half-period line fills the gap.
+  float wid = min(0.12 + 0.5 * d, 0.55) * g * gate;
+  float ink = linesW(u, wid, fw);
+  ink = max(ink, linesW(u + 0.5, wid, fw) * clamp((0.6 - g) / 0.15, 0.0, 1.0));
+  ink = max(ink, t.g * 0.85 * gate);                 // the inner contours: finger gaps, creases
   return vec2(max(ink * cover, contour * gate) * 0.92 * inBox, edge * inBox);
 }
 `;

@@ -92,6 +92,7 @@ function gapMidpoint(band: HTMLElement, filmPlays: boolean) {
    the baked engraving itself when still. The tip matches --hand-tip-x and --hand-tip-y in hero.css. */
 const ADAM = {
   tone: "/media/adam-arm-tone.png",
+  flow: "/media/adam-arm-flow.png",
   still: "/media/adam-arm-engrave.webp",
   width: 1544,
   height: 446,
@@ -434,6 +435,7 @@ export function Hero() {
           film={filmBox}
           video={video}
           tone={ADAM.tone}
+          flow={ADAM.flow}
           toneSize={ADAM}
           tip={ADAM.tip}
           wrist={ADAM.wrist}
