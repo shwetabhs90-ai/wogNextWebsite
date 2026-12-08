@@ -1,5 +1,5 @@
 #!/bin/sh
-# Encode the hero film for the page at three widths, each as AV1 (most browsers), HEVC (Safari without an
+# Encode the hero film for the page at four widths, each as AV1 (most browsers), HEVC (Safari without an
 # AV1 decoder) and, at the smallest width only, H.264 for anything older. src/components/Film.tsx picks the
 # width that covers the film's box on the visitor's screen (at most 2x), then the first format it can play.
 #   usage: sh scripts/film-encode.sh <dir with the developed frames f_0000.png ... f_0359.png> [out dir]
@@ -20,6 +20,7 @@ enc() {  # width av1-crf hevc-crf
   # the still poster (reduced motion, Save-Data): frame 0, 4:4:4 JPEG
   python3 -c "import cv2,sys; i=cv2.resize(cv2.imread(sys.argv[1]),($W,$H),interpolation=cv2.INTER_LANCZOS4); cv2.imwrite(sys.argv[2],i,[cv2.IMWRITE_JPEG_QUALITY,98,cv2.IMWRITE_JPEG_SAMPLING_FACTOR,cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444])" "$FR/f_0000.png" "$N.jpg"
 }
+enc 640 34 25
 enc 800 34 25
 enc 1600 32 25
 enc 2160 34 26
