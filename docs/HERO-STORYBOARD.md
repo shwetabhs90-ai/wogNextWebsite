@@ -24,7 +24,54 @@ This file is the spec; `src/sections/Hero.tsx` carries the same storyboard comme
   off (reduced motion), the still frame alone shows two hands nearly touching, a red point in the gap, "+50 hours a
   week" under it and an ink underline under "pay off". At 390 px the same order reads.
 
-## Storyboard
+## v2: physical, not slides (owner, 2026-12-08)
+
+The owner: "I don't like this PowerPoint transition you do in the hero section", pointing at https://libraries.dev/.
+v1 animated text in through masks and fades and slid the hands in on a timer: a slide deck. What libraries.dev gets
+right is that its motion is physical and caused. A distortion wave "leaves from where it was touched", an image is
+generated out of a churning mosaic, pieces merge like goo. v2 keeps the story (the human reaches, the machine
+answers, the meeting pays) and changes how things arrive:
+- **The words don't animate.** The label, h1, lead, buttons and note are on the page from the first paint. No masks,
+  fades or rises, and no button nudge.
+- **Each hand arrives in its own craft.** Adam's hand is engraved: lines grow out of the paper along their own
+  direction from shoulder to fingertip with an irregular, burin-like front (not a straight wipe), 8 beats. The
+  machine's hand is generated: in the right half an ink-on-paper mosaic churns (cells in `--ink` tints on the paper,
+  the image-generation pattern from libraries.dev's Image library, redrawn in our palette) and resolves into the
+  X-ray's first frame, 10 beats, then hands over to the video on the same frame. The hands do not slide.
+- **The meeting is a wave.** At the spark a distortion wave leaves the gap. The paper, the hands and the headline
+  ripple as its front passes (displacement only, a few px, easing to nothing), and its leading edge carries a thin
+  red tint that fades behind it. It carries the hero from "before" to "after": behind the front, "pay off" is
+  underlined in ink and "+50 hours a week" with its caption is present under the gap. Nothing draws or counts.
+  The wave reveals.
+- Kept: Adam's finger lifting first, the red running down the machine's finger, the pointer light on the engraving,
+  the loop's small spark, the skip and the reduced-motion final frame.
+
+Use libraries.dev's MIT `distortion-waves` package if it can carry live WebGL and video content through the wave
+without stutter. Otherwise build the wave as our own displacement pass with the same feel: it pulls toward the gap
+first, then leaves it with momentum, and colours its edge. Don't buy Pro: anything paid waits for the owner.
+
+## Storyboard v2
+
+```
+/* ─────────────────────────────────────────────────────────
+ * HERO STORYBOARD v2: THE MEETING
+ * One beat = 125ms. Words and buttons are static and clickable from 0.
+ *
+ *     0ms   paper, words in place; the hands band empty
+ *     0ms   Adam ENGRAVES in: lines grow from the shoulder to the fingertip, burin front (8 beats)
+ *   250ms   the machine GENERATES: ink mosaic churns in the right half and resolves into the X-ray (10 beats)
+ *  1500ms   both hands present, gap open. Stillness (4 beats)
+ *  2000ms   Adam's index lifts toward the gap (spring)
+ *  2250ms   the machine answers: red runs down its finger (video, 1.5x)
+ *  4500ms   CONTACT: the wave pulls toward the gap for 1 beat, then leaves it (6 beats to the hero's edges);
+ *           paper, hands and headline ripple as the front passes; a red tint rides the front and fades
+ *  4625ms+  behind the front, the after state: "pay off" underlined in ink, "+50 hours a week" with caption
+ *  6250ms   film loop at 1x; the engraving's pointer light is live
+ * ───────────────────────────────────────────────────────── */
+```
+
+## Storyboard v1 (superseded)
+
 
 ```
 /* ─────────────────────────────────────────────────────────

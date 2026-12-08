@@ -33,3 +33,11 @@
   painted hand comes from the detail (`art/README.md`).
 - **Smithsonian life cast for Hiram Powers's Greek Slave** (CC0) and three other scan candidates. *Found by us*,
   not used: the owner chose the painted hand instead.
+
+## 2026-12-08 (night)
+
+- **libraries.dev** (https://libraries.dev/, MIT React effect libraries by Jakub Antalik). *Shared by the owner* with
+  "I don't like this PowerPoint transition you do in the hero section, please check libraries.dev and their various
+  different libraries". It changed the hero's motion from timed fades and slides to physical, caused events: the
+  meeting sends a distortion wave from the gap (their Distortion waves), and the machine hand is generated out of a
+  churning mosaic (their Image generation), redrawn in our ink-on-paper palette. `docs/HERO-STORYBOARD.md` v2.
