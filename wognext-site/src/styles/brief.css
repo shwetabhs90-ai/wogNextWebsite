@@ -69,7 +69,8 @@
   border: 0;
 }
 
-/* Number then name, both mono; the number turns to ink while its field is being written in */
+/* Number then name, both mono; the number turns to ink while its field is being written in, and stays
+   ink once the field holds something, so a filled brief reads 01 to 04 at a glance */
 .brief-label {
   display: flex;
   align-items: baseline;
@@ -91,12 +92,14 @@
   transition: color var(--dur) var(--ease);
 }
 
-.brief-field:focus-within .brief-n {
+.brief-field:focus-within .brief-n,
+.brief-field[data-filled] .brief-n {
   color: var(--ink);
 }
 
 /* ---------- Writing lines ----------
- * The input is the space above a 1 px line; the text sits on the line. On focus a 2 px ink line covers it.
+ * The input is the space above a 1 px line; the text sits on the line. On focus a 2 px ink line draws over
+ * it from the left, like the links' underlines (2 beats).
  */
 .brief-write {
   position: relative;
@@ -122,10 +125,10 @@
 .brief-write::after {
   height: var(--track);
   background: var(--ink);
-  transform: scaleY(0);
-  transform-origin: bottom;
+  transform: scaleX(0);
+  transform-origin: left;
   transition:
-    transform var(--dur) var(--ease-out),
+    transform var(--dur-grow) var(--ease-out),
     background-color var(--dur-grow) var(--ease);
 }
 

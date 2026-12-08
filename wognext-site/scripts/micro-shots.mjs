@@ -27,7 +27,7 @@ const box = (page, sel, pad = 16) =>
 const center = (page, sel) => page.evaluate((sel) => document.querySelector(sel).scrollIntoView({ block: "center", behavior: "instant" }), sel);
 
 /* CSS motion slowed for these scenarios (timers and page code are not) */
-const SLOW = { b1: 4, b3: 2 };
+const SLOW = { b1: 4, b2: 4, b3: 2 };
 
 /* Each scenario: (page, snap) where snap(label, clip?) records one frame */
 const SCENARIOS = {
@@ -75,6 +75,30 @@ const SCENARIOS = {
     await wait(page, 800);
     await snap(`2nd send: ${(await sent()) ? "sent" : "held"}`, clip);
     for (const t of tabs) await t.close();
+  },
+  // B2: the focus line draws from the left; a filled field's number stays ink
+  async b2(page, snap) {
+    await page.evaluate(() => document.querySelector(".brief").scrollIntoView({ block: "start", behavior: "instant" }));
+    await page.evaluate(() => scrollBy(0, -24));
+    await page.mouse.move(0, 0);
+    await wait(page, 300);
+    const clip = await box(page, ".brief-pair", 24);
+    await snap("rest", clip);
+    await page.click(".brief input[autocomplete=name]");
+    for (const ms of [120, 450, 1100]) {
+      await wait(page, ms === 120 ? 120 : ms === 450 ? 330 : 650);
+      await snap(`01 focused +${ms} ms (1/4)`, clip);
+    }
+    await page.keyboard.type("Asha Rao");
+    await page.click(".brief input[autocomplete=organization]");
+    await wait(page, 300);
+    await snap("02 focused +300 ms (1/4)", clip);
+    await wait(page, 1200);
+    await snap("02 focused, 01 filled", clip);
+    await page.click(".brief .tick >> nth=0");
+    await page.mouse.move(0, 0);
+    await wait(page, 1500);
+    await snap("both filled, focus on 03", await box(page, ".brief", 8));
   },
 };
 

@@ -186,7 +186,7 @@ export function Contact({ draft }: Props) {
           </div>
 
           <div className="brief-pair">
-            <div className="brief-field">
+            <div className="brief-field" data-filled={form.name.trim() ? true : undefined}>
               <label className="brief-label" htmlFor={ids.name}>
                 <span className="number brief-n" aria-hidden="true">01</span>
                 <span className="label">{CONTACT.fields.name}</span>
@@ -195,7 +195,7 @@ export function Contact({ draft }: Props) {
                 <input ref={nameRef} id={ids.name} className="brief-input" autoComplete="name" value={form.name} onChange={update("name")} />
               </span>
             </div>
-            <div className="brief-field">
+            <div className="brief-field" data-filled={form.company.trim() ? true : undefined}>
               <label className="brief-label" htmlFor={ids.company}>
                 <span className="number brief-n" aria-hidden="true">02</span>
                 <span className="label">{CONTACT.fields.company}</span>
@@ -212,7 +212,7 @@ export function Contact({ draft }: Props) {
             </div>
           </div>
 
-          <fieldset className="brief-field brief-ticks">
+          <fieldset className="brief-field brief-ticks" data-filled={form.interest.length ? true : undefined}>
             <legend className="brief-label">
               <span className="number brief-n" aria-hidden="true">03</span>
               <span className="label">{CONTACT.fields.interest}</span>
@@ -233,7 +233,7 @@ export function Contact({ draft }: Props) {
             </div>
           </fieldset>
 
-          <div className="brief-field">
+          <div className="brief-field" data-filled={form.message.trim() ? true : undefined}>
             <div className="brief-label-row">
               <label htmlFor={ids.message} className="brief-label">
                 <span className="number brief-n" aria-hidden="true">04</span>
