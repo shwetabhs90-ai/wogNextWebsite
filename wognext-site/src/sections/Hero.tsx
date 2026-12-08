@@ -108,11 +108,15 @@ function gapMidpoint(band: HTMLElement, filmPlays: boolean) {
   return { x: (adamX + robotX) / 2, y: (adamY + robotY) / 2 };
 }
 
+const PHONE = typeof window !== "undefined" && window.innerWidth <= 640;
+
 /* Adam's arm, upper arm to fingertip: engraved from a baked tone texture (scripts/engrave-bake.py), or
    the baked engraving itself when still. The tip matches --hand-tip-x and --hand-tip-y in hero.css. */
 const ADAM = {
-  tone: "/media/adam-arm-tone.webp",
-  flow: "/media/adam-arm-flow.webp",
+  // phones load the engraving's textures at half size (97 KB against 199; 7fd72d5): the same fields, so
+  // width and height stay the full size the shader's scales are in
+  tone: PHONE ? "/media/adam-arm-tone-sm.webp" : "/media/adam-arm-tone.webp",
+  flow: PHONE ? "/media/adam-arm-flow-sm.webp" : "/media/adam-arm-flow.webp",
   colour: "/media/adam-arm-colour.webp", // the fresco's own colour, under the cursor (art-in/adam-arm.png)
   still: "/media/adam-arm-engrave.webp",
   width: 1544,

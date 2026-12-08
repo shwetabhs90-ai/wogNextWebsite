@@ -107,6 +107,11 @@ th = 2 * np.pi * geo / FLOW_PERIOD
 flow = np.stack([0.5 + 0.5 * np.cos(th), 0.5 + 0.5 * np.sin(th), spread], -1)
 Image.fromarray((flow * 255 + 0.5).astype(np.uint8), "RGB").save(pre + "-flow.png")
 Image.open(pre + "-flow.png").save(pre + "-flow.webp", "WEBP", lossless=True, exact=True, method=6)
+# and at half size for phones (7fd72d5): a phone draws Adam about 850 device px wide, and the fields are the
+# same (the shader's scales stay in full-size texels)
+for part in ("-tone", "-flow"):
+    full = Image.open(pre + part + ".png")
+    full.resize((full.width // 2, full.height // 2), Image.BOX).save(pre + part + "-sm.webp", "WEBP", lossless=True, exact=True, method=6)
 
 # The rest state, the same maths as the shader, from the saved 8-bit textures, at 2x for a display width on a
 # 2x screen (3 CSS px lines).
