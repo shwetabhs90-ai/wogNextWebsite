@@ -19,7 +19,8 @@ for (const ms of list.split(",").map(Number)) {
   const p = await ctx.newPage();
   await p.goto("http://localhost:5481/", { waitUntil: "domcontentloaded" });
   const at = await p.evaluate(async (ms) => {
-    await new Promise((r) => { const k = () => (window.__heroT0 || document.querySelector(".hero[data-still]") ? r() : setTimeout(k, 2)); k(); });
+    const until = performance.now() + 8000; // a broken page must not hang the capture
+    await new Promise((r, no) => { const k = () => (window.__heroT0 || document.querySelector(".hero[data-still]") ? r() : performance.now() > until ? no(new Error("the hero's clock never started")) : setTimeout(k, 2)); k(); });
     const t0 = window.__heroT0 ?? performance.now();
     await new Promise((r) => { const k = (now) => (now - t0 >= ms - 8 ? r() : requestAnimationFrame(k)); requestAnimationFrame(k); });
     return Math.round(performance.now() - t0);

@@ -25,7 +25,8 @@ type Props = {
   tip: { x: number; y: number }; // Adam's fingertip, shares of his picture
   wrist: number; // Adam's wrist x, share of his picture
   poster?: string; // the film's first frame, until the video has one
-  reveal: { on: boolean; ms: number; instant: boolean }; // the engrave-in and the mosaic, on one clock
+  reveal: { on: boolean; ms: number; instant: boolean }; // Adam's engrave-in
+  generate: { on: boolean; ms: number; instant: boolean }; // the machine's mosaic, on its own clock
   warm: { on: boolean; ms: number };
   /** Keep showing the frame already drawn (the video may seek ahead while the hand settles) */
   hold: boolean;
@@ -90,8 +91,8 @@ float lines(float u, float w) {
   return clamp((w - f) / aa + 0.5, 0.0, 1.0) * clamp(w / aa, 0.0, 1.0);
 }
 
-// Adam's ink coverage at a point in his own CSS px
-float adamInk(vec2 css) {
+// Adam's ink coverage (x) and how near the burin's cutting edge it is (y), at a point in his own CSS px
+vec2 adamInk(vec2 css) {
   vec2 uv = css / uAdamSize;
   float inBox = step(0.0, uv.x) * step(0.0, uv.y) * step(uv.x, 1.0) * step(uv.y, 1.0) * uToneOk;
   vec3 t = texture2D(uTone, clamp(uv, 0.0, 1.0)).rgb;
@@ -123,49 +124,85 @@ float adamInk(vec2 css) {
   float local = (uReveal * 1.3 - along - lead) / 0.14;
   float down = dot(css, vec2(-sin(a1), cos(a1))) / uAdamSize.y;
   float gate = clamp((local - down) / 0.12, 0.0, 1.0);
+  // the cutting edge: just behind the front the ink is 1.2x dense, so you see it being cut
+  float edge = gate * (1.0 - gate) * 4.0 * step(uReveal, 0.999);
+  d = clamp(d * (1.0 + 0.2 * edge), 0.0, 1.0);
 
   // Ink never covers more than about 0.72: dense hatching with paper between the lines
   float ink = max(lines(u1, 0.6 * clamp(d * 1.15, 0.0, 1.0) * gate), lines(u2, 0.3 * clamp((d - 0.5) * 2.2, 0.0, 1.0) * gate));
-  return max(ink * cover, contour * gate) * 0.92 * inBox;
+  return vec2(max(ink * cover, contour * gate) * 0.92 * inBox, edge * inBox);
 }
 
-// The machine as a multiply factor on the paper (1 = no change)
+// The machine as a multiply factor on the paper (1 = no change). Its generation (uGen over 20 beats):
+// 24 px cells churn for the first 6 beats (each flips between ink tones), then each cell refines
+// 24 → 12 → 6 px → the frame itself, the resolve sweeping from the wrist to the fingertip.
+float cellTone(vec2 cuv) {
+  float dark = 1.0 - dot(texture2D(uFilm, clamp(cuv, 0.0, 1.0)).rgb, vec3(0.299, 0.587, 0.114));
+  return floor(clamp(dark * 1.4, 0.0, 1.0) * 4.0 + 0.5) / 4.0;   // five ink tones
+}
 vec3 machine(vec2 css) {
-  vec2 uv = (css - uFilmRect.xy) / uFilmRect.zw;
+  vec2 rel = css - uFilmRect.xy;
+  vec2 uv = rel / uFilmRect.zw;
   float inBox = step(0.0, uv.x) * step(0.0, uv.y) * step(uv.x, 1.0) * step(uv.y, 1.0) * uFilmOk * step(0.0001, uGen);
   vec3 V = texture2D(uFilm, clamp(uv, 0.0, 1.0)).rgb;
-  // The grid: 12 px cells, each an ink alpha from 0.05 to 0.42 by the frame's tone under it
-  const float C = 12.0;
-  vec2 cell = floor((css - uFilmRect.xy) / C);
-  vec2 cuv = clamp((cell + 0.5) * C / uFilmRect.zw, 0.0, 1.0);
-  float dark = 1.0 - dot(texture2D(uFilm, cuv).rgb, vec3(0.299, 0.587, 0.114));
-  float level = floor(clamp(dark * 1.4, 0.0, 1.0) * 4.0 + 0.5) / 4.0;
-  float appear = smoothstep(0.0, 0.25, uGen * 1.6 - 0.2 * hash2(cell + 7.0));
-  float a = (0.05 + 0.37 * level) * appear;
-  // it settles from the wrist to the fingertip; until then it shimmers gently, never a flicker
-  float along = clamp((uRobotWrist - cuv.x) / (uRobotWrist - uRobotTip), 0.0, 1.0);
-  float settle = clamp((uGen * 1.3 - along - 0.12 * hash2(cell)) / 0.3, 0.0, 1.0);
-  a += 0.03 * sin(uTime * 5.0 + hash2(cell) * 6.283) * (1.0 - settle) * appear;
-  // the grid fades at the film's edges, so it never draws a box
-  float edge = smoothstep(0.0, 0.06, uv.x) * smoothstep(0.0, 0.04, 1.0 - uv.x) * smoothstep(0.0, 0.12, uv.y) * smoothstep(0.0, 0.12, 1.0 - uv.y);
-  a = clamp(a, 0.0, 0.42) * mix(edge, 1.0, level);
+  vec2 big = floor(rel / 24.0);
+  float h = hash2(big);
+  float churnEnd = 0.3;                                      // 6 of 20 beats
+  float s = clamp((uGen - churnEnd) / (1.0 - churnEnd), 0.0, 1.0);
+  float along = clamp((uRobotWrist - (big.x + 0.5) * 24.0 / uFilmRect.z) / (uRobotWrist - uRobotTip), 0.0, 1.0);
+  float q = clamp((s * 1.5 - along * 0.5 - 0.12 * h) / 0.5, 0.0, 1.0);   // this cell's own refinement
+  float size = q < 0.34 ? 24.0 : (q < 0.67 ? 12.0 : 6.0);
+  vec2 cell = floor(rel / size);
+  float level = cellTone((cell + 0.5) * size / uFilmRect.zw);
+  // churn: while coarse, cells flip between neighbouring tones about 8 times a second
+  float churn = (1.0 - smoothstep(0.0, 0.34, q)) * step(uGen, 0.999);
+  float flip = floor(hash2(cell + floor(uTime * 8.0) * 0.731) * 3.0) - 1.0;   // -1, 0 or +1 tone
+  level = clamp(level + flip * 0.25 * churn, 0.0, 1.0);
+  float appear = smoothstep(0.0, 0.12, uGen * 1.4 - 0.1 * hash2(big + 7.0));
+  float a = (0.06 + 0.5 * level) * appear;
+  float fade = smoothstep(0.0, 0.06, uv.x) * smoothstep(0.0, 0.04, 1.0 - uv.x) * smoothstep(0.0, 0.12, uv.y) * smoothstep(0.0, 0.12, 1.0 - uv.y);
+  a = clamp(a, 0.0, 0.56) * mix(fade, 1.0, level);           // no box edge around the grid
   vec3 mosaic = mix(vec3(1.0), uInk / uPaper, a);
-  vec3 m = mix(mosaic, V, uGen >= 1.0 ? 1.0 : settle);
+  vec3 m = mix(mosaic, V, uGen >= 1.0 ? 1.0 : step(1.0, q));
   return mix(vec3(1.0), m, inBox);
+}
+
+// Paper: fine grain and a faint fibre, in ink at about 3–4 %. It is what lets the wave be seen crossing
+// the page and not only the drawings.
+float noise2(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash2(i), hash2(i + vec2(1.0, 0.0)), f.x), mix(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float paper(vec2 p) {
+  float grain = hash2(floor(p * 0.8));                        // about 1.25 px
+  float fibre = noise2(vec2(p.x * 0.012, p.y * 0.22)) * noise2(vec2(p.x * 0.05 + 9.0, p.y * 0.9));
+  return 0.035 * clamp(0.55 * grain + 0.9 * fibre - 0.2, 0.0, 1.0);
 }
 
 void main() {
   vec2 css = vec2(gl_FragCoord.x, uSize.y * uDpr - gl_FragCoord.y) / uDpr;
   vec2 at = css;
   css -= waveShift(css); // the meeting's wave displaces the canvas, never the words
-  float a = adamInk((uAdamInv * vec3(css, 1.0)).xy);
-  vec3 m = machine(css);
-  // the crest warms the drawings' own ink red as it passes, never the paper between them
+  float px1 = max(fwidth(at.x), 1e-4);
+  // the grain fades out toward the hero's top and bottom, so it never ends in a seam against plain paper
+  float g = paper(css) * smoothstep(0.0, 48.0, at.y) * smoothstep(0.0, 160.0, uSize.y - at.y);
+  // the hands, only where their boxes are (the rest of the hero is paper)
+  vec2 local = (uAdamInv * vec3(css, 1.0)).xy;
+  vec2 adam = vec2(0.0);
+  if (local.x > -2.0 && local.y > -2.0 && local.x < uAdamSize.x + 2.0 && local.y < uAdamSize.y + 2.0) adam = adamInk(local);
+  float a = adam.x;
+  vec3 m = vec3(1.0);
+  if (css.x > uFilmRect.x - 2.0 && css.y > uFilmRect.y - 2.0 && css.x < uFilmRect.x + uFilmRect.z + 2.0 && css.y < uFilmRect.y + uFilmRect.w + 2.0) m = machine(css);
+  // the crest warms the drawings' own ink red as it passes; the burin's cutting edge glows warm
   float crest = waveCrest(at);
-  vec3 inkNow = mix(uInk, uSignal, crest);
+  vec3 inkNow = mix(uInk, uSignal, max(crest, 0.35 * adam.y));
   m = mix(m, m * mix(vec3(1.0), uSignal / uPaper, 1.0 - min(m.r, min(m.g, m.b))), crest);
   vec3 target = mix(uPaper * m, inkNow, a);        // the film multiplied onto the paper, the engraving on top
-  float alpha = max(a, clamp((1.0 - min(m.r, min(m.g, m.b))) * 40.0, 0.0, 1.0));
+  target = mix(target, uInk, g);                  // the paper's own grain
+  float line = waveLine(at, px1);
+  target = mix(target, uSignal, line);            // the crest's red line and its wake
+  float alpha = max(max(a, g), max(line, clamp((1.0 - min(m.r, min(m.g, m.b))) * 40.0, 0.0, 1.0)));
   gl_FragColor = vec4(target - uPaper * (1.0 - alpha), alpha); // premultiplied: paper wherever nothing is drawn
 }`;
 
@@ -174,9 +211,31 @@ const hexToRgb = (hex: string, fallback: number[]) => {
   return /^#[0-9a-f]{6}$/i.test(h) ? [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) : fallback;
 };
 
-export function HandsCanvas({ adam, film, video, tone, toneSize, tip, wrist, poster, reveal, warm, hold, onReady }: Props) {
+type Clock = { prog: number; from: number; to: number; at: number; ms: number };
+const newClock = (): Clock => ({ prog: 0, from: 0, to: 0, at: 0, ms: 0 });
+/** Advances a 0 → 1 clock with an out-curve; returns how far through its run it is (1 when done). */
+const tick = (c: Clock, now: number) => {
+  const p = c.ms ? Math.min(1, (now - c.at) / c.ms) : 1;
+  c.prog = c.from + (c.to - c.from) * (1 - Math.pow(1 - p, 3));
+  return p;
+};
+/** Sends a clock to on (1) or off (0), over ms, or at once */
+const steer = (c: Clock, on: boolean, ms: number, instant: boolean) => {
+  const to = on ? 1 : 0;
+  if (c.to === to && c.ms) return false;
+  c.from = instant || !on ? to : c.prog;
+  c.to = to;
+  c.at = performance.now();
+  c.ms = instant || !on ? 1 : ms;
+  if (!on) c.prog = 0;
+  return true;
+};
+
+export function HandsCanvas({ adam, film, video, tone, toneSize, tip, wrist, poster, reveal, generate, warm, hold, onReady }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const state = useRef({ prog: 0, from: 0, to: 0, at: 0, ms: 0, warmAt: -1e9, warmMs: 1 });
+  const engraveClock = useRef(newClock());
+  const genClock = useRef(newClock());
+  const state = useRef({ warmAt: -1e9, warmMs: 1 });
   const kick = useRef<() => void>(() => {});
   const ready = useRef(onReady);
   ready.current = onReady;
@@ -185,7 +244,7 @@ export function HandsCanvas({ adam, film, video, tone, toneSize, tip, wrist, pos
 
   useEffect(() => {
     const el = canvas.current;
-    const band = el?.parentElement;
+    const band = el?.parentElement; // the hero: the canvas lies behind all of it, under the words
     if (!el || !band) return;
     const gl = el.getContext("webgl", { premultipliedAlpha: true, alpha: true, antialias: false });
     if (!gl || !gl.getExtension("OES_standard_derivatives")) {
@@ -222,7 +281,7 @@ export function HandsCanvas({ adam, film, video, tone, toneSize, tip, wrist, pos
       contour: u("uContour"), film: u("uFilm"), filmOk: u("uFilmOk"), filmRect: u("uFilmRect"), gen: u("uGen"),
       time: u("uTime"), robotWrist: u("uRobotWrist"), robotTip: u("uRobotTip"), wave: u("uWave"), wave2: u("uWave2"),
     };
-    const css = getComputedStyle(band);
+    const css = getComputedStyle(film.current?.closest(".creation-in") ?? band); // the hands' own measurements
     const ink = hexToRgb(css.getPropertyValue("--ink"), [0.07, 0.08, 0.09]);
     const paper = hexToRgb(css.getPropertyValue("--paper"), [0.95, 0.95, 0.93]);
     gl.uniform3f(U.ink, ink[0], ink[1], ink[2]);
@@ -345,25 +404,9 @@ export function HandsCanvas({ adam, film, video, tone, toneSize, tip, wrist, pos
     let ch = 0;
     const place = () => {
       const b = band.getBoundingClientRect();
-      const a = adam.current?.parentElement?.parentElement?.getBoundingClientRect(); // his box before the reach
-      const f = film.current?.getBoundingClientRect();
-      let top = 0;
-      let bottom = b.height;
-      if (a) {
-        top = Math.min(top, a.top - b.top);
-        bottom = Math.max(bottom, a.bottom - b.top);
-      }
-      if (f) {
-        top = Math.min(top, f.top - b.top);
-        bottom = Math.max(bottom, f.bottom - b.top);
-      }
-      top = Math.floor(top - 16);
-      bottom = Math.ceil(bottom + 16);
-      el.style.top = `${top}px`;
-      el.style.height = `${bottom - top}px`;
       dpr = Math.min(2, window.devicePixelRatio || 1);
       cw = b.width;
-      ch = bottom - top;
+      ch = b.height;
       el.width = Math.round(cw * dpr);
       el.height = Math.round(ch * dpr);
       go();
@@ -395,8 +438,9 @@ export function HandsCanvas({ adam, film, video, tone, toneSize, tip, wrist, pos
       frame = 0;
       if (cancelled || !cw) return;
       const s = state.current;
-      const p = s.ms ? Math.min(1, (now - s.at) / s.ms) : 1;
-      s.prog = s.from + (s.to - s.from) * (1 - Math.pow(1 - p, 3));
+      const pe = tick(engraveClock.current, now);
+      const pg = tick(genClock.current, now);
+      const p = Math.min(pe, pg);
       const wt = (now - s.warmAt) / s.warmMs;
       const warmV = wt < 0 || wt > 1 ? 0 : Math.min(1, wt * 5, (1 - wt) * 2);
       freshFilm();
@@ -431,11 +475,12 @@ export function HandsCanvas({ adam, film, video, tone, toneSize, tip, wrist, pos
       }
       gl.uniform1f(U.toneOk, toneOk && map ? 1 : 0);
       gl.uniform2f(U.light, light.x, light.y);
-      gl.uniform1f(U.reveal, s.prog);
+      gl.uniform1f(U.reveal, engraveClock.current.prog);
       gl.uniform1f(U.warm, warmV);
       gl.uniform1f(U.filmOk, filmOk && f ? 1 : 0);
       if (f) gl.uniform4f(U.filmRect, f.left - c.left, f.top - c.top, f.width, f.height);
-      gl.uniform1f(U.gen, s.prog);
+      // the generation is linear in time, so each of its stages (churn, 24, 12, 6 px) gets its share
+      gl.uniform1f(U.gen, genClock.current.ms > 1 && pg < 1 ? pg : genClock.current.prog);
       gl.uniform1f(U.time, (now - t0) / 1000);
       const wv = waveNow(now);
       setWaveUniforms(gl, U, c, wv);
@@ -498,18 +543,13 @@ export function HandsCanvas({ adam, film, video, tone, toneSize, tip, wrist, pos
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tone, poster]);
 
-  // The engrave-in and the mosaic, from the hero's timeline
+  // The engrave-in and the generation, from the hero's timeline, each on its own clock
   useEffect(() => {
-    const s = state.current;
-    const to = reveal.on ? 1 : 0;
-    if (s.to === to && s.ms) return;
-    s.from = reveal.instant || !reveal.on ? to : s.prog;
-    s.to = to;
-    s.at = performance.now();
-    s.ms = reveal.instant || !reveal.on ? 1 : reveal.ms;
-    if (!reveal.on) s.prog = 0;
-    kick.current();
+    if (steer(engraveClock.current, reveal.on, reveal.ms, reveal.instant)) kick.current();
   }, [reveal.on, reveal.ms, reveal.instant]);
+  useEffect(() => {
+    if (steer(genClock.current, generate.on, generate.ms, generate.instant)) kick.current();
+  }, [generate.on, generate.ms, generate.instant]);
 
   useEffect(() => {
     if (!warm.on) return;

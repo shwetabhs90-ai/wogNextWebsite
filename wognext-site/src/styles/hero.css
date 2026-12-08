@@ -7,6 +7,7 @@
  */
 .hero {
   position: relative;
+  isolation: isolate; /* the canvas lies behind the words, inside the hero */
   display: grid;
   align-content: center;
   min-height: calc(100svh - var(--header-h));
@@ -113,11 +114,14 @@
   mix-blend-mode: multiply;
 }
 
-/* In motion one canvas draws both hands (src/figures/HandsCanvas.tsx); its top and height follow them */
+/* In motion one canvas behind the whole hero draws the paper grain, both hands and the wave
+   (src/figures/HandsCanvas.tsx); the words sit above it and never move */
 .hands-canvas {
   position: absolute;
-  left: 0;
+  inset: 0;
+  z-index: -1;
   width: 100%;
+  height: 100%;
   pointer-events: none;
 }
 
@@ -245,18 +249,10 @@
 
 /* ---------- The meeting (motion on) ----------
  * Words never animate and are never displaced. At contact the wave (src/figures/wave.ts) ripples the
- * hands canvas; a clip circle grows from the gap in step with it, its edge marked by a red hairline ring
- * (.wave-crest), and uncovers the after state: "pay off" underlined and the hours present. Without
- * motion (or script) the after state simply shows.
+ * canvas behind them (the grain and both hands) and draws its red crest line there; a clip circle grows
+ * from the gap in step with it and uncovers the after state: "pay off" underlined and the hours present.
+ * Without motion (or script) the after state simply shows.
  */
-/* The red hairline ring on the reveal's edge (opacity and size set by script) */
-.wave-crest {
-  position: absolute;
-  border: var(--hairline) solid var(--signal);
-  border-radius: 50%;
-  opacity: 0;
-  pointer-events: none;
-}
 
 .motion .hero:not([data-after]) .hero-hours,
 .motion .hero:not([data-after]) .promise::after {

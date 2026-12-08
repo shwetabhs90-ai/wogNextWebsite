@@ -1,17 +1,19 @@
 /* ─────────────────────────────────────────────────────────
  * HERO STORYBOARD v2: THE MEETING (one canvas) (docs/HERO-STORYBOARD.md)
- * One beat = 125ms. Words and buttons are static and clickable from 0.
+ * One beat = 125ms. Words and buttons are static and readable from 0: nobody waits to read.
  *
- *     0ms   paper, words in place
- *     0ms   Adam ENGRAVES in: lines grow from the shoulder to the fingertip, burin front (8 beats)
- *     0ms   the machine GENERATES: an ink grid mosaic settles from the wrist to the fingertip into frame 0 (8 beats)
- *  1000ms   both hands present; the video takes over from frame 0
- *  1250ms   stillness (2 beats)
- *  1500ms   Adam's index lifts toward the gap (spring); the machine answers: red runs down its finger (video, 2x)
- *  3250ms   CONTACT: the wave pulls toward the gap for 1 beat, then leaves it (6 beats);
- *           the canvas ripples 3–6px as the front passes; the DOM clip-path circle grows from the gap in step,
- *           with a red hairline ring, uncovering the underline under "pay off" and "+50 hours a week"
- *  4250ms   at rest; the film loops at 1x; the engraving's pointer light is live
+ *     0ms   paper (a faint grain), words in place
+ *     0ms   Adam ENGRAVES in: lines grow from the shoulder to the fingertip, burin front glowing (16 beats)
+ *     0ms   the machine GENERATES: 24 px ink cells churn (6 beats), then refine 24 → 12 → 6 px → the
+ *           image, resolving from the wrist to the fingertip (20 beats in all)
+ *  2500ms   both hands present; the video takes over from frame 0
+ *  2500ms   stillness (2 beats)
+ *  2750ms   Adam's index lifts toward the gap (spring); the machine answers: red runs down its finger (video, 2x)
+ *  4500ms   CONTACT (film time 5.7 s): the page pulls toward the gap for 1 beat, then the wave leaves it
+ *           (6 beats): grain and hands ripple up to 14px at the crest; a red line rides the crest, thinning
+ *           to nothing at the edges, with a faint wake; a DOM clip circle grows in step, uncovering the
+ *           underline under "pay off" and "+50 hours a week"
+ *  5500ms   at rest; the film loops at 1x; the engraving's pointer light is live
  *
  *  after:   each loop, when the red reaches the tip: a small spark ring
  * ───────────────────────────────────────────────────────── */
@@ -25,29 +27,27 @@ import { BEAT, reducedMotion, springLinear } from "../motion";
 import { TOTAL_SAVED } from "../workline.model";
 
 const TIMING = {
-  arrive: 0 * BEAT, // Adam engraves in and the machine's mosaic settles, together
-  present: 8 * BEAT, // both hands present; the video takes over from frame 0
-  humanReaches: 12 * BEAT, // after 2 beats of stillness: Adam's index lifts toward the gap
-  prefetch: 11 * BEAT, // the film seeks to its start one beat early (the canvas holds frame 0), so it plays on the beat
-  machineAnswers: 12 * BEAT, // the film plays from its red-leaves-board frame at 2×
-  contact: 26 * BEAT, // red at the tip (synced to the video's own time): the wave pulls, then leaves
-  settle: 34 * BEAT, // at rest; the film loops at 1×
+  arrive: 0 * BEAT, // Adam engraves in and the machine generates, together
+  present: 20 * BEAT, // both hands present; the video takes over from frame 0
+  prefetch: 21 * BEAT, // the film seeks to its start one beat early (the canvas holds frame 0), so it plays on the beat
+  humanReaches: 22 * BEAT, // after 2 beats of stillness: Adam's index lifts toward the gap
+  machineAnswers: 22 * BEAT, // the film plays from its red-leaves-board frame at 2×
+  contact: 36 * BEAT, // red at the tip (synced to the video's own time): the page pulls, then the wave leaves
+  settle: 44 * BEAT, // at rest; the film loops at 1×
 };
 
-/* The two hands arrive in their own crafts, on one clock; neither slides */
-const ARRIVE = { ms: 8 * BEAT };
+/* The two hands arrive in their own crafts, in parallel; neither slides */
+const ENGRAVE = { ms: 16 * BEAT };
+const GENERATE = { ms: 20 * BEAT };
 /* Adam's reach (human initiative) */
 const REACH = { pivotDeg: 1.6, forwardPx: 5, ms: 5 * BEAT, token: "var(--dur-settle)" /* the same 5 beats */ };
 /* The machine's answer */
 const ANSWER = { startAt: 2.2, rate: 2 };
 /** Seconds into the film when its red reaches the tip, measured at 1×. From 2.2 s at 2× that is
- *  1.75 s after play (1500 ms), which lands on the 26-beat contact. */
+ *  1.75 s after play (2750 ms), which lands on the 36-beat contact. */
 const RED_AT_TIP = 5.7;
 /* The loop's small spark */
 const SPARK = { ringTo: 40, ms: 6 * BEAT, fadeFrom: 0.9, loopRingTo: 24 };
-/* The red hairline on the reveal's edge: 0.5 at the gap, gone by 2 beats or 360 px of radius, whichever
-   comes first. The wave itself reads as the ripple in the drawings, not as a red circle. */
-const CREST = { alpha: 0.5, fadeMs: 2 * BEAT, fadePx: 360 };
 /* The clock starts once the hands can draw (their images loaded), and never later than this */
 const READY = { maxWaitMs: 12 * BEAT };
 /* The engraving near his fingertip warms at contact */
@@ -120,7 +120,6 @@ export function Hero() {
   const filmBox = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const ring = useRef<SVGCircleElement>(null);
-  const crest = useRef<HTMLSpanElement>(null);
   const { poster, small } = useFilm(); // the film swaps to its small cut under 640 px
   const reached = (s: Stage) => stage >= at(s);
 
@@ -279,8 +278,8 @@ export function Hero() {
     contact();
   }, [stage, skipped, still, contact]);
 
-  // The words are never displaced. A clip circle grows from the gap in step with the wave, uncovering the
-  // underline under "pay off" and the hours, with a red hairline ring on its edge that fades in 2 beats.
+  // The words are never displaced. A clip circle grows from the gap in step with the wave (whose red crest
+  // line the canvas draws behind them), uncovering the underline under "pay off" and the hours.
   useEffect(() => {
     const hero = root.current;
     if (!hero) return;
@@ -296,19 +295,6 @@ export function Hero() {
         el.style.setProperty("--wave-r", `${Math.min(w.r, 1e5)}px`);
         el.style.setProperty("--wave-x", `${w.x - r.left}px`);
         el.style.setProperty("--wave-y", `${w.y - top}px`);
-      }
-      const c = crest.current;
-      if (c) {
-        const hr = hero.getBoundingClientRect();
-        const since = w.leftAt ? now - w.leftAt : -1;
-        const gone = Math.max(since / CREST.fadeMs, w.r / CREST.fadePx);
-        const alpha = w.active && since >= 0 ? CREST.alpha * Math.max(0, 1 - gone) : 0;
-        c.style.opacity = String(alpha);
-        if (alpha > 0) {
-          c.style.left = `${w.x - hr.left - w.r}px`;
-          c.style.top = `${w.y - hr.top - w.r}px`;
-          c.style.width = c.style.height = `${2 * w.r}px`;
-        }
       }
       hero.toggleAttribute("data-after", w.r >= 1e5);
       if (w.active) frame = requestAnimationFrame(paint);
@@ -377,22 +363,6 @@ export function Hero() {
               <Film ref={video} still={still} />
             </div>
           </div>
-          {!still && (
-            <HandsCanvas
-              adam={adamBox}
-              film={filmBox}
-              video={video}
-              tone={ADAM.tone}
-              toneSize={ADAM}
-              tip={ADAM.tip}
-              wrist={ADAM.wrist}
-              poster={poster}
-              reveal={{ on: reached("arrive"), ms: ARRIVE.ms, instant: skipped }}
-              warm={{ on: reached("contact") && !skipped, ms: WARM.ms }}
-              hold={!reached("humanReaches")}
-              onReady={onReady}
-            />
-          )}
           <svg className="spark" viewBox="-48 -48 96 96" aria-hidden="true">
             <circle ref={ring} r={SPARK.ringTo} />
           </svg>
@@ -418,7 +388,25 @@ export function Hero() {
         <p className="hero-note">{HERO.note}</p>
       </div>
 
-      <span ref={crest} className="wave-crest" aria-hidden="true" />
+
+      {/* One canvas behind the whole hero, under the words: the paper grain, both hands and the wave */}
+      {!still && (
+        <HandsCanvas
+          adam={adamBox}
+          film={filmBox}
+          video={video}
+          tone={ADAM.tone}
+          toneSize={ADAM}
+          tip={ADAM.tip}
+          wrist={ADAM.wrist}
+          poster={poster}
+          reveal={{ on: reached("arrive"), ms: ENGRAVE.ms, instant: skipped }}
+          generate={{ on: reached("arrive"), ms: GENERATE.ms, instant: skipped }}
+          warm={{ on: reached("contact") && !skipped, ms: WARM.ms }}
+          hold={!reached("humanReaches")}
+          onReady={onReady}
+        />
+      )}
 
       {replayable && (
         <button type="button" className="hero-replay" onClick={() => setRun((r) => r + 1)}>
