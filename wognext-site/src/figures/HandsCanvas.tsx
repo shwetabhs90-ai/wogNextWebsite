@@ -1,6 +1,6 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { springFor } from "../motion";
-import { ENGRAVE_GLSL, LIGHT_AT_REST, SDF_RANGE, contourWidth, rings } from "./engrave";
+import { ENGRAVE_GLSL, LIGHT_AT_REST, SDF_RANGE, contourWidth, linePeriod, rings } from "./engrave";
 import { WAVE_GLSL, onWave, setWaveUniforms, waveNow } from "./wave";
 
 /**
@@ -295,7 +295,7 @@ export function HandsCanvas({ adam, film, video, tone, flow, toneSize, tip, wris
     const U = {
       size: u("uSize"), dpr: u("uDpr"), ink: u("uInk"), paper: u("uPaper"), signal: u("uSignal"),
       tone: u("uTone"), toneOk: u("uToneOk"), adamInv: u("uAdamInv"), adamSize: u("uAdamSize"), light: u("uLight"),
-      reveal: u("uReveal"), warm: u("uWarm"), tip: u("uTip"), wrist: u("uWrist"), rings: u("uRings"), flowTex: u("uFlow"), sdf: u("uSdfCss"),
+      reveal: u("uReveal"), warm: u("uWarm"), tip: u("uTip"), wrist: u("uWrist"), rings: u("uRings"), period: u("uPeriod"), flowTex: u("uFlow"), sdf: u("uSdfCss"),
       contour: u("uContour"), mask: u("uMask"), maskOk: u("uMaskOk"), hot: u("uHot"), band: u("uBand"), bandA: u("uBandA"),
       lean: u("uLean"), arc: u("uArc"), arcA: u("uArcA"), film: u("uFilm"), filmOk: u("uFilmOk"), filmRect: u("uFilmRect"), gen: u("uGen"),
       time: u("uTime"), robotWrist: u("uRobotWrist"), robotTip: u("uRobotTip"), wave: u("uWave"), wave2: u("uWave2"),
@@ -538,6 +538,7 @@ export function HandsCanvas({ adam, film, video, tone, flow, toneSize, tip, wris
         gl.uniformMatrix3fv(U.adamInv, false, map.m);
         gl.uniform2f(U.adamSize, map.w, map.h);
         gl.uniform1f(U.rings, rings(map.w, toneSize.width));
+        gl.uniform1f(U.period, linePeriod(map.w, toneSize.width));
         gl.uniform1f(U.contour, contourWidth(map.w));
         gl.uniform1f(U.sdf, (2 * SDF_RANGE * map.w) / toneSize.width);
       }

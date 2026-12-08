@@ -12,11 +12,12 @@
  * and ENGRAVE_LIGHT_GAIN, how strongly the surface's slope turns it (2.5).
  *
  * Uniforms:
- *   uTone      the baked tone texture (scripts/engrave-bake.py): R darkness, G inner contours, B signed distance
+ *   uTone      the baked tone texture (scripts/engrave-bake.py): R darkness, G unused, B signed distance
  *   uFlow      the baked flow texture: R, G the phase of the distance from the shoulder (cos, sin of
  *              2 pi d / FLOW_PERIOD), B how far the rings spread apart (0.2 to 1)
  *   uToneOk    1 once both textures are on the GPU
  *   uRings     lines per turn of the stored phase: rings(his displayed width, the texture's width)
+ *   uPeriod    the CSS px between those lines: linePeriod(his displayed width, the texture's width)
  *   uAdamSize  his whole picture's displayed size, CSS px
  *   uLight     the light, in his CSS px (LIGHT_AT_REST × uAdamSize when nothing moves it)
  *   uReveal    0 → 1, the burin front from the shoulder to the fingertip (1 = fully engraved)
@@ -45,6 +46,30 @@ export function rings(handWidth: number, textureWidth: number) {
   const period = Math.max(LINE_PERIOD, (spacing(handWidth) * textureWidth) / handWidth);
   return Math.max(1, Math.round(FLOW_PERIOD / period));
 }
+
+/** The CSS px between the lines that rings() gives. */
+export function linePeriod(handWidth: number, textureWidth: number) {
+  return (FLOW_PERIOD * handWidth) / textureWidth / rings(handWidth, textureWidth);
+}
+
+/**
+ * Stage two of the cut (art director, after neon's check): highlights open to bare paper, cross-hatching
+ * only in core shadow, a sweep where the rings spread thin, and a contour that drops out where it faces
+ * the light. Shared with engrave-bake.py's rest state.
+ */
+export const CUT = {
+  // Lightness here is 1 - the baked darkness after the light, on the hand's own scale (the darkness is
+  // normalised to its 3rd..97th percentiles, median 0.29). The brief's 0.78 and 0.28 are luminances;
+  // on the photo they cover 3 % and 0.2 % of the arm, so these keep their intent instead: only the
+  // lightest part of the lit side opens to paper and only the darkest shadow is cross-hatched.
+  paperAbove: 0.985, // lightness above which the lines are gone
+  paperFrom: 0.92, // ...tapering from here
+  rimPx: 10, // CSS px inside the silhouette where thin lines stay, so a lit edge is still described
+  hatchBelow: 0.1, // lightness under which the cross-hatching comes in (core shadow)
+  hatchAngle: 22, // degrees from horizontal: about 55 degrees across the arm's rings
+  sweepBelow: 0.35, // spread under which the rings give way to one oblique sweep
+  sweepAngle: 40,
+};
 
 /** Where the light rests, as shares of his displayed size: above his top-left. */
 export const LIGHT_AT_REST = { x: -0.25, y: -0.35 };
@@ -77,6 +102,7 @@ uniform sampler2D uTone;
 uniform sampler2D uFlow;
 uniform float uToneOk;
 uniform float uRings;
+uniform float uPeriod;   // CSS px between the lines (linePeriod())
 uniform vec2 uAdamSize;  // his whole picture, as displayed, CSS px
 uniform vec2 uLight;     // in his CSS px
 uniform float uReveal;   // 0 -> 1: the engrave-in
@@ -105,7 +131,8 @@ float linesW(float u, float w, float fw) {
 
 // Adam's ink coverage (x) and how near the burin's cutting edge it is (y), at a point in his own CSS px.
 // The lines follow the form (docs/EDIT-1.md, fix 1): rings of equal distance from the shoulder, measured
-// inside the arm, so they cross the forearm and bend into each finger.
+// inside the arm, so they cross the forearm and bend into each finger. Stage two: the lit side opens to
+// bare paper, the core shadow is cross-hatched, and the contour is drawn on the shadow side only.
 vec2 adamInk(vec2 css) {
   vec2 uv = css / uAdamSize;
   vec2 st = clamp(uv, 0.0, 1.0);
@@ -115,19 +142,26 @@ vec2 adamInk(vec2 css) {
   float dist = (t.b - 0.5) * uSdfCss;               // CSS px to the silhouette, positive outside
   float px1 = max(fwidth(dist), 1e-4);
   float cover = clamp(0.5 - dist / px1, 0.0, 1.0);
-  float contour = clamp((uContour - abs(dist)) / px1 + 0.5, 0.0, 1.0);
 
   // Light: a soft normal from the tone, lit from the light's position above the page
   vec2 px = 2.5 / uAdamSize;
-  float dx = texture2D(uTone, uv + vec2(px.x, 0.0)).r - texture2D(uTone, uv - vec2(px.x, 0.0)).r;
-  float dy = texture2D(uTone, uv + vec2(0.0, px.y)).r - texture2D(uTone, uv - vec2(0.0, px.y)).r;
-  vec3 n = normalize(vec3(dx * 8.0, dy * 8.0, 1.0));
+  vec3 tx1 = texture2D(uTone, uv + vec2(px.x, 0.0)).rgb, tx0 = texture2D(uTone, uv - vec2(px.x, 0.0)).rgb;
+  vec3 ty1 = texture2D(uTone, uv + vec2(0.0, px.y)).rgb, ty0 = texture2D(uTone, uv - vec2(0.0, px.y)).rgb;
+  vec3 n = normalize(vec3((tx1.r - tx0.r) * 8.0, (ty1.r - ty0.r) * 8.0, 1.0));
   vec3 L = normalize(vec3(uLight - css, 0.6 * max(uAdamSize.x, uAdamSize.y)));
   float lit = clamp((dot(n, L) - L.z) * ENGRAVE_LIGHT_GAIN, -ENGRAVE_LIGHT, ENGRAVE_LIGHT);
   float d = clamp(dark * (1.0 - lit), 0.0, 1.0);
   float near = 1.0 - smoothstep(0.0, 0.16 * uAdamSize.x, distance(css, uTip * uAdamSize));
   d = clamp(d * (1.0 + 0.10 * uWarm * near), 0.0, 1.0);
   d *= mix(0.7, 1.0, clamp(uv.x / uWrist, 0.0, 1.0)); // the arm leads the eye to the hand
+
+  // The contour: on the side facing away from the light it is drawn, a little heavier; where the edge
+  // faces the light it drops out, so the lit top of the arm meets the paper without a line
+  vec2 nOut = vec2(tx1.b - tx0.b, ty1.b - ty0.b);
+  nOut /= max(length(nOut), 1e-5);
+  float facing = dot(nOut, normalize(uLight - css));
+  float cw = uContour * mix(1.0, 1.5, smoothstep(0.0, 0.6, -facing)) * (1.0 - smoothstep(0.0, 0.25, facing));
+  float contour = clamp((cw - abs(dist)) / px1 + 0.5, 0.0, 1.0) * clamp(cw * 2.0 / px1, 0.0, 1.0);
 
   // The flow: a line where the phase crosses zero, uRings of them per stored turn
   vec3 fl = texture2D(uFlow, st).rgb;
@@ -147,13 +181,24 @@ vec2 adamInk(vec2 css) {
   float edge = gate * (1.0 - gate) * 4.0 * step(uReveal, 0.999);
   d = clamp(d * (1.0 + 0.2 * edge), 0.0, 1.0);
 
-  // Width swells with the tone, at most 0.55 of the spacing, so there is always paper between the
-  // lines; times the spread, so a line keeps its pixel width where the rings fan out, and where they
-  // fan out far a half-period line fills the gap.
-  float wid = min(0.12 + 0.5 * d, 0.55) * g * gate;
-  float ink = linesW(u, wid, fw);
-  ink = max(ink, linesW(u + 0.5, wid, fw) * clamp((0.6 - g) / 0.15, 0.0, 1.0));
-  ink = max(ink, t.g * 0.85 * gate);                 // the inner contours: finger gaps, creases
+  // Width swells with the tone, at most 0.55 of the spacing; on the lit side it tapers to nothing, so
+  // the highlights are bare paper. Times the spread, so a line keeps its pixel width where the rings fan
+  // out; where they fan out far a half-period line fills the gap.
+  float light = 1.0 - d;
+  float open = 1.0 - smoothstep(${CUT.paperFrom.toFixed(2)}, ${CUT.paperAbove.toFixed(2)}, light);
+  // ...except along the last few px of the edge, where the lines run on, thin, and end at the edge
+  open = max(open, 0.8 * (1.0 - smoothstep(${(CUT.rimPx * 0.4).toFixed(1)}, ${CUT.rimPx.toFixed(1)}, -dist)));
+  float wid = open * min(0.10 + 0.5 * d, 0.55) * gate;
+  float ink = linesW(u, wid * g, fw);
+  ink = max(ink, linesW(u + 0.5, wid * g, fw) * clamp((0.6 - g) / 0.15, 0.0, 1.0));
+  // where the rings spread thinnest (the ends of the fingers) they give way to one oblique sweep
+  float a3 = radians(${CUT.sweepAngle.toFixed(1)});
+  float sweep = 1.0 - smoothstep(${(CUT.sweepBelow - 0.1).toFixed(2)}, ${CUT.sweepBelow.toFixed(2)}, g);
+  ink = mix(ink, lines(dot(css, vec2(-sin(a3), cos(a3))) / uPeriod, wid), sweep);
+  // core shadow: a second set of lines about 55 degrees across the rings
+  float a2 = radians(${CUT.hatchAngle.toFixed(1)});
+  float core = 1.0 - smoothstep(${(CUT.hatchBelow - 0.04).toFixed(2)}, ${(CUT.hatchBelow + 0.06).toFixed(2)}, light);
+  ink = max(ink, lines(dot(css, vec2(-sin(a2), cos(a2))) / (uPeriod * 1.1), 0.32 * core * gate));
   return vec2(max(ink * cover, contour * gate) * 0.92 * inBox, edge * inBox);
 }
 `;

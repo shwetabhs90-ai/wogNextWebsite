@@ -2,8 +2,7 @@
 
 usage: python3 -I scripts/engrave-bake.py <cut-out.png> <out-prefix> <display-width-css> [wrist-x-share]
 Writes:
-  <out-prefix>-tone.png      at 1x: R = darkness, G = the inner contours (finger gaps, creases), B = signed
-                             distance to the silhouette.
+  <out-prefix>-tone.png      at 1x: R = darkness, G = unused (0), B = signed distance to the silhouette.
   <out-prefix>-flow.png      at 1x: the direction the lines run. R, G = cos and sin of 2 pi d / FLOW_PERIOD, where d is
                              the geodesic distance from the shoulder inside the silhouette, smoothed; B = how far the
                              rings spread apart there (|grad d|, 0.2 to 1). The shader draws a line where the phase
@@ -68,11 +67,7 @@ lo, hi = np.percentile(lum[shape], 3), np.percentile(lum[shape], 97)
 dark = np.clip((hi - lum) / (hi - lo), 0, 1) ** 1.1
 dark = dark + 0.35 * (dark * dark * (3 - 2 * dark) - dark)  # a gentle S-curve
 
-# The inner contours: the tone's own edges (finger gaps, creases), drawn as thin lines inside the arm.
-e = cv2.Canny((np.clip(lum, 0, 1) * 255).astype(np.uint8), 30, 70)
-e = cv2.dilate(e, np.ones((2, 2), np.uint8)).astype(np.float32) / 255
-inner = np.clip(gaussian_filter(e, 0.7) * 1.6 * shape * (distance_transform_edt(shape) > 3), 0, 1)
-tone = np.stack([dark, inner, np.clip(0.5 + sdf / (2 * SDF_RANGE), 0, 1)], -1)
+tone = np.stack([dark, np.zeros_like(dark), np.clip(0.5 + sdf / (2 * SDF_RANGE), 0, 1)], -1)
 Image.fromarray((tone * 255 + 0.5).astype(np.uint8), "RGB").save(pre + "-tone.png")
 
 # The flow: geodesic distance from the shoulder (the left edge), inside the silhouette, at half resolution.
@@ -140,20 +135,60 @@ def lines(u, width, fwu):  # as the shader: a line thinner than a pixel fades wi
     return np.clip((width - f) / aa + 0.5, 0, 1) * np.clip(width / aa, 0, 1)
 
 
-gyd, gxd = np.gradient(dark2)
-n = np.stack([gxd * 40 * S, gyd * 40 * S, np.ones_like(dark2)], -1)
-n /= np.linalg.norm(n, axis=-1, keepdims=True)
-L = np.array([-0.55, -0.55, 0.63]); L /= np.linalg.norm(L)
-lit = np.clip((n @ L - L[2]) * 2.5, -0.15, 0.15)
+# Stage two of the cut (src/figures/engrave.ts, CUT; the hero's light: ENGRAVE_LIGHT 0.35, gain 6), lit from
+# where the light rests (LIGHT_AT_REST: a quarter of his width left of him, 0.35 of his height above)
+CUT = dict(paperAbove=0.985, paperFrom=0.92, rimPx=10.0, hatchBelow=0.1, hatchAngle=22.0, sweepBelow=0.35, sweepAngle=40.0)
+LIGHT, GAIN = 0.35, 6.0
+Wc, Hc = display_w, display_w * H / W  # his size in CSS px
+lx, ly = -0.25 * Wc, -0.35 * Hc
+k = max(1, round(2.5 * px))  # the shader's taps, 2.5 CSS px
+
+
+def tap(a, dx, dy):  # a sampled dx, dy image px away (edges held)
+    return np.pad(a, k, mode="edge")[k + dy:k + dy + a.shape[0], k + dx:k + dx + a.shape[1]]
+
+
+sdfn = up(t8[..., 2])
+nx, ny = (tap(dark2, k, 0) - tap(dark2, -k, 0)) * 8, (tap(dark2, 0, k) - tap(dark2, 0, -k)) * 8
+nn = np.sqrt(nx * nx + ny * ny + 1)
+Lx, Ly, Lz = lx - xx, ly - yy, np.full_like(xx, 0.6 * max(Wc, Hc))
+Ln = np.sqrt(Lx * Lx + Ly * Ly + Lz * Lz)
+ndl = (nx * Lx + ny * Ly + Lz) / (nn * Ln)
+lit = np.clip((ndl - Lz / Ln) * GAIN, -LIGHT, LIGHT)
 d = np.clip(dark2 * (1 - lit), 0, 1)
 d = d * (0.7 + 0.3 * np.clip(xx / (WRIST * display_w), 0, 1))  # the arm leads the eye to the hand
-LW = [float(v) for v in os.environ.get("LW", "0.12,0.5,0.55").split(",")]
-wid = np.minimum(LW[0] + LW[1] * d, LW[2]) * g2  # keeps each line's width in px where the rings spread
-ink = lines(u, wid, uw)
-ink = np.maximum(ink, lines(u + 0.5, wid, uw) * np.clip((0.6 - g2) / 0.15, 0, 1))  # fill the wide gaps
+smooth = lambda e0, e1, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - e0) / (e1 - e0), 0, 1))
+# the contour: heavier on the side away from the light, gone where the edge faces it
+ox, oy = tap(sdfn, k, 0) - tap(sdfn, -k, 0), tap(sdfn, 0, k) - tap(sdfn, 0, -k)
+on = np.maximum(np.hypot(ox, oy), 1e-5)
+Lp = np.maximum(np.hypot(Lx, Ly), 1e-5)
+facing = (ox * Lx + oy * Ly) / (on * Lp)
+cw = 0.625 * (1 + 0.5 * smooth(0.0, 0.6, -facing)) * (1 - smooth(0.0, 0.25, facing))
+contour = np.clip((cw - np.abs(sdf_css)) / aa1 + 0.5, 0, 1) * np.clip(cw * 2 / aa1, 0, 1)
+# the lines: tapering to paper on the lit side, except along the last few px of the edge
+light = 1 - d
+opn = 1 - smooth(CUT["paperFrom"], CUT["paperAbove"], light)
+opn = np.maximum(opn, 0.8 * (1 - smooth(CUT["rimPx"] * 0.4, CUT["rimPx"], -sdf_css)))
+wid = opn * np.minimum(0.10 + 0.5 * d, 0.55)
+ink = lines(u, wid * g2, uw)
+ink = np.maximum(ink, lines(u + 0.5, wid * g2, uw) * np.clip((0.6 - g2) / 0.15, 0, 1))
+per = FLOW_PERIOD * display_w / W / rings  # CSS px between the lines
+
+
+def family(deg, period):  # straight lines at an angle, as the shader's lines(dot(css, n) / period)
+    a = np.deg2rad(deg)
+    v = (xx * -np.sin(a) + yy * np.cos(a)) / period
+    return v, fw(v)
+
+
+v3, w3 = family(CUT["sweepAngle"], per)
+sw = 1 - smooth(CUT["sweepBelow"] - 0.1, CUT["sweepBelow"], g2)
+ink = ink * (1 - sw) + lines(v3, wid, w3) * sw
+v2, w2 = family(CUT["hatchAngle"], per * 1.1)
+core = 1 - smooth(CUT["hatchBelow"] - 0.04, CUT["hatchBelow"] + 0.06, light)
+ink = np.maximum(ink, lines(v2, 0.32 * core, w2))
 cover2 = np.clip(0.5 - sdf_css / aa1, 0, 1)
-contour = np.clip((0.625 - np.abs(sdf_css)) / aa1 + 0.5, 0, 1)
-ink = np.maximum(np.maximum(ink, inner2 * 0.85) * cover2, contour) * 0.92
+ink = np.maximum(ink * cover2, contour) * 0.92
 out = np.concatenate([np.broadcast_to(INK, ink.shape + (3,)), ink[..., None]], -1)
 Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA").save(pre + "-engrave.webp", "WEBP", lossless=True, method=6)
 print("ok", Ws, Hs, f"{px:.2f} image px per CSS px, {rings} rings per stored period")
