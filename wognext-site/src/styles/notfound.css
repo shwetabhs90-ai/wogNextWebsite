@@ -1,0 +1,84 @@
+/*
+ * The 404 page (404.html; docs/EGGS.md, A3): a missing plate in the catalogue. The site's paper, tokens and
+ * type, the header's wordmark, an empty plate with registration marks at its corners, one line, one red
+ * button home. No script.
+ */
+@import "@fontsource-variable/instrument-sans/standard.css";
+@import "@fontsource/ibm-plex-mono/latin-400.css";
+@import "@fontsource/ibm-plex-mono/latin-500.css";
+@import "./tokens.css";
+@import "./base.css";
+@import "./grid.css";
+@import "./icons.css";
+@import "./controls.css";
+@import "./header.css";
+@import "./sections.css";
+
+.nf {
+  display: grid;
+  justify-items: center;
+  gap: var(--s-4);
+  padding-block: var(--s-7) var(--section-gap);
+  text-align: center;
+}
+
+.nf-plate {
+  justify-self: stretch;
+  max-width: var(--hero-measure);
+  margin-inline: auto;
+  margin-bottom: var(--s-5);
+  text-align: start;
+}
+
+/* The empty sheet: only the registration marks where its corners would be */
+.nf-sheet {
+  position: relative;
+  aspect-ratio: 5 / 3;
+  margin: var(--s-5);
+}
+
+.nf-mark {
+  position: absolute;
+  width: var(--s-5);
+  height: var(--s-5);
+  border-color: var(--rule-strong);
+  border-style: solid;
+  border-width: 0;
+}
+
+.nf-mark:nth-child(1) {
+  top: 0;
+  left: 0;
+  border-top-width: var(--hairline);
+  border-left-width: var(--hairline);
+}
+
+.nf-mark:nth-child(2) {
+  top: 0;
+  right: 0;
+  border-top-width: var(--hairline);
+  border-right-width: var(--hairline);
+}
+
+.nf-mark:nth-child(3) {
+  bottom: 0;
+  left: 0;
+  border-bottom-width: var(--hairline);
+  border-left-width: var(--hairline);
+}
+
+.nf-mark:nth-child(4) {
+  right: 0;
+  bottom: 0;
+  border-right-width: var(--hairline);
+  border-bottom-width: var(--hairline);
+}
+
+.nf > .h2 {
+  color: var(--ink);
+}
+
+.nf > .lead {
+  max-width: var(--hero-measure);
+  margin-bottom: var(--s-4);
+}

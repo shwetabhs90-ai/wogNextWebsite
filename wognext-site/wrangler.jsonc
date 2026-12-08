@@ -1,5 +1,6 @@
 // Deploys the built site (dist/) as a static Cloudflare Worker at wognext.unlocalhosted.com.
 // Build from a clean copy of a commit, then: npx wrangler@4 deploy
+// The site is one page (sections are #anchors), so an unknown path gets 404.html, not the page.
 {
   "name": "wognext",
   "compatibility_date": "2026-12-01",
@@ -7,6 +8,6 @@
   "routes": [{ "pattern": "wognext.unlocalhosted.com", "custom_domain": true }],
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "404-page"
   }
 }
