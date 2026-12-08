@@ -73,10 +73,10 @@ export const CUT = {
 
 /**
  * The fresco window under the cursor on his arm (hover, fine pointers; the owner: "hovering on the left hand
- * reveals its coloured texture"): 120 CSS px across, where the engraving dissolves into Michelangelo's own
- * paint over the outer 30 % of the radius. It follows on a soft spring, opens over 2 beats, closes over 3.
+ * reveals its coloured texture"): 140 CSS px across, where the engraving dissolves into Michelangelo's own
+ * paint over the outer 40 % of the radius: the lines thin toward the centre over the paint. It follows on a soft spring, opens over 2 beats, closes over 3.
  */
-export const LOUPE = { radius: 60, edge: 0.3, k: 120, c: 22, openMs: 2 * 125, closeMs: 3 * 125 };
+export const LOUPE = { radius: 70, edge: 0.4, k: 120, c: 22, openMs: 2 * 125, closeMs: 3 * 125 };
 
 /** Where the light rests, as shares of his displayed size: above his top-left. */
 export const LIGHT_AT_REST = { x: -0.25, y: -0.35 };
@@ -196,7 +196,9 @@ vec2 adamInk(vec2 css) {
   float light = 1.0 - d;
   float full = clamp(0.10 + 0.5 * d, ${CUT.minWidth.toFixed(2)}, 0.55);
   float wid = mix(${CUT.hairline.toFixed(2)}, full, smoothstep(0.0, ${CUT.hairlineBelow.toFixed(2)}, d));
-  wid *= gate;
+  // the fresco window: toward its centre the lines thin to nothing over the paint (HandsCanvas.tsx draws it)
+  float rk = uLoupe.z * (1.0 - smoothstep(${(LOUPE.radius * (1 - LOUPE.edge)).toFixed(1)}, ${LOUPE.radius.toFixed(1)}, distance(css, uLoupe.xy)));
+  wid *= gate * (1.0 - rk);
   float ink = linesW(u, wid * g, fw);
   ink = max(ink, linesW(u + 0.5, wid * g, fw) * clamp((0.6 - g) / 0.15, 0.0, 1.0));
   // where the rings spread thinnest (the ends of the fingers) they give way to one oblique sweep
@@ -206,7 +208,7 @@ vec2 adamInk(vec2 css) {
   // core shadow: a second set of lines about 55 degrees across the rings
   float a2 = radians(${CUT.hatchAngle.toFixed(1)});
   float core = 1.0 - smoothstep(${(CUT.hatchBelow - 0.04).toFixed(2)}, ${(CUT.hatchBelow + 0.06).toFixed(2)}, light);
-  ink = max(ink, lines(dot(css, vec2(-sin(a2), cos(a2))) / (uPeriod * 1.1), 0.32 * core * gate));
+  ink = max(ink, lines(dot(css, vec2(-sin(a2), cos(a2))) / (uPeriod * 1.1), 0.32 * core * gate * (1.0 - rk)));
   return vec2(max(ink * cover, contour * gate) * 0.92 * inBox, edge * inBox);
 }
 `;

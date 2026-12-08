@@ -209,8 +209,8 @@ vec4 scene(vec2 css, vec2 at) {
   local.x -= (uLean + uLeanA) * pow(alongA, 3.0);
   vec2 adam = vec2(0.0);
   if (local.x > -2.0 && local.y > -2.0 && local.x < uAdamSize.x + 2.0 && local.y < uAdamSize.y + 2.0) adam = adamInk(local);
-  // the fresco window: under the cursor the burin lines fade into Michelangelo's paint, over the outer
-  // ${LOUPE.edge * 100} % of the radius; the paint is the fresco's own colour, lifted a little to sit on the paper
+  // the fresco window: under the cursor the burin lines thin into Michelangelo's paint, over the outer
+  // ${LOUPE.edge * 100} % of the radius; the paint is graded for skin (scripts/fresco-grade.py), lifted a little to sit on the paper
   float rk = 0.0;
   vec4 fresco = vec4(0.0);
   if (uLoupe.z > 0.001 && uColourOk > 0.5) {
@@ -218,9 +218,9 @@ vec4 scene(vec2 css, vec2 at) {
     vec2 fuv = local / uAdamSize;
     if (rk > 0.0 && fuv.x >= 0.0 && fuv.y >= 0.0 && fuv.x <= 1.0 && fuv.y <= 1.0) fresco = texture2D(uColour, fuv);
   }
-  // the lines fade more slowly than the paint comes in, and are drawn over it: in the outer ring the
+  // the lines are drawn over the paint, thinning toward the centre (adamInk): in the outer ring the
   // engraving lies on the painting and dissolves into it
-  float a = adam.x * (1.0 - rk * rk);
+  float a = adam.x;
   float pa = fresco.a * rk;
   vec3 paint = mix(fresco.rgb / max(fresco.a, 1e-3), vec3(1.0), 0.06) * uPaper;
   float behind = waveBehind(at);
