@@ -162,3 +162,42 @@
 .wl[data-lit="prioritise"] [data-pusher-lit] .wl-lit-part > .iso-edge {
   stroke: var(--signal-hover);
 }
+
+/* The card on phones: one station framed from the same drawing, its cut sides fading out, and the
+   hint and readout on their own lines. */
+.wl-card > .figure-corners:last-child {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .wl {
+    overflow: hidden;
+  }
+
+  /* The line runs on past the frame: its cut sides fade into the plate. */
+  .wl::before,
+  .wl::after {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--s-6);
+    background: linear-gradient(to right, var(--plate), transparent);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .wl::after {
+    inset: 0 0 0 auto;
+    background: linear-gradient(to left, var(--plate), transparent);
+  }
+
+  .wl .iso-svg {
+    overflow: hidden;
+  }
+
+  .wl-card > .figure-corners:last-child {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--s-2);
+  }
+}

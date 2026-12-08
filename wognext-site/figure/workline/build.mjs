@@ -336,8 +336,8 @@ function lanes() {
   for (let rank = 1; rank <= 6; rank++) frontPusher(rank);
 }
 
-const clipOf = (id, x0, x1, y0, y1, z0, z1) =>
-  `<clipPath id="${id}"><path d="${k.pathOf(G.hullOf(k.boxCorners(plan(x0, x1, y0, y1, 0), z0, z1).map(at)), true)}"/></clipPath>`;
+const clipOf = (id, x0, x1, y0, y1, z0, z1, hold = false) =>
+  `<clipPath id="${id}"><path${hold ? ' data-hold=""' : ""} d="${k.pathOf(G.hullOf(k.boxCorners(plan(x0, x1, y0, y1, 0), z0, z1).map(at)), true)}"/></clipPath>`;
 
 /** A pneumatic pusher: a pedestal, a cylinder along y, and a rod with a plate the page moves along y. */
 function pusher(rank, side) {
@@ -373,8 +373,9 @@ function pusher(rank, side) {
   const rodPaths = G.solidOf([[0, rod], [90, rod]], Fr, P, { steps: 12 });
   shapes.push(rec(A.solid(ALONG_Y(x, front ? p1 : b1, z), [[0, rod], [front ? b0 - p1 + 6 : p0 - b1, rod]], { name: `${owner}.rod`, owner })));
   const clipId = `wl-rod-${side}-${rank}`;
-  const clip = front ? clipOf(clipId, x - 10, x + 10, -140, b1 - 0.5, z - 6, z + 6) : clipOf(clipId, x - 10, x + 10, b1 + 0.5, 140, z - 6, z + 6);
-  const rodSvg = `${clip}<g clip-path="url(#${clipId})"><g data-hold="">${S(rodPaths, { tone: "mid", lit: true, className: "wl-lit-part" })}</g></g>`;
+  // The clip stays where the gland is while the rod moves: the page holds its path still.
+  const clip = front ? clipOf(clipId, x - 10, x + 10, -140, b0 + 4, z - 6, z + 6, true) : clipOf(clipId, x - 10, x + 10, b1 + 0.5, 140, z - 6, z + 6, true);
+  const rodSvg = `${clip}<g clip-path="url(#${clipId})">${S(rodPaths, { tone: "mid", lit: true, className: "wl-lit-part" })}</g>`;
   const moving = `<g data-part="push-${side}-${rank}">${front ? plateSvg + rodSvg : rodSvg + plateSvg}</g>`;
   // Painted: foot, pedestal, then (front) the plate and rod behind the body, or (back) the body then
   // the rod and plate in front of it. A back pusher's base goes behind the lane deck; its rod and plate
@@ -512,7 +513,7 @@ function sustain() {
     layer: "mid",
     bevel: 0.8,
     inner: L(k.sideSeam(pl, 6.5, P, 3), { tone: "faint" }),
-    extra: L(k.planOutline(k.insetPlan(pl, 5), 10, P, 3), { tone: "faint" }) + L(k.corners(pl, 13).map(([px, py]) => k.ring(px, py, 2.2, 10, P, 14)).join(""), { tone: "lo" }) + D(k.corners(pl, 13).map(([px, py]) => at([px, py, 10])), { size: 0.55 }),
+    extra: L(k.planOutline(k.insetPlan(pl, 5), 10, P, 3), { tone: "faint" }) + L(k.corners(pl, 13).map(([px, py]) => k.ring(px, py, 2.2, 10, P, 14)).join(""), { tone: "lo" }) + D(k.corners(pl, 13).map(([px, py]) => at([px, py, 10])), { size: 0.55 }) + `<g data-slot="counter"></g>`,
   });
 }
 
@@ -520,7 +521,7 @@ function sustain() {
 // The end of the line: an output rack of two bays, one in front of the belt and one behind, each
 // stacking three fitted trays between four corner guides, filled by a gantry whose gripper picks each
 // tray off the belt end.
-export const OUT = { x: LINE.out, guideTop: 64, gantryZ: 150, post: 4 };
+const OUT = W.OUT;
 function output() {
   const x = OUT.x;
   const { w, d } = W.TRAY_PLAN;
@@ -561,20 +562,7 @@ function output() {
     rec(A.slab(plan(x - jawX - 2, x - jawX, g.y - 4, g.y + 4, 0.4), g.z, head - g.z, { name: "gantry.jaw.far", owner: "gantry.carriage" }, 2)),
     rec(A.slab(plan(x + jawX, x + jawX + 2, g.y - 4, g.y + 4, 0.4), g.z, head - g.z, { name: "gantry.jaw.near", owner: "gantry.carriage" }, 2)),
   ];
-  put("gantry.carriage", [x, g.y, OUT.gantryZ - 3], `<g data-part="carriage">${parts.join("")}<g data-part="gripper">${gripperSvg(x, g.y, g.z, 1)}</g></g>`, gripShapes, { layer: "top", bias: 2 });
-}
-
-/** The gripper: a rod down from the carriage, a head, and two jaws that close on the pallet's ends. */
-export function gripperSvg(x, y, z, open) {
-  const top = OUT.gantryZ - 6;
-  const head = z + 40;
-  const jawX = W.TRAY_PLAN.w / 2 + 1.5 + open * 4;
-  return [
-    S(k.cylinder(x, y, 1.8, head + 4, top - head - 4, P, 14), { tone: "mid", crease: "none" }),
-    S(k.slabOf(plan(x - jawX - 2, x + jawX + 2, y - 5, y + 5, 1), head, 4, P, 3, 0.4), { tone: "mid" }),
-    S(k.slabOf(plan(x - jawX - 2, x - jawX, y - 4, y + 4, 0.4), z, head - z, P, 2), { tone: "mid" }),
-    S(k.slabOf(plan(x + jawX, x + jawX + 2, y - 4, y + 4, 0.4), z, head - z, P, 2), { tone: "mid" }),
-  ].join("");
+  put("gantry.carriage", [x, g.y, OUT.gantryZ - 3], `<g data-part="carriage">${parts.join("")}<g data-part="gripper">${W.gripperSvg(x, g.y, g.z, 1)}</g></g>`, gripShapes, { layer: "top", bias: 2 });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -616,13 +604,7 @@ R.items.forEach((item, index) => (item.key = index));
 
 const ITEM = (item) => `<g class="it" data-name="${item.name}">${item.svg}</g>`;
 const BELT_CLIP = `<clipPath id="wl-belt-clip"><path d="${k.pathOf(k.roundedPlan(plan(W.BELT.x0, W.BELT.x1, W.BELT.y0, W.BELT.y1, 0), 1).map(([x, y]) => at([x, y, BT])), true)}"/></clipPath>`;
-const SEAM = 62;
-const seamPath = (offset) => {
-  const seams = [];
-  for (let x = W.BELT.x0 + (((offset % SEAM) + SEAM) % SEAM); x < W.BELT.x1; x += SEAM) seams.push(k.segment([x, W.BELT.y0, BT], [x, W.BELT.y1, BT], P));
-  return seams.join("");
-};
-const seamLayer = `${BELT_CLIP}<g clip-path="url(#wl-belt-clip)"><path class="iso-line" data-tone="faint" data-part="seams" d="${seamPath(SEAM / 2)}"/></g>`;
+const seamLayer = `${BELT_CLIP}<g clip-path="url(#wl-belt-clip)"><path class="iso-line" data-tone="faint" data-part="seams" d="${W.seamD(W.SEAM / 2)}"/></g>`;
 
 function layers(slots = {}) {
   const out = [`<path class="iso-halo" d="${k.haloOf(W.BENCH, -W.BENCH_H - W.FOOT_H, W.BENCH_H, P)}"/>`];
@@ -687,7 +669,6 @@ const art = `// Generated by figure/workline/build.mjs. Do not edit by hand.
 export const WORKLINE_SVG = ${JSON.stringify(minify(svgOf({})))};
 export const ARCH = ${JSON.stringify(ARCH)} as const;
 export const GAUGE = ${JSON.stringify(GAUGE)} as const;
-export const SEAM = ${SEAM};
 export const PRESS = ${JSON.stringify(PRESS)} as const;
 export const ADOPT = ${JSON.stringify(ADOPT)} as const;
 export const OUT = ${JSON.stringify(OUT)} as const;

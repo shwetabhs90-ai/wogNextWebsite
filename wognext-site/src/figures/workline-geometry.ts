@@ -5,10 +5,8 @@
 // y across it (+y toward the viewer), z up. Every position a moving part passes through comes from
 // workline.model.ts.
 import * as k from "./workline-kit.ts";
+import { CAMERA } from "./camera.ts";
 import { LINE, TRAY, stackHeight, type Task } from "../workline.model.ts";
-
-/** The one camera every anatomy drawing on the page shares: the long side along x shows at 55°. */
-export const CAMERA = { azimuth: 55, elevation: 30 } as const;
 
 export const WIDTH = 1200;
 export const HEIGHT = 620;
@@ -238,3 +236,66 @@ export function slotOf(p: { u: number; v: number }): string {
   if (p.v > 30) return "stack-front";
   return "belt";
 }
+
+// ---------- Parts the page moves ----------
+
+/** The belt's seams on its top run, `offset` units along (they repeat every SEAM). */
+export const SEAM = 62;
+export function seamD(offset: number): string {
+  const seams: string[] = [];
+  const start = BELT.x0 + (((offset % SEAM) + SEAM) % SEAM);
+  for (let x = start; x < BELT.x1; x += SEAM) seams.push(k.segment([x, BELT.y0, BELT.z], [x, BELT.y1, BELT.z], P));
+  return seams.join("");
+}
+
+/** The output gantry: its beam height, and where the guides of its two bays stop. */
+export const OUT = { x: LINE.out, guideTop: 64, gantryZ: 150, post: 4 } as const;
+
+/** The gripper under the gantry's carriage: a rod, a head, and two jaws `open` (0..1) on the pallet's ends. */
+export function gripperSvg(x: number, y: number, z: number, open: number): string {
+  const top = OUT.gantryZ - 6;
+  const head = z + 40;
+  const jawX = TRAY_PLAN.w / 2 + 1.5 + open * 4;
+  return [
+    S(k.cylinder(x, y, 1.8, head + 4, top - head - 4, P, 14), { tone: "mid", crease: "none" }),
+    S(k.slabOf(plan(x - jawX - 2, x + jawX + 2, y - 5, y + 5, 1), head, 4, P, 3, 0.4), { tone: "mid" }),
+    S(k.slabOf(plan(x - jawX - 2, x - jawX, y - 4, y + 4, 0.4), z, head - z, P, 2), { tone: "mid" }),
+    S(k.slabOf(plan(x + jawX, x + jawX + 2, y - 4, y + 4, 0.4), z, head - z, P, 2), { tone: "mid" }),
+  ].join("");
+}
+
+// ---------- Framings ----------
+
+export type Box3 = { x0: number; x1: number; y0: number; y1: number; z0: number; z1: number };
+
+/** The viewBox that frames a world box, padded, at the figure's own camera (so strokes match). */
+export function frameOf(b: Box3, pad = 10, aspect?: number): [number, number, number, number] {
+  const pts = k.boxCorners(plan(b.x0, b.x1, b.y0, b.y1, 0), b.z0, b.z1).map(at);
+  let x0 = Math.min(...pts.map((p) => p[0])) - pad;
+  let x1 = Math.max(...pts.map((p) => p[0])) + pad;
+  let y0 = Math.min(...pts.map((p) => p[1])) - pad;
+  let y1 = Math.max(...pts.map((p) => p[1])) + pad;
+  if (aspect) {
+    // Grow the short side about the centre until the box has the card's aspect (width / height).
+    const w = x1 - x0;
+    const h = y1 - y0;
+    if (w / h < aspect) {
+      const grow = (h * aspect - w) / 2;
+      x0 -= grow;
+      x1 += grow;
+    } else {
+      const grow = (w / aspect - h) / 2;
+      y0 -= grow;
+      y1 += grow;
+    }
+  }
+  return [f2(x0), f2(y0), f2(x1 - x0), f2(y1 - y0)];
+}
+
+/** Each step's station on its own, for phones: the parts of the line that do that step. */
+export const STATION_BOX: Record<"discover" | "prioritise" | "build" | "sustain", Box3> = {
+  discover: { x0: 166, x1: 262, y0: -56, y1: 72, z0: 0, z1: 132 },
+  prioritise: { x0: 300, x1: 640, y0: -132, y1: 90, z0: 0, z1: 84 },
+  build: { x0: 690, x1: 790, y0: -110, y1: 30, z0: 20, z1: 154 },
+  sustain: { x0: 776, x1: 1000, y0: -128, y1: 104, z0: 0, z1: 120 },
+};

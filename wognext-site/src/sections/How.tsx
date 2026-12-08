@@ -3,15 +3,23 @@ import { ButtonLink } from "../components/Button";
 import { Section } from "../components/Section";
 import { HOW, PLAN_HREF, PLAN_LABEL } from "../content";
 import { WorkLine } from "../figures/WorkLine";
-import { RANKED, TASKS, TOTAL_NOW, TOTAL_SAVED, saved } from "../workline.model";
+import { RANKED, TASKS, TOTAL_NOW, TOTAL_SAVED, rankOf, saved } from "../workline.model";
+
+/** The ranked table's two extra columns (DIRECTION.md, How it works, step 02). */
+const RANK_LABELS = { rank: "Rank", setup: "Setup" } as const;
 
 const TOUR_MS = 6000;
 
-/** The step tabs drive the work line; a tour moves on every 6 s until someone picks a step. */
+/**
+ * The step tabs drive the work line; a tour moves on every 6 s until someone picks a step, and waits
+ * while the pointer or focus is inside the panel (someone is reading it).
+ */
 function useSteps(count: number) {
   const [step, setStep] = useState(0);
   const [touched, setTouched] = useState(false);
+  const [picked, setPicked] = useState(0);
   const [visible, setVisible] = useState(false);
+  const [reading, setReading] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -24,16 +32,24 @@ function useSteps(count: number) {
 
   useEffect(() => {
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (touched || !visible || still) return;
+    if (touched || !visible || still || reading) return;
     const id = window.setInterval(() => setStep((s) => (s + 1) % count), TOUR_MS);
     return () => window.clearInterval(id);
-  }, [touched, visible, count]);
+  }, [touched, visible, count, reading]);
 
   const pick = (i: number) => {
     setTouched(true);
+    setPicked((n) => n + 1);
     setStep(((i % count) + count) % count);
   };
-  return { step, pick, ref };
+  /** Handlers for the panel: while someone is in it, the tour waits. */
+  const hold = {
+    onPointerEnter: () => setReading(true),
+    onPointerLeave: () => setReading(false),
+    onFocus: () => setReading(true),
+    onBlur: () => setReading(false),
+  };
+  return { step, picked, pick, hold, ref };
 }
 
 function StepTable({ kind }: { kind: "map" | "ranked" }) {
@@ -68,24 +84,30 @@ function StepTable({ kind }: { kind: "map" | "ranked" }) {
     <table className="step-table">
       <thead>
         <tr>
+          <th className="label num">{RANK_LABELS.rank}</th>
           <th className="label">{t.task}</th>
           <th className="label num">{t.saved}</th>
           <th className="label">{t.tool}</th>
+          <th className="label">{RANK_LABELS.setup}</th>
         </tr>
       </thead>
       <tbody>
         {RANKED.map((task) => (
           <tr key={task.name}>
+            <td className="number num">{rankOf(task)}</td>
             <td>{task.name}</td>
             <td className="number num">{saved(task)}</td>
             <td className="step-tool">{task.tool}</td>
+            <td className="step-tool">{task.setup}</td>
           </tr>
         ))}
       </tbody>
       <tfoot>
         <tr>
+          <td />
           <td className="label">{t.total}</td>
           <td className="number num">{TOTAL_SAVED}</td>
+          <td />
           <td />
         </tr>
       </tfoot>
@@ -94,7 +116,7 @@ function StepTable({ kind }: { kind: "map" | "ranked" }) {
 }
 
 export function How() {
-  const { step, pick, ref } = useSteps(HOW.steps.length);
+  const { step, picked, pick, hold, ref } = useSteps(HOW.steps.length);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const current = HOW.steps[step];
 
@@ -140,9 +162,9 @@ export function How() {
           ))}
         </div>
 
-        <WorkLine step={step} fig={HOW.fig.n} title={HOW.fig.name} hint={HOW.fig.hint} />
+        <WorkLine step={step} picked={picked} fig={HOW.fig.n} title={HOW.fig.name} hint={HOW.fig.hint} />
 
-        <div className="step-panel" role="tabpanel" id="step-panel" aria-labelledby={`step-tab-${step}`}>
+        <div className="step-panel" role="tabpanel" id="step-panel" aria-labelledby={`step-tab-${step}`} {...hold}>
           <div className="step-cols">
             <div className="step-col">
               <h3 className="label">{HOW.doLabel}</h3>
