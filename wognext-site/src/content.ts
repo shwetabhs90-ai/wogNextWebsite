@@ -107,6 +107,9 @@ export const HOW = {
   getLabel: "What you get",
   note: "Example: a 25-person finance and operations team. The numbers are illustrative; step 01 finds yours.",
   fig: { n: 5, name: "The work line", hint: "Pick a step, or let it run" },
+  // EE5: FIG. 5's drive knob: its name for keyboards and screen readers, and the hint for each belt
+  // speed it sets (1×, 2×, held), shown for a moment after a turn.
+  belt: { label: "Belt speed", states: ["Belt 1×", "Belt 2×", "Belt held"] },
   steps: [
     {
       n: "01",
@@ -221,7 +224,8 @@ export const CONTACT = {
     { n: "03", text: "If the plan fits, we set up a call to shape it around your people and tools." },
   ],
   // The form is printed as a brief: its top row, then the fields numbered like the steps
-  brief: "Brief Nº 001 · WogNext",
+  brief: "Brief Nº {n} · WogNext", // {n}: this visitor's brief number, 001 on a first visit
+  drafted: "Drafted", // stamped beside the date once a brief with something in it is sent
   briefName: "Your brief",
   fields: {
     name: "Your name",

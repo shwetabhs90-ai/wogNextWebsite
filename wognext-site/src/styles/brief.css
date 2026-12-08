@@ -27,7 +27,48 @@
   margin-top: var(--field-gap);
 }
 
-.brief > .brief-pair {
+.brief > /* The brief's number turns over like a counter's drum when a fresh sheet starts (2 beats) */
+.brief-no {
+  display: inline-flex;
+  overflow: clip;
+}
+
+@keyframes brief-no-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+.motion .brief-no-digits[data-rolled] {
+  animation: brief-no-in var(--dur-grow) var(--ease-out);
+}
+
+/* "Drafted": a hairline stamp beside the date, pressed on in one beat once a brief is sent */
+.brief-dated {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--s-3);
+}
+
+.brief-stamp {
+  padding-inline: var(--s-1);
+  border: var(--hairline) solid var(--ink-2);
+  border-radius: var(--radius);
+  color: var(--ink-2);
+}
+
+@keyframes stamp-on {
+  from {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+}
+
+.motion .brief-stamp {
+  animation: stamp-on var(--dur) var(--ease-out);
+}
+
+.brief-pair {
   margin-top: var(--s-6);
 }
 

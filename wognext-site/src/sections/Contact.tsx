@@ -25,6 +25,25 @@ function printedToday() {
   return { iso, text: `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}` };
 }
 
+/* The brief's number: which brief this is for this visitor, 1 on a first visit. Kept in the browser as a
+   bare integer (nothing about the visitor); where storage is refused it simply stays 1. */
+const BRIEF_KEY = "wognext.brief";
+function readBriefNo() {
+  try {
+    const n = Number.parseInt(localStorage.getItem(BRIEF_KEY) ?? "", 10);
+    return Number.isInteger(n) && n > 0 && n < 1000 ? n : 1;
+  } catch {
+    return 1;
+  }
+}
+function storeBriefNo(n: number) {
+  try {
+    localStorage.setItem(BRIEF_KEY, String(n));
+  } catch {
+    /* private mode or storage off: the number just doesn't carry over */
+  }
+}
+
 function compose(f: Brief) {
   const who = f.company ? `${f.name || "Someone"} at ${f.company}` : f.name || "the WogNext site";
   const subject = `Enquiry from ${who}`;
@@ -49,6 +68,11 @@ export function Contact({ draft }: Props) {
   const [nextList, nextArrival] = useArrival<HTMLOListElement>();
   const [form, setForm] = useState<Brief>({ name: "", company: "", interest: [], message: "" });
   const [today] = useState(printedToday);
+  // A send with something in it stamps this brief "Drafted"; coming back to the page from the mail app
+  // turns a fresh sheet, the number rolling up by one.
+  const [briefNo, setBriefNo] = useState(() => (typeof window === "undefined" ? 1 : readBriefNo()));
+  const [drafted, setDrafted] = useState(false);
+  const [rolled, setRolled] = useState(false);
   const [sent, setSent] = useState<keyof typeof CONTACT.sent | null>(null);
   const [fromCalc, setFromCalc] = useState(false);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "manual">("idle");
@@ -134,7 +158,35 @@ export function Contact({ draft }: Props) {
     }
     setGuard(false);
     setSent(way);
+    if (!empty) {
+      setDrafted(true);
+      storeBriefNo(briefNo + 1);
+    }
   };
+  useEffect(() => {
+    if (!drafted) return;
+    let away = false;
+    const leave = () => {
+      if (document.visibilityState === "hidden" || !document.hasFocus()) away = true;
+    };
+    const back = () => {
+      if (!away || document.visibilityState !== "visible") return;
+      setBriefNo((n) => n + 1);
+      setRolled(true);
+      setDrafted(false);
+    };
+    document.addEventListener("visibilitychange", leave);
+    window.addEventListener("blur", leave);
+    document.addEventListener("visibilitychange", back);
+    window.addEventListener("focus", back);
+    return () => {
+      document.removeEventListener("visibilitychange", leave);
+      window.removeEventListener("blur", leave);
+      document.removeEventListener("visibilitychange", back);
+      window.removeEventListener("focus", back);
+    };
+  }, [drafted]);
+  const [briefBefore, briefAfter] = CONTACT.brief.split("{n}");
   useEffect(() => () => window.clearTimeout(guardTimer.current), []);
 
   // Copy the address; where the clipboard is refused, select it so the visitor can copy it by hand.
@@ -214,8 +266,19 @@ export function Contact({ draft }: Props) {
         {/* The brief: a form printed on the paper, framed by a double hairline (DIRECTION.md, Contact) */}
         <form className="brief cap-aligned" aria-label={CONTACT.briefName} onSubmit={(e) => e.preventDefault()}>
           <div className="label brief-top">
-            <span>{CONTACT.brief}</span>
-            <time dateTime={today.iso}>{today.text}</time>
+            <span>
+              {briefBefore}
+              <span className="brief-no">
+                <span key={briefNo} className="brief-no-digits" data-rolled={rolled || undefined}>
+                  {String(briefNo).padStart(3, "0")}
+                </span>
+              </span>
+              {briefAfter}
+            </span>
+            <span className="brief-dated">
+              {drafted && <span className="brief-stamp">{CONTACT.drafted}</span>}
+              <time dateTime={today.iso}>{today.text}</time>
+            </span>
           </div>
 
           <div className="brief-pair">
