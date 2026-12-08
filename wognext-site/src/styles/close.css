@@ -39,6 +39,11 @@
   stroke: var(--signal-hover);
 }
 
+/* While the jaws are shut the readout is red too: the gap is closed. */
+.cl-card:has(.cl[data-shut]) .figure-value {
+  color: var(--signal);
+}
+
 /* The slider: fully open (--cl-x, --cl-y, set from the drawing) to shut. It follows the scroll for
    70 % of the range and closes the last 15 % of its travel on --ease-out. */
 @keyframes cl-close {
