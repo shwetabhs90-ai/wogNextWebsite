@@ -291,3 +291,13 @@
 .wl[data-lit="sustain"] .hc-barrel .iso-shade {
   fill: var(--signal-hover);
 }
+
+/* Station 1's emitter: a line along the scan bar's lower edge, red only while Discover is selected. */
+.wl .wl-emitter {
+  transition: stroke var(--dur) var(--ease);
+}
+
+.wl[data-lit="discover"] .wl-emitter {
+  stroke: var(--signal);
+  stroke-width: calc(var(--hairline-stroke) * 2px);
+}

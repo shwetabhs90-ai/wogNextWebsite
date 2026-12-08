@@ -12,11 +12,11 @@ export const WIDTH = 1200;
 export const HEIGHT = 620;
 
 // ---------- The world ----------
-export const BENCH = { x: 0, y: -132, w: 1124, d: 236, r: 10 };
+export const BENCH = { x: 0, y: -132, w: 950, d: 236, r: 10 };
 export const BENCH_H = 14;
 export const FOOT_H = 6;
 
-export const BELT = { x0: 56, x1: 986, y0: -24, y1: 32, z: LINE.beltTop };
+export const BELT = { x0: 50, x1: 810, y0: -24, y1: 32, z: LINE.beltTop };
 export const FRAME = { back: -31, front: 35, t: 4, z0: 8, z1: 22 };
 export const DRUM_R = 10.5;
 export const DRUM_Z = LINE.beltTop - 2 - DRUM_R; // the belt (2 thick) runs on the drums' tops
@@ -34,10 +34,10 @@ export const CART = { x0: 13.2, x1: 20.8, y0: -13.6, y1: -4.4, h: 13 };
 export const P = k.fitProjection(
   [
     ...k.boxCorners(BENCH, -BENCH_H - FOOT_H, 0),
-    [724, -100, 168], // the press head
-    [214, -46, 132], // the arch
-    [936, 64, LINE.beltTop + 170], // the output stack's guides
-    [470, -128, 40],
+    [LINE.press + 17, -100, 168], // the press head
+    [LINE.scan, -46, 132], // the arch
+    [LINE.out, 64, 160], // the output gantry
+    [400, -128, 40],
   ],
   WIDTH,
   HEIGHT,
@@ -294,8 +294,8 @@ export function frameOf(b: Box3, pad = 10, aspect?: number): [number, number, nu
 
 /** Each step's station on its own, for phones: the parts of the line that do that step. */
 export const STATION_BOX: Record<"discover" | "prioritise" | "build" | "sustain", Box3> = {
-  discover: { x0: 166, x1: 262, y0: -56, y1: 72, z0: 0, z1: 132 },
-  prioritise: { x0: 300, x1: 640, y0: -132, y1: 90, z0: 0, z1: 84 },
-  build: { x0: 690, x1: 790, y0: -110, y1: 30, z0: 20, z1: 154 },
-  sustain: { x0: 776, x1: 1000, y0: -128, y1: 104, z0: 0, z1: 120 },
+  discover: { x0: 140, x1: 236, y0: -56, y1: 72, z0: 0, z1: 132 },
+  prioritise: { x0: 228, x1: 570, y0: -132, y1: 90, z0: 0, z1: 84 },
+  build: { x0: 566, x1: 666, y0: -110, y1: 30, z0: 20, z1: 154 },
+  sustain: { x0: 650, x1: 945, y0: -128, y1: 104, z0: 0, z1: 120 },
 };

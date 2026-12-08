@@ -76,13 +76,13 @@ export const LINE = {
   outV: [66, -64] as const, // the output rack's two bays: in front of the belt and behind it
   speed: 104, // belt speed, units a second
   ramp: 0.22, // seconds a tray takes to come up to belt speed or stop
-  spawn: 116, // where a tray waits inside the in-feed hood
-  scan: 214, // station 1, under the arch
-  lane0: 330, // the centre of the lane for rank 6; rank 1 is the far right lane
+  spawn: 100, // where a tray waits inside the in-feed hood
+  scan: 188, // station 1, under the arch
+  lane0: 258, // the centre of the lane for rank 6; rank 1 is the far right lane
   laneStep: 56,
-  press: 724, // station 3, under the ram
-  eye: 812, // station 4, the light gate that counts each tray
-  out: 936, // the end of the belt, where the output lift picks each tray up
+  press: 600, // station 3, under the ram
+  eye: 680, // station 4, the light gate that counts each tray
+  out: 760, // the end of the belt, where the output gantry picks each tray up
 } as const;
 
 /** The u of the lane for rank 1 to 6: rank 1 sits nearest the press, so it leaves first. */

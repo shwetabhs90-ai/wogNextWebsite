@@ -4,13 +4,11 @@ import { Section } from "../components/Section";
 import { HOW, PLAN_HREF, PLAN_LABEL } from "../content";
 import { WorkLineFrame } from "../figures/workline-frame";
 import { useNear } from "../figures/workline-near";
+import "./how.css";
 import { RANKED, READOUT, STATIONS, TASKS, TOTAL_NOW, TOTAL_SAVED, rankOf, saved, trayAtStation } from "../workline.model";
 
 // The work line and its drawing load as How it works nears view; until then its card holds the space.
 const WorkLine = lazy(() => import("../figures/WorkLine").then((m) => ({ default: m.WorkLine })));
-
-/** The ranked table's two extra columns (DIRECTION.md, How it works, step 02). */
-const RANK_LABELS = { rank: "Rank", setup: "Setup" } as const;
 
 const TOUR_MS = 6000;
 
@@ -70,7 +68,7 @@ function StepTable({ kind }: { kind: "map" | "ranked" }) {
         <tbody>
           {TASKS.map((task) => (
             <tr key={task.name}>
-              <td>{task.name}</td>
+              <td className="step-task">{task.name}</td>
               <td className="number num">{task.now}</td>
             </tr>
           ))}
@@ -88,18 +86,18 @@ function StepTable({ kind }: { kind: "map" | "ranked" }) {
     <table className="step-table">
       <thead>
         <tr>
-          <th className="label num">{RANK_LABELS.rank}</th>
+          <th className="label num">{t.rank}</th>
           <th className="label">{t.task}</th>
           <th className="label num">{t.saved}</th>
           <th className="label">{t.tool}</th>
-          <th className="label">{RANK_LABELS.setup}</th>
+          <th className="label">{t.setup}</th>
         </tr>
       </thead>
       <tbody>
         {RANKED.map((task) => (
           <tr key={task.name}>
             <td className="number num">{rankOf(task)}</td>
-            <td>{task.name}</td>
+            <td className="step-task">{task.name}</td>
             <td className="number num">{saved(task)}</td>
             <td className="step-tool">{task.tool}</td>
             <td className="step-tool">{task.setup}</td>

@@ -7,6 +7,9 @@ import { DWELL, LINE, TOOLS, TRAYS, ease, type TrayPlan } from "../workline.mode
 /** The press: where the ram's chuck rests and where its magazine sits (the build draws it to these). */
 export const PRESS_AT = { x: LINE.press + 17, y: LINE.beltV - 9, magZ: 90, pitch: 10, chuckRest: 107 } as const;
 
+/** The scan bar's sweep along x, relative to the arch: over the paper, short of the tag magazine. */
+export const SWEEP = { from: -24, to: 2 } as const;
+
 export const toolIndex = (tray: TrayPlan) => TOOLS.indexOf(tray.task.tool);
 export const byPress = [...TRAYS].sort((a, b) => a.at.press - b.at.press);
 
@@ -16,12 +19,14 @@ export const pocketOffset = (index: number) => -(index - (TOOLS.length - 1) / 2)
 /** Where each moving part of the machine is at loop time t. */
 export function scene(t: number) {
   // The scan carriage sweeps over the tray under the arch and back to its stop.
-  let sweep = -22;
+  // It sweeps over the paper stack only (on the tray's left), clear of the tag magazine on its right.
+  let sweep: number = SWEEP.from;
   let reading = 0;
   for (const tray of TRAYS) {
     const s = t - tray.at.scan;
     if (s < 0 || s > DWELL.scan + 0.6) continue;
-    sweep = s < 0.9 ? -22 + 44 * ease(s / 0.9) : -22 + 44 * (1 - ease((s - 0.9) / 0.6));
+    const span = SWEEP.to - SWEEP.from;
+    sweep = s < 0.9 ? SWEEP.from + span * ease(s / 0.9) : SWEEP.from + span * (1 - ease((s - 0.9) / 0.6));
     const up = ease(s / 0.5);
     const down = s > DWELL.scan ? 1 - ease((s - DWELL.scan) / 0.5) : 1;
     reading = tray.task.now * up * down;

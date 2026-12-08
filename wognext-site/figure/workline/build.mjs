@@ -84,12 +84,12 @@ function bench() {
   put("stand.bench", [B.x + B.w / 2, B.y + B.d / 2, z0], S(k.slabOf(B, z0, W.BENCH_H, P, 10, 1.6), { tone: "mid", inner: L(seam, { tone: "faint" }) }) + top.join(""), [slab], { bias: -5000 });
 
   // The ruler strip along the front edge, ticked every 4 with a major every 5th.
-  const strip = plan(226, 880, B.y + B.d - 17, B.y + B.d - 9, 1);
+  const strip = plan(196, 716, B.y + B.d - 17, B.y + B.d - 9, 1);
   const ticks = k.topTicks(strip.x + 4, strip.x + strip.w - 4, 4, 5, strip.y + 0.8, 0.7, [2, 3.8], P);
   box("bench.ruler", strip, 0, 0.7, { tone: "lo", crease: "none" }, { bevel: 0, extra: L(ticks.minor, { tone: "lo" }) + L(ticks.major, { tone: "mid" }) + D([at([strip.x + 2, strip.y + 4, 0.7]), at([strip.x + strip.w - 2, strip.y + 4, 0.7])], { size: 0.45 }), bias: -4000 });
 
   // The label plate at the left end, WOGNEXT engraved: the figure's one word.
-  const label = plan(112, 204, B.y + B.d - 34, B.y + B.d - 14, 1.4);
+  const label = plan(78, 170, B.y + B.d - 34, B.y + B.d - 14, 1.4);
   const lz = 1;
   const engraved = k.faceTextSvg(k.topMatrix([label.x + 9, label.y + 13.6], lz, P, "x"), "WOGNEXT", { size: 9.5, tone: "mid" });
   const labelScrews = [[label.x + 4, label.y + label.d / 2], [label.x + label.w - 4, label.y + label.d / 2]];
@@ -107,7 +107,7 @@ function bench() {
 // ---------------------------------------------------------------------------------------------
 // The conveyor: two side frames on leg brackets, end drums on bearing blocks, a flat belt with
 // seams that run, a tensioner at the far end and a drive motor with a knurled knob at the near end.
-const LEGS_X = [86, 300, 520, 700, 950];
+const LEGS_X = [92, 250, 420, 590, 720];
 function conveyor() {
   const { x0, x1, y0, y1 } = W.BELT;
   const F = W.FRAME;
@@ -196,7 +196,7 @@ function conveyor() {
 // ---------------------------------------------------------------------------------------------
 // The in-feed hood at the near end: a sheet-metal hood over the belt that the week's trays come out
 // of. Its back and near panels sit behind the trays; its roof and front panel cover them.
-const HOOD = { x0: 80, x1: 162, y0: -46, y1: 54, z1: 100 };
+const HOOD = { x0: 66, x1: 140, y0: -46, y1: 54, z1: 100 };
 function hood() {
   const { x0, x1, y0, y1, z1 } = HOOD;
   const t = 2.4;
@@ -227,10 +227,19 @@ function hood() {
     extra: vent + D([at([x0 + 15, y1 + 1, dz1 - 3]), at([x1 - 15, y1 + 1, dz1 - 3]), at([x0 + 15, y1 + 1, dz0 + 3]), at([x1 - 15, y1 + 1, dz0 + 3])], { size: 0.45, tone: "mid" }),
   });
   for (const hz of [dz0 + 10, dz1 - 22]) post(`hood.hinge.${hz}`, x0 + 12, y1 + 1.4, 1.4, hz, 12, { tone: "mid", crease: "none" }, { layer: "front", owner: "hood.door" });
-  box("hood.latch", plan(x1 - 18, x1 - 14, y1 + 1, y1 + 4, 0.6), (dz0 + dz1) / 2 - 6, 12, { tone: "mid" }, { layer: "front", bevel: 0.3, owner: "hood.door" });
+  for (const lz of [dz0 + 12, dz1 - 22]) box(`hood.latch.${lz}`, plan(x1 - 18, x1 - 14, y1 + 1, y1 + 4, 0.6), lz, 10, { tone: "mid" }, { layer: "front", bevel: 0.3, owner: "hood.door", extra: D([at([x1 - 16, y1 + 4, lz + 5])], { size: 0.45, tone: "mid" }) });
+  // A status lamp on the roof's back corner: a base and a lens.
+  post("hood.lamp.base", x1 - 12, y0 + 12, 4, z1 + 2.4, 3, { tone: "mid" }, { layer: "front", owner: "hood.lamp" });
+  post("hood.lamp.lens", x1 - 12, y0 + 12, 2.8, z1 + 5.4, 4, { tone: "hi" }, { layer: "front", owner: "hood.lamp", inner: L(k.sideArc(x1 - 12, y0 + 12, 2.8, z1 + 7.4, P, 20), { tone: "faint" }) });
+
+  // The feed slot's brush strip: bristles hanging from the lip's bottom edge, fading out at their
+  // tips, well above the tallest stack so the trays pass under them.
+  const bristles = [];
+  for (let y = y0 + 6; y <= y1 - 6; y += 2.2) bristles.push(k.fadeLineSvg([at([x1, y, z1 - 10]), at([x1, y, z1 - 17])], { fade: [0, 4], tone: "lo" }));
+  put("hood.brush", [x1, (y0 + y1) / 2, z1 - 13], bristles.join(""), [rec(A.box([x1 - 0.4, y0 + 6, z1 - 17], [x1, y1 - 6, z1 - 10], { name: "hood.brush", owner: "hood" }))], { layer: "front" });
 
   // The mouth's lip: a flange round the opening the trays come out of.
-  box("hood.lip.top", plan(x1 - 3, x1, y0 + t, y1 - t, 0.3), z1 - 10, 10, { tone: "mid" }, { layer: "front", bevel: 0 });
+  box("hood.lip.top", plan(x1 - 3, x1, y0 + t, y1 - t, 0.3), z1 - 10, 10, { tone: "mid" }, { layer: "front", bevel: 0, owner: "hood" });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -258,27 +267,36 @@ function arch() {
   box("arch.rail", plan(x - 32, x + 32, -6, 6, 0.8), beamZ - 4, 4, { tone: "mid" }, { layer: "front", bevel: 0.3, extra: D([at([x - 29, 0, beamZ]), at([x + 29, 0, beamZ])], { size: 0.45 }) });
   box("arch.rail.stop.near", plan(x - 34, x - 31, -7, 7, 0.4), beamZ - 7, 3, { tone: "mid" }, { layer: "front", bevel: 0 });
   box("arch.rail.stop.far", plan(x + 31, x + 34, -7, 7, 0.4), beamZ - 7, 3, { tone: "mid" }, { layer: "front", bevel: 0 });
-  // The scan carriage and its bar, drawn at the centre; the page sweeps it along x.
+  // The scan carriage on the rail, and the scan bar it carries: a slim bar spanning the arch between
+  // its posts, with a thin emitter strip along its underside (the lit part). Drawn at the centre; the
+  // page sweeps it along x over the tray.
+  const barZ = beamZ - 28; // well above the tallest stack (30 h is 48 + 8 on a 24 belt)
+  const bar = plan(x - 1.8, x + 1.8, yBack + r + 2, yFront - r - 2, 0.8);
   const carriage = [
-    S(k.slabOf(plan(x - 6, x + 6, -8, 8, 1), beamZ - 10, 6, P, 3, 0.4), { tone: "mid" }),
-    D([at([x - 3, -5, beamZ - 4]), at([x + 3, 5, beamZ - 4])], { size: 0.45 }),
-    S(k.slabOf(plan(x - 2.5, x + 2.5, -3, 3, 0.6), beamZ - 26, 16, P, 2), { tone: "mid", crease: "none" }),
-    S(k.slabOf(plan(x - 3.6, x + 3.6, -26, 30, 1.2), beamZ - 32, 6, P, 3, 0.4), { tone: "hi", className: "wl-lit-part", lit: true }),
-    L(k.planOutline(plan(x - 1.2, x + 1.2, -23, 27, 0.6), beamZ - 32, P, 2), { tone: "lo" }),
+    S(k.slabOf(plan(x - 5, x + 5, -6, 6, 1), beamZ - 9, 5, P, 3, 0.4), { tone: "mid" }),
+    D([at([x - 2.5, -4, beamZ - 4]), at([x + 2.5, 4, beamZ - 4])], { size: 0.45 }),
+    S(k.slabOf(plan(x - 1.2, x + 1.2, -1.2, 1.2, 0.5), barZ + 3, beamZ - 9 - barZ - 3, P, 2), { tone: "mid", crease: "none" }),
+    S(k.slabOf(bar, barZ, 3, P, 3, 0.3), { tone: "hi" }),
+    // The emitter: a line along the bar's lower front edge, end to end.
+    L(k.segment([x + 1.8, bar.y + 0.8, barZ + 0.15], [x + 1.8, bar.y + bar.d - 0.8, barZ + 0.15], P), { tone: "hi", className: "wl-emitter" }),
+    D([yBack + r + 6, 0, yFront - r - 6].map((y) => at([x, y, barZ + 3])), { size: 0.4, tone: "mid" }),
   ].join("");
   const carriageShapes = [
-    rec(A.slab(plan(x - 6, x + 6, -8, 8, 1), beamZ - 10, 6, { name: "scan.carriage" })),
-    rec(A.slab(plan(x - 2.5, x + 2.5, -3, 3, 0.6), beamZ - 26, 16, { name: "scan.stem" })),
-    rec(A.slab(plan(x - 3.6, x + 3.6, -26, 30, 1.2), beamZ - 32, 6, { name: "scan.bar" })),
+    rec(A.slab(plan(x - 5, x + 5, -6, 6, 1), beamZ - 9, 5, { name: "scan.carriage", owner: "scan" })),
+    rec(A.slab(plan(x - 1.2, x + 1.2, -1.2, 1.2, 0.5), barZ + 3, beamZ - 9 - barZ - 3, { name: "scan.stem", owner: "scan" })),
+    rec(A.slab(bar, barZ, 3, { name: "scan.bar", owner: "scan" })),
   ];
   put("scan.carriage", [x, 0, beamZ - 20], carriage, carriageShapes, { layer: "front", part: "scan" });
   // The tag magazine on the front of the beam: a box of tag plates over the tray's holder line.
-  const mag = plan(x + 6, x + 20, 8, 24, 1);
+  const mag = plan(x + 11, x + 21, 9, 21, 0.8);
+  // A bracket off the beam's side carries the magazine over the tray's tag holder.
+  box("tags.bracket", plan(x + 7, x + 11, 11, 19, 0.4), beamZ - 8, 8, { tone: "mid" }, { layer: "front", bevel: 0.2, owner: "tags", extra: D([at([x + 9, 15, beamZ])], { size: 0.4 }) });
   box("tags.magazine", mag, beamZ - 30, 30, { tone: "mid" }, {
+    owner: "tags",
     layer: "front",
     bevel: 0.5,
     inner: L([beamZ - 22, beamZ - 14, beamZ - 6].map((z) => k.sideSeam(mag, z, P, 3)).join(""), { tone: "faint" }),
-    extra: `<g transform="${k.sideMatrix([0, 24], 0, P, "left")}"><path class="iso-line" data-tone="lo" d="M${x + 9} ${-(beamZ - 27)}H${x + 17}V${-(beamZ - 8)}H${x + 9}Z"/></g>`,
+    extra: `<g transform="${k.sideMatrix([0, 21], 0, P, "left")}"><path class="iso-line" data-tone="lo" d="M${x + 13} ${-(beamZ - 27)}H${x + 19}V${-(beamZ - 8)}H${x + 13}Z"/></g>`,
   });
   // The dial gauge on the front post: a puck on a lug, its face toward the viewer.
   const g = GAUGE;
@@ -379,7 +397,7 @@ function pusher(rank, side) {
   const body = [[0, r + 0.8], [3, r + 0.8], [3, r], [len - 3, r], [len - 3, r + 0.8], [len, r + 0.8]];
   shapes.push(rec(A.solid(Fb, body, { name: `${owner}.body`, owner })));
   const bodySvg =
-    S(G.solidOf(body, Fb, P, { steps: 20 }), { tone: "mid", inner: L(G.arcOf(Fb, len / 2, r, P), { tone: "faint" }) }) +
+    S(G.solidOf(body, Fb, P, { steps: 24 }), { tone: "mid" }) +
     [6, len - 6].map((s) => S(k.cylinder(x, b0 + s, 1.3, z + r - 0.4, 2.8, P, 12), { tone: "mid" })).join("") +
     D([4, len - 4].map((s) => at([x, b0 + s, z + r + 0.8])), { size: 0.45 });
   // The rod and its plate at rest, the rod clipped where it goes into the body.
@@ -480,8 +498,8 @@ function press() {
 // ---------------------------------------------------------------------------------------------
 // Station 4, Sustain: a light gate that counts each fitted tray, a small adoption gauge whose needle
 // rises tray by tray, and the plinth the hour counter (FIG. 6's geometry) stands on.
-export const ADOPT = { x: 852, y: 82, z: 38, r: 11, from: -90, span: 180 };
-export const COUNTER_MOUNT = { x0: 974, x1: 1112, y0: -128, y1: -56 }; // past the gantry, so nothing stands in front of it
+export const ADOPT = { x: 708, y: 82, z: 38, r: 11, from: -90, span: 180 };
+export const COUNTER_MOUNT = { x0: 800, x1: 938, y0: -128, y1: -56 }; // past the gantry, so nothing stands in front of it
 /** The hour counter (FIG. 6's own geometry) stands on the plinth at this scale, its window to the front. */
 export const COUNTER_AT = { scale: 0.55, z: 10 };
 function sustain() {
@@ -788,11 +806,11 @@ function traysAt(t, litCartridge = false, keep = () => true) {
 const email = M.TRAYS.find((tray) => tray.rank === 1);
 const CROPS = {
   // FIG. 3: the scan arch's dial reading the email tray's 30 h, its tag just dropped into the holder.
-  scan: { box: { x0: 196, x1: 244, y0: -4, y1: 70, z0: 26, z1: 118 }, t: email.at.scan + 1.35, lit: "discover" },
+  scan: { box: { x0: 170, x1: 218, y0: -4, y1: 70, z0: 26, z1: 118 }, t: email.at.scan + 1.35, lit: "discover" },
   // FIG. 2: the press seating Copilot in Outlook's cartridge in the email tray.
-  fit: { box: { x0: 704, x1: 784, y0: -36, y1: 30, z0: 22, z1: 128 }, t: email.at.press + 0.85, lit: "build" },
+  fit: { box: { x0: 580, x1: 660, y0: -36, y1: 30, z0: 22, z1: 128 }, t: email.at.press + 0.85, lit: "build" },
   // FIG. 4: the output rack with all six fitted trays stacked in its two bays, and the counter at 50.
-  output: { box: { x0: 902, x1: 1112, y0: -128, y1: 92, z0: 0, z1: 120 }, t: M.RESET_AT - 0.2, lit: "sustain" },
+  output: { box: { x0: 726, x1: 938, y0: -128, y1: 92, z0: 0, z1: 120 }, t: M.RESET_AT - 0.2, lit: "sustain" },
 };
 
 function cropSvg(name, { box, t, lit }) {
