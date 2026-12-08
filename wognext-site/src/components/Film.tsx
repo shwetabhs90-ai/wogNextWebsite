@@ -3,8 +3,8 @@ import { filmLevelsTable } from "../figures/HandsCanvas";
 
 // The film is a print: ink and red on white. In motion it is drawn by the hands canvas
 // (src/figures/HandsCanvas.tsx), which multiplies it onto the paper; the <video> here only feeds it.
-// scripts/film-encode.sh writes it into src/assets/film/ at four widths (2.5:1): hero-<width>.av1.mp4,
-// hero-<width>.hevc.mp4 (Safari without an AV1 decoder) and a .jpg poster (frame 0), plus hero-800.h264.mp4
+// scripts/film-encode.sh writes it into src/assets/film/ at two widths (2.5:1): hero-<width>.av1.mp4,
+// hero-<width>.hevc.mp4 (Safari without an AV1 decoder) and a .jpg poster (frame 0), plus hero-1280.h264.mp4
 // as the last resort for older browsers.
 const files = import.meta.glob<string>("../assets/film/hero-*.{mp4,jpg}", {
   eager: true,
@@ -13,10 +13,10 @@ const files = import.meta.glob<string>("../assets/film/hero-*.{mp4,jpg}", {
 });
 const pick = (name: string) => Object.entries(files).find(([path]) => path.endsWith(`/${name}`))?.[1];
 
-const WIDTHS = [640, 800, 1600, 2160] as const;
+const WIDTHS = [1280, 2160] as const;
 type Width = (typeof WIDTHS)[number];
 // Each file's own AV1 level (ffprobe), so a browser only says yes to what it can decode
-const AV1: Record<Width, string> = { 640: "av01.0.01M.08", 800: "av01.0.01M.08", 1600: "av01.0.05M.08", 2160: "av01.0.08M.08" };
+const AV1: Record<Width, string> = { 1280: "av01.0.04M.08", 2160: "av01.0.08M.08" };
 const SOURCES = Object.fromEntries(
   WIDTHS.map((w) => [
     w,
@@ -27,18 +27,20 @@ const SOURCES = Object.fromEntries(
     },
   ]),
 ) as Record<Width, { av1?: string; hevc?: string; poster?: string }>;
-const H264 = pick("hero-800.h264.mp4");
-export const FILM_EXISTS = Boolean(SOURCES[1600].av1 || SOURCES[1600].hevc);
+const H264 = pick("hero-1280.h264.mp4");
+export const FILM_EXISTS = Boolean(SOURCES[2160].av1 || SOURCES[2160].hevc);
 
-/* Which width: the smallest that covers the film's box in device pixels, at most 2x (the hands canvas
-   draws at most 2x). The box is --film-w in hero.css: --hand-len / --robot-hand of the band's width,
-   22.75 % / 0.416 on wide screens and 34.2 % / 0.416 under 640 px. A 1440 px laptop at 2x needs 1575 px,
-   a phone 390 px wide 641. The film only ever swaps up (a window made larger), never down, so
-   making a window smaller never reloads it. */
+/* Which width. Video keeps colour at half its width, and the red wires are a pixel or two wide, so a file
+   must be about twice as wide as the film is drawn or the red goes faint: the smallest width whose colour
+   covers the film's box in device pixels, at most 2x (the hands canvas draws at most 2x). The box is
+   --film-w in hero.css: --hand-len / --robot-hand of the band's width, 22.75 % / 0.416 on wide screens and
+   34.2 % / 0.416 under 640 px. A phone 390 px wide draws it 641 px wide (the 1280), a 1440 laptop at 2x
+   1575 (the 2160). The film only ever swaps up (a window made larger), never down, so making a window
+   smaller never reloads it. */
 const share = (w: number) => (w <= 640 ? 0.342 : 0.2275) / 0.416;
 function fits(): Width {
   const need = share(window.innerWidth) * window.innerWidth * Math.min(2, window.devicePixelRatio || 1);
-  return WIDTHS.find((w) => w >= need * 0.96) ?? 2160;
+  return WIDTHS.find((w) => w / 2 >= need * 0.9) ?? 2160;
 }
 let width: Width | null = null;
 const snapshot = (): Width => (width ??= fits());
