@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { RollingNumber } from "../components/RollingNumber";
 import { CLOSE } from "../content";
+import { BEAT, springLinear } from "../motion";
 import { beat, curve } from "./workline-motion";
 import { useNear } from "./workline-near";
 import "./workline.css";
@@ -13,9 +14,12 @@ import "./workline.css";
  * touch lands:
  *   the slider recoils (a 4 px dent, springing back 1.5 px open, at rest in 4 beats) and the contact
  *   faces bloom about 8 px past their edges and pull back into their steady red over 5 beats;
- *   the readout rolls from "GAP 0 h" to "+50 h back" in red on the hour counter's drums, the hint
- *   becomes "Closed", and the band underlines "Training closes it." (onClose).
- * Scrolling back pulls the slider open again smoothly and restores the readout and hint quietly.
+ *   the payoff, "+50 hours back" at h2 size with "+50" in red, rolls up from +0 on the hero's drums
+ *   in the card's bare upper right (a phone: centred above the caliper), running past and settling
+ *   back; the corner readout, the instrument's dial, reads "+50 h back";
+ *   the hint becomes "Closed", and the band underlines "Training closes it." (onClose).
+ * Scrolling back pulls the slider open again smoothly, fades the payoff out and restores the readout
+ * and hint quietly; the next close rolls the payoff again.
  *
  * CSS moves the slider with a view timeline on the card (close.css); where the browser has none, this
  * script moves it from the scroll instead. Under reduced motion (no `motion` class) it shows the closed,
@@ -27,8 +31,8 @@ type Art = typeof import("./caliper-art");
 const SNAP_HOURS = 3;
 /** The pull: accelerating into the jaw (there is no ease-in token; this is its curve). */
 const PULL = { beats: 1.5, easing: "cubic-bezier(0.55, 0, 0.9, 0.35)" };
-/** Arrived: the whole card in view (to a pixel's rounding). */
-const ARRIVED = 0.999;
+/** Arrived: the whole card in view, within 1.5 px (the page scrolls in whole pixels; the card's top may not sit on one). */
+const ARRIVED_PX = 1.5;
 /** How far back the scroll has to go before the jaws reopen, so they never flicker at the line. */
 const REOPEN_BELOW = 0.97;
 
@@ -50,6 +54,13 @@ const RECOIL = (() => {
 const DENT = 1.75;
 /** How far the flash blooms past the jaw faces, in the drawing's units (about 8 CSS px at 1440). */
 const BLOOM = 9;
+
+/**
+ * The payoff's drums roll over --dur-reveal (6 beats, the drums' token) on a spring set through
+ * --roll-ease, as Savings sets its own: this one is underdamped, so the number runs past and settles
+ * back (about a 16 % overshoot, peaking near 2.4 beats, settled by 6).
+ */
+const ROLL_EASE = springLinear(144, 12, 6 * BEAT);
 
 const still = () => typeof document !== "undefined" && !document.documentElement.classList.contains("motion");
 
@@ -149,7 +160,7 @@ export function Caliper({ hours, onClose }: { hours: number; onClose?: () => voi
         const left = (1 - p) * (art.OPEN.hours * 2 - rest) + rest; // world units open, before the pull
         for (const g of sliders) g.style.transform = along(left);
       }
-      if (!shut && p >= ARRIVED) close(first);
+      if (!shut && vh - r.top >= reach - ARRIVED_PX) close(first);
       else if (shut && p < REOPEN_BELOW) open();
       if (!shut) setGap(Math.round(SNAP_HOURS + (hours - SNAP_HOURS) * (1 - p)));
     };
@@ -167,9 +178,8 @@ export function Caliper({ hours, onClose }: { hours: number; onClose?: () => voi
     };
   }, [art, hours]);
 
-  const travel = art
-    ? ({ "--cl-x": `${art.OPEN.x}px`, "--cl-y": `${art.OPEN.y}px`, "--cl-rest": SNAP_HOURS / art.OPEN.hours } as React.CSSProperties)
-    : undefined;
+  const travel = art ? ({ "--cl-x": `${art.OPEN.x}px`, "--cl-y": `${art.OPEN.y}px`, "--cl-rest": SNAP_HOURS / art.OPEN.hours } as React.CSSProperties) : undefined;
+  const [sign, num] = CLOSE.payoff.number.split("{n}");
   const [before, after] = CLOSE.back.split("{n}");
 
   return (
@@ -178,6 +188,15 @@ export function Caliper({ hours, onClose }: { hours: number; onClose?: () => voi
         <span className="label">Fig. 7</span>
         <span className="label">Caliper</span>
       </div>
+      {/* The payoff: the touch's headline. Decorative here; the figure's label says it. */}
+      <p className="cl-payoff" aria-hidden="true" style={{ ["--roll-ease" as string]: ROLL_EASE }}>
+        <span className="cl-payoff-number">
+          {sign}
+          <RollingNumber text={String(hours)} rest={reward < 2} jump={jump} />
+          {num}
+        </span>
+        <span className="cl-payoff-unit">{CLOSE.payoff.unit}</span>
+      </p>
       <div
         ref={stage}
         className="cl"

@@ -192,6 +192,8 @@ export const CLOSE = {
   closedHint: "Closed",
   gap: "GAP {n} h",
   back: "+{n} h back",
+  // The payoff over the caliper at the touch: the number rolls up on the hero's drums.
+  payoff: { number: "+{n}", unit: "hours back" },
   figure: "Adam’s engraved fingertip and the X-ray of a robot’s fingertip touch, with a small red point where they meet.",
 };
 

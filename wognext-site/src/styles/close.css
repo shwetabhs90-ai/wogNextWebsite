@@ -44,6 +44,7 @@
 }
 
 .cl-card {
+  position: relative;
   width: 80%;
   margin-inline: auto;
   view-timeline-name: --cl;
@@ -74,6 +75,46 @@
   stroke: var(--signal-hover);
 }
 
+/* The payoff, "+50 hours back": the touch's headline, in the card's bare upper right (above the beam,
+   right of the jaws), "+50" in red on the hero's drums. Hidden until the touch; it fades out on the
+   reopen. Its drums roll on the shared rule (--dur-reveal), on the spring Caliper.tsx sets. */
+.cl-payoff {
+  position: absolute;
+  top: 16%;
+  right: 7%;
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-3);
+  color: var(--ink);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cl-card[data-rewarded] .cl-payoff {
+  opacity: 1;
+}
+
+.motion .cl-payoff {
+  transition: opacity var(--dur-grow) var(--ease-out);
+}
+
+.cl-payoff-number {
+  display: inline-flex;
+  align-items: baseline;
+  color: var(--signal);
+  font-size: var(--h2-size);
+  font-weight: var(--h2-weight);
+  letter-spacing: var(--h2-tracking);
+  line-height: var(--h2-line);
+  font-variant-numeric: tabular-nums;
+}
+
+.cl-payoff-unit {
+  font-size: var(--h3-size);
+  font-weight: var(--h3-weight);
+  letter-spacing: var(--h3-tracking);
+}
+
 /* While the jaws are shut the readout is red: what closing gives back. */
 .cl-card:is([data-rewarded], :has(.cl[data-shut])) .figure-value {
   color: var(--signal);
@@ -100,16 +141,19 @@
   }
 }
 
-/* Phones: the card runs the column's width. */
+/* Phones: the card runs the column's width; it is shut as its bottom comes into view; the payoff is
+   centred above the caliper, in the card's flow (its room always kept, so nothing moves at the touch). */
 @media (max-width: 640px) {
-  /* The page's main action, centred under the card. */
-.close-action {
-  display: flex;
-  justify-content: center;
-  margin-top: var(--s-6);
-}
-
-.cl-card {
+  .cl-card {
     width: 100%;
+  }
+
+  .motion .cl [data-part="slider"] {
+    animation-range: entry 0% contain 0%;
+  }
+
+  .cl-payoff {
+    position: static;
+    justify-content: center;
   }
 }
