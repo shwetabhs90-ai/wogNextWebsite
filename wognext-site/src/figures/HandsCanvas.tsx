@@ -1,7 +1,7 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { springFor } from "../motion";
 import { ENGRAVE_GLSL, LIGHT_AT_REST, SDF_RANGE, contourWidth, linePeriod, rings } from "./engrave";
-import { WAVE_GLSL, onWave, setWaveUniforms, waveNow } from "./wave";
+import { WAVE, WAVE_GLSL, onWave, setWaveUniforms, waveNow } from "./wave";
 
 /**
  * The hands band as ONE WebGL canvas (docs/HERO-STORYBOARD.md, v2 decisions): Adam's engraving, the
@@ -70,9 +70,6 @@ uniform mat3 uAdamInv;   // canvas CSS px -> Adam's own CSS px (through his reac
 uniform sampler2D uFilm;
 uniform sampler2D uMask;   // the X-ray's blurred silhouette (scripts/film-mask.py): where the churn may be
 uniform float uMaskOk;
-uniform float uHot;        // 0 -> 1 -> 0: the X-ray's hot flash at contact
-uniform float uBand;       // where the warm band is on Adam's arm (1 the fingertip, 0 the shoulder)
-uniform float uBandA;      // and how strong
 uniform float uLean;       // px the fingertips lean toward the gap (the arms follow less)
 uniform vec2 uArc[10];     // the spark between the fingertips, as a jagged line, in canvas CSS px
 uniform float uArcA;
@@ -102,13 +99,20 @@ vec3 levels(vec3 c) {
 // and their soft halos don't turn to mud under the levels), then levelled; its red tendon taken out
 // first and laid back on as the signal red, a little wider, so it reads to the fingertip at any size.
 float redOf(vec3 c) { return clamp((c.r - max(c.g, c.b)) * 4.0, 0.0, 1.0); }
-vec3 film(vec2 uv, vec2 px) {
+vec3 film(vec2 uv, vec2 px, float lit) {
   vec3 c = texture2D(uFilm, clamp(uv, 0.0, 1.0)).rgb;
   vec3 n = texture2D(uFilm, clamp(uv + vec2(px.x, 0.0), 0.0, 1.0)).rgb;
   vec3 s = texture2D(uFilm, clamp(uv - vec2(px.x, 0.0), 0.0, 1.0)).rgb;
   vec3 e = texture2D(uFilm, clamp(uv + vec2(0.0, px.y), 0.0, 1.0)).rgb;
   vec3 w = texture2D(uFilm, clamp(uv - vec2(0.0, px.y), 0.0, 1.0)).rgb;
   float red = max(redOf(c), 0.7 * max(max(redOf(n), redOf(s)), max(redOf(e), redOf(w))));
+  if (lit > 0.01) {
+    // met: the tendon is lit, a soft glow around it (3 CSS px out)
+    vec2 q = px * 3.0;
+    float halo = max(max(redOf(texture2D(uFilm, clamp(uv + vec2(q.x, 0.0), 0.0, 1.0)).rgb), redOf(texture2D(uFilm, clamp(uv - vec2(q.x, 0.0), 0.0, 1.0)).rgb)),
+                     max(redOf(texture2D(uFilm, clamp(uv + vec2(0.0, q.y), 0.0, 1.0)).rgb), redOf(texture2D(uFilm, clamp(uv - vec2(0.0, q.y), 0.0, 1.0)).rgb)));
+    red = max(red, 0.45 * halo * lit);
+  }
   // grey: the darkest channel, so the red reads as paper here and comes back below
   float g = max(max(c.r, c.g), c.b);
   float blur = 0.25 * (max(max(n.r, n.g), n.b) + max(max(s.r, s.g), s.b) + max(max(e.r, e.g), e.b) + max(max(w.r, w.g), w.b));
@@ -121,14 +125,15 @@ vec3 film(vec2 uv, vec2 px) {
 // The machine as a multiply factor on the paper (1 = no change). It is generated like a diffusion
 // model's previews (uGen over 20 beats): fine ink grain clustered on the hand's blurred silhouette
 // denoises coarse to fine, from a blurred cloud through the hand's blurred structure into the frame,
-// sweeping from the wrist to the fingertip. At contact it flashes once in a hot look (uHot).
-vec3 machine(vec2 css) {
+// sweeping from the wrist to the fingertip. Behind the meeting's wave front it is met: its tendon lit,
+// and a negative flash (dark body, bright lines) that trails the front and fades behind it.
+vec3 machine(vec2 css, float behind, float flash) {
   vec2 rel = css - uFilmRect.xy;
   // the lean: the fingertip end moves toward the gap most, the arm less
   rel.x += uLean * pow(clamp(1.0 - rel.x / uFilmRect.z / 0.6, 0.0, 1.0), 2.0);
   vec2 uv = rel / uFilmRect.zw;
   float inBox = step(0.0, uv.x) * step(0.0, uv.y) * step(uv.x, 1.0) * step(uv.y, 1.0) * uFilmOk * step(0.0001, uGen);
-  vec3 V = film(uv, 1.0 / uFilmRect.zw);
+  vec3 V = film(uv, 1.0 / uFilmRect.zw, behind);
   vec2 mk = uMaskOk > 0.5 ? texture2D(uMask, clamp(uv, 0.0, 1.0)).rg : vec2(1.0);
   float inkV = 1.0 - min(V.r, min(V.g, V.b));
   vec3 m;
@@ -139,7 +144,7 @@ vec3 machine(vec2 css) {
     float body = smoothstep(0.08, 0.55, mk.g);
     vec3 hot = mix(vec3(1.0), uInk / uPaper, body * 0.9);
     hot = mix(hot, vec3(1.0), clamp(inkV * 2.2, 0.0, 1.0) * body);
-    m = mix(m, hot, uHot);
+    m = mix(m, hot, flash);
   } else {
     float along = clamp((uRobotWrist - uv.x) / (uRobotWrist - uRobotTip), 0.0, 1.0);
     float t = clamp((uGen * 1.4 - 0.1 - along * 0.4) / 0.9, 0.0, 1.0);   // this point's own progress
@@ -180,11 +185,9 @@ float paper(vec2 p) {
   return 0.035 * clamp(0.55 * grain + 0.9 * fibre - 0.2, 0.0, 1.0);
 }
 
-void main() {
-  vec2 css = vec2(gl_FragCoord.x, uSize.y * uDpr - gl_FragCoord.y) / uDpr;
-  vec2 at = css;
-  css -= waveShift(css); // the meeting's wave displaces the canvas, never the words
-  float px1 = max(fwidth(at.x), 1e-4);
+// The whole canvas at a point: the paper's grain, both hands, the met state behind the wave's front.
+// css is where to look (displaced by the wave), at is the pixel itself. Premultiplied over the paper.
+vec4 scene(vec2 css, vec2 at) {
   // the grain fades out toward the hero's top and bottom, so it never ends in a seam against plain paper
   float g = paper(css) * smoothstep(0.0, 48.0, at.y) * smoothstep(0.0, 160.0, uSize.y - at.y);
   // the hands, only where their boxes are (the rest of the hero is paper)
@@ -195,20 +198,50 @@ void main() {
   vec2 adam = vec2(0.0);
   if (local.x > -2.0 && local.y > -2.0 && local.x < uAdamSize.x + 2.0 && local.y < uAdamSize.y + 2.0) adam = adamInk(local);
   float a = adam.x;
+  float behind = waveBehind(at);
+  float flash = waveFlash(at);
   vec3 m = vec3(1.0);
-  if (css.x > uFilmRect.x - 2.0 && css.y > uFilmRect.y - 2.0 && css.x < uFilmRect.x + uFilmRect.z + 2.0 && css.y < uFilmRect.y + uFilmRect.w + 2.0) m = machine(css);
-  // the crest warms the drawings' own ink red as it passes; the burin's cutting edge glows warm
-  float crest = waveCrest(at);
-  // the payoff's warm band travels from his fingertip up to the shoulder
-  float band = uBandA * exp(-pow((alongA - uBand) / 0.07, 2.0));
-  vec3 inkNow = mix(uInk, uSignal, max(max(crest, 0.35 * adam.y), 0.5 * band));
-  m = mix(m, m * mix(vec3(1.0), uSignal / uPaper, 1.0 - min(m.r, min(m.g, m.b))), crest);
+  if (css.x > uFilmRect.x - 2.0 && css.y > uFilmRect.y - 2.0 && css.x < uFilmRect.x + uFilmRect.z + 2.0 && css.y < uFilmRect.y + uFilmRect.w + 2.0) m = machine(css, behind, flash);
+  // the burin's cutting edge glows warm; behind the front Adam's ink warms, fading behind it
+  vec3 inkNow = mix(uInk, uSignal, max(0.35 * adam.y, 0.4 * flash));
   vec3 target = mix(uPaper * m, inkNow, a);        // the film multiplied onto the paper, the engraving on top
   target = mix(target, uInk, g);                  // the paper's own grain
-  float line = max(waveLine(at, px1), arc(at, px1));
-  target = mix(target, uSignal, line);            // the crest's red line and its wake; the spark in the gap
-  float alpha = max(max(a, g), max(line, clamp((1.0 - min(m.r, min(m.g, m.b))) * 40.0, 0.0, 1.0)));
-  gl_FragColor = vec4(target - uPaper * (1.0 - alpha), alpha); // premultiplied: paper wherever nothing is drawn
+  float alpha = max(max(a, g), clamp((1.0 - min(m.r, min(m.g, m.b))) * 40.0, 0.0, 1.0));
+  return vec4(target - uPaper * (1.0 - alpha), alpha);
+}
+
+// Lays a colour over a premultiplied value at a coverage
+vec4 over(vec4 c, vec3 colour, float k) {
+  vec3 t = c.rgb + uPaper * (1.0 - c.a);           // what it shows over the paper
+  t = mix(t, colour, k);
+  float a = max(c.a, k);
+  return vec4(t - uPaper * (1.0 - a), a);
+}
+
+void main() {
+  vec2 at = vec2(gl_FragCoord.x, uSize.y * uDpr - gl_FragCoord.y) / uDpr;
+  vec2 css = at - waveShift(at); // the meeting's wave refracts the canvas, never the words
+  float px1 = max(fwidth(at.x), 1e-4);
+  float sm = waveSmear(at);
+  vec4 col;
+  if (sm > 0.25) {
+    // inside the swell the page is smeared along the wave's travel, and its colours part: red leads, blue trails
+    vec2 n = waveDir(at) * sm;
+    vec4 t0 = scene(css - n, at), t1 = scene(css - 0.5 * n, at), t2 = scene(css, at), t3 = scene(css + 0.5 * n, at), t4 = scene(css + n, at);
+    col.a = (t0.a + t1.a + t2.a + t3.a + t4.a) * 0.2;
+    col.g = (t0.g + t1.g + t2.g + t3.g + t4.g) * 0.2;
+    // half of each channel is the plain smear, half leans with the travel: a split, never a rainbow
+    col.r = 0.5 * (t0.r + t1.r + t2.r + t3.r + t4.r) * 0.2 + 0.5 * (0.1 * t1.r + 0.2 * t2.r + 0.3 * t3.r + 0.4 * t4.r);
+    col.b = 0.5 * (t0.b + t1.b + t2.b + t3.b + t4.b) * 0.2 + 0.5 * (0.4 * t0.b + 0.3 * t1.b + 0.2 * t2.b + 0.1 * t3.b);
+  } else {
+    col = scene(css, at);
+  }
+  // the band's coloured edges: warm toward the signal red ahead, a faint ink-blue behind
+  vec2 fr = waveFringe(at);
+  col = over(col, uSignal, fr.x);
+  col = over(col, vec3(${WAVE.coolInk.map((v) => v.toFixed(3)).join(", ")}), fr.y);
+  col = over(col, uSignal, arc(at, px1));          // the spark in the gap
+  gl_FragColor = col;
 }`;
 
 const hexToRgb = (hex: string, fallback: number[]) => {
@@ -218,8 +251,6 @@ const hexToRgb = (hex: string, fallback: number[]) => {
 
 /* The payoff and the cursor (docs/HERO-STORYBOARD.md: the cursor is the bridge) */
 const PAYOFF = {
-  hotMs: 2 * 125, // the X-ray's hot flash at contact
-  bandMs: 6 * 125, // the warm band climbing Adam's arm
   leanPx: 10, // how far each fingertip leans toward the gap at most
   minGap: 14, // px the fingertips always keep between them, room for the spark
   leanReach: 360, // px: the cursor's horizontal reach from the gap
@@ -296,7 +327,7 @@ export function HandsCanvas({ adam, film, video, tone, flow, toneSize, tip, wris
       size: u("uSize"), dpr: u("uDpr"), ink: u("uInk"), paper: u("uPaper"), signal: u("uSignal"),
       tone: u("uTone"), toneOk: u("uToneOk"), adamInv: u("uAdamInv"), adamSize: u("uAdamSize"), light: u("uLight"),
       reveal: u("uReveal"), warm: u("uWarm"), tip: u("uTip"), wrist: u("uWrist"), rings: u("uRings"), period: u("uPeriod"), flowTex: u("uFlow"), sdf: u("uSdfCss"),
-      contour: u("uContour"), mask: u("uMask"), maskOk: u("uMaskOk"), hot: u("uHot"), band: u("uBand"), bandA: u("uBandA"),
+      contour: u("uContour"), mask: u("uMask"), maskOk: u("uMaskOk"),
       lean: u("uLean"), arc: u("uArc"), arcA: u("uArcA"), film: u("uFilm"), filmOk: u("uFilmOk"), filmRect: u("uFilmRect"), gen: u("uGen"),
       time: u("uTime"), robotWrist: u("uRobotWrist"), robotTip: u("uRobotTip"), wave: u("uWave"), wave2: u("uWave2"),
     };
@@ -551,14 +582,6 @@ export function HandsCanvas({ adam, film, video, tone, flow, toneSize, tip, wris
       if (f) gl.uniform4f(U.filmRect, f.left - c.left, f.top - c.top, f.width, f.height);
       // the generation is linear in time, so each of its stages (noise, blur, sharp) gets its share
       gl.uniform1f(U.gen, genClock.current.ms > 1 && pg < 1 ? pg : genClock.current.prog);
-      // The payoff, from the wave's own clock: the X-ray flashes hot for 2 beats, and a warm band climbs
-      // Adam's arm from the fingertip to the shoulder over 6, then fades
-      const sinceFire = wv0.firedAt ? now - wv0.firedAt : -1;
-      const hot = sinceFire < 0 || sinceFire > PAYOFF.hotMs ? 0 : sinceFire < PAYOFF.hotMs / 4 ? sinceFire / (PAYOFF.hotMs / 4) : 1 - (sinceFire - PAYOFF.hotMs / 4) / (PAYOFF.hotMs * 0.75);
-      const bp = sinceFire < 0 ? 1 : sinceFire / PAYOFF.bandMs;
-      gl.uniform1f(U.hot, hot);
-      gl.uniform1f(U.band, 1 - Math.min(1, bp) * 1.1);
-      gl.uniform1f(U.bandA, bp < 0 || bp >= 1 ? 0 : bp < 0.8 ? 1 : (1 - bp) / 0.2);
       // The cursor: lean and spark, only once the meeting has played (interactive) on a fine pointer
       let tips: { a: { x: number; y: number }; r: { x: number; y: number } } | null = null;
       if (map && f) tips = { a: map.tip, r: robotTip(c, f) };
@@ -603,7 +626,7 @@ export function HandsCanvas({ adam, film, video, tone, flow, toneSize, tip, wris
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       const v = video.current;
       const leaning = Math.abs(lean.x - leanGoal) > 0.05 || Math.abs(lean.v) > 0.05;
-      const moving = p < 1 || (wt >= 0 && wt <= 1) || !settled || wv.active || Boolean(v && !v.paused) || !toneOk || leaning || spark.a > 0 || bp < 1;
+      const moving = p < 1 || (wt >= 0 && wt <= 1) || !settled || wv.active || Boolean(v && !v.paused) || !toneOk || leaning || spark.a > 0;
       if (moving && visible) frame = requestAnimationFrame(draw);
       else light.last = 0;
     };

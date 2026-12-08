@@ -10,10 +10,11 @@
  *  2500ms   stillness (2 beats)
  *  2750ms   Adam's index lifts toward the gap (spring); the machine answers: red runs down its finger (video, 2x)
  *  4500ms   CONTACT (film time 5.7 s): the page pulls toward the gap for 1 beat, then the wave leaves it
- *           (6 beats): grain and hands ripple up to 14px at the crest; a red line rides the crest, thinning
- *           to nothing at the edges, with a faint wake; a DOM clip circle grows in step, uncovering the
- *           underline under "pay off" and "+50 hours a week"
- *  5500ms   at rest; the film loops at 1x; the engraving's pointer light is live
+ *           (20 beats, leaning away from Adam): a thick swell refracts and smears the grain and both hands,
+ *           warm on its leading edge and ink-blue on its trailing one; behind it the met state (the X-ray's
+ *           negative flash and lit tendon, Adam warming); the same circle uncovers the underline under
+ *           "pay off" and "+50 hours a week"
+ *  7250ms   at rest; the film loops at 1x; the engraving's pointer light is live
  *
  *  after:   each loop, when the red reaches the tip: a small spark ring
  * ───────────────────────────────────────────────────────── */
@@ -34,7 +35,7 @@ const TIMING = {
   humanReaches: 22 * BEAT, // after 2 beats of stillness: Adam's index lifts toward the gap
   machineAnswers: 22 * BEAT, // the film plays from its red-leaves-board frame at 2×
   contact: 36 * BEAT, // red at the tip (synced to the video's own time): the page pulls, then the wave leaves
-  settle: 44 * BEAT, // at rest; the film loops at 1×
+  settle: 58 * BEAT, // the wave (1 beat's pull, 20 beats' travel) has covered the hero; at rest, the film loops at 1×
 };
 
 /* The two hands arrive in their own crafts, in parallel; neither slides */
@@ -161,16 +162,14 @@ export function Hero() {
     });
   }, []);
 
-  // Contact: the wave leaves the gap and reaches the hero's farthest corner in its six beats.
+  // Contact: the wave leaves the gap and has covered the hero by the end of its 2.5 s.
   const contact = useCallback(() => {
     const b = band();
     const hero = root.current;
     if (!b || !hero) return;
     const p = gapMidpoint(b, FILM_EXISTS);
     if (!p) return;
-    const r = hero.getBoundingClientRect();
-    const rMax = Math.max(...[r.left, r.right].flatMap((x) => [r.top, r.bottom].map((y) => Math.hypot(x - p.x, y - p.y))));
-    fireWave(p.x, p.y, rMax);
+    fireWave(p.x, p.y, hero.getBoundingClientRect());
   }, []);
 
   // The one timeline: a timeout per stage, from TIMING.
@@ -294,8 +293,8 @@ export function Hero() {
     contact();
   }, [stage, skipped, still, contact]);
 
-  // The words are never displaced. A clip circle grows from the gap in step with the wave (whose red crest
-  // line the canvas draws behind them), uncovering the underline under "pay off" and the hours.
+  // The words are never displaced. The wave's own circle (its centre drifting away from Adam as it grows)
+  // clips them, so its band uncovers the underline under "pay off" and the hours as it passes.
   useEffect(() => {
     const hero = root.current;
     if (!hero) return;
@@ -309,8 +308,8 @@ export function Hero() {
         // the underline is drawn below "pay off" (hero.css, .promise::after), so its circle is placed from there
         const top = el.classList.contains("promise") ? r.bottom + 0.06 * parseFloat(getComputedStyle(el).fontSize) : r.top;
         el.style.setProperty("--wave-r", `${Math.min(w.r, 1e5)}px`);
-        el.style.setProperty("--wave-x", `${w.x - r.left}px`);
-        el.style.setProperty("--wave-y", `${w.y - top}px`);
+        el.style.setProperty("--wave-x", `${w.cx - r.left}px`);
+        el.style.setProperty("--wave-y", `${w.cy - top}px`);
       }
       hero.toggleAttribute("data-after", w.r >= 1e5);
       if (w.active) frame = requestAnimationFrame(paint);
