@@ -138,27 +138,24 @@ crossfades to the red main style (180 ms). Under 900 px: the wordmark and a "Men
 panel growing from the header (one shape that grows, not a dropdown); a compact red "Get a plan" joins them only
 after the hero's main button leaves view.
 
-**Hero** (two rows. Row 1: the label and h1 in columns 1 to 7, the lead, buttons and note in columns 8 to 12, their
-bottom level with the h1's last baseline. Row 2: the film across all 12 columns. On mobile: label, h1, lead,
-buttons, note, then the film.) At 1440 × 900 the h1, the buttons and the two fingertips are above the fold.
-- Label: `AI TRAINING AND CONSULTING FOR TEAMS`
-- h1: Your team has the AI tools. Let's make them pay off.
-- Lead: We train your people to use Copilot, ChatGPT, Claude and Gemini on the reports, emails, spreadsheets and
-  meetings they already deal with. Sessions use your own documents, and we keep coaching after launch.
-- Buttons: "Get a plan for your team" (main), "How it works" (second).
-- Under the buttons, in `--ink-3`: Online or on site. Half‑day workshops to multi‑week programmes. (Non-breaking
-  hyphens, U+2011.) Under 480 px both buttons are full width.
-- Row 2, the hands: Adam's hand (`public/media/adam-hand.webp`, 666 × 344, cut from the public-domain fresco) sits
-  on the paper in columns 1 to 4, its forearm running off the left edge of the viewport. The film plate (`--film`,
-  2:1, radius 3, no border) fills columns 5 to 12. Adam's index fingertip stops a small gap short of the plate's left
-  edge (about 1.5 % of the plate's width), level with the robot's fingertip just inside it. The two tips line up at
-  every width: place the image from the fingertip's position in the image (x 98 %, y 52 % of the PNG), not by eye.
-- Under 640 px: the same side by side. Adam's hand takes about 38 % of the width and bleeds off the left edge, and the
-  plate takes the rest as a 3:4 crop showing the robot hand reaching left.
-- One mono caption row under the plate in `--ink-3`: `FIG. 1  ADAM'S HAND, MICHELANGELO, ABOUT 1512 · A ROBOT HAND,
-  X-RAY` on the left; the note on the right. Alt text: Michelangelo's painted hand of Adam reaching toward an X-ray of
-  a robot hand. The video is muted, looping, `playsinline`, poster first, paused off screen. Until the new film
-  exists, show the empty dark plate with Adam's hand beside it.
+**Hero** (owner, 2026-12-08, on the stacked version: "who is so dumbfuck to suggest this layout". A text row with a
+picture band under it is the stock template, and the hands never related to the words. Now it is one composition
+built like the fresco, around the gap.)
+- One screen: `min-height: calc(100svh - header)`. Three bands, all centred on the page's vertical midline:
+  1. The label and h1, centred, in the top third. h1 `clamp(44px, 6vw, 92px)`, the two lines as they are.
+  2. The Creation, full-bleed across the viewport (it ignores the container). Adam's hand comes in from the left edge
+     of the viewport and the X-ray arm from the right edge, and their fingertips meet at exactly 50 % of the
+     viewport's width, a 1.5 vw gap between them, at the band's mid-height. Adam's image takes the left half
+     (fingertip at its right edge), and the film takes the right half with its fingertip at its left edge. Both are
+     placed from their measured tip points. No plate, box or border: the film is the "print" version (white ground,
+     ink, red) laid on the paper with `mix-blend-mode: multiply`.
+  3. The lead (max 46ch, centred), the two buttons side by side and centred, and under them the note in `--ink-3`.
+- The caption (`FIG. 1  ADAM'S HAND, MICHELANGELO, ABOUT 1512 · A ROBOT HAND, X-RAY`) sits small in mono at the
+  bottom-left corner of the hero screen, not in the composition.
+- At 1440 × 900 all three bands fit on the first screen, with the gap visibly at the centre.
+- Under 640 px: the same three bands. In the hands band each hand is about 62 % of the viewport wide, so each one
+  runs off its own edge, and the tips still meet at the centre. Buttons are full width and stacked.
+- Motion: see Motion, item 1. The hands slide in from both edges and meet at the gap.
 
 The shot (the film's script):
 - The robot hand comes in from the right edge of the frame in the pose of God's hand in the fresco: the arm level and
