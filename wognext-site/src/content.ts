@@ -93,13 +93,50 @@ export const SERVICES = {
 export const HOW = {
   name: "How it works",
   title: "How an engagement runs",
-  fig: { n: 5, name: "Relay", figure: "Relay" as Figure, label: "A hub whose path to each tile lights hop by hop" },
+  lead: "Follow an example team’s week through it. Pick a step to see what we do there and what you get.",
+  doLabel: "What we do",
+  getLabel: "What you get",
+  note: "An example team of 25. The numbers are illustrative.",
+  fig: { n: 5, name: "The work line", hint: "Pick a step, or let it run" },
   steps: [
-    { n: "01", name: "Discover", text: "We look at your teams, tools and slowest processes." },
-    { n: "02", name: "Prioritise", text: "You get a ranked list of where AI saves the most time and money." },
-    { n: "03", name: "Train and build", text: "We run workshops, pilots and automations for the teams that gain most." },
-    { n: "04", name: "Sustain", text: "We track who uses it, coach your champions and fix what isn’t working." },
+    {
+      n: "01",
+      name: "Discover",
+      doText:
+        "We talk to each team, look at the tools they already have, and list the work they repeat every week with the hours it takes.",
+      getText: "A map of your team’s week, task by task.",
+      table: "map" as const,
+    },
+    {
+      n: "02",
+      name: "Prioritise",
+      doText: "For each task we work out how much AI can take over, which tool fits, and how hard it is to set up.",
+      getText: "A ranked list, biggest saving first.",
+      table: "ranked" as const,
+    },
+    {
+      n: "03",
+      name: "Train and build",
+      doText:
+        "Hands-on sessions for each role, on the tasks at the top of the list, using your own documents. Where a task is the same every week, we build an automation for it.",
+      getText: "People who use the tools on their real work, and automations for the repeat jobs.",
+      table: null,
+    },
+    {
+      n: "04",
+      name: "Sustain",
+      doText: "We track who uses the tools and how much time comes back, coach your champions, and fix what isn’t working.",
+      getText: "A running count of adoption and hours returned.",
+      table: null,
+    },
   ],
+  tables: {
+    task: "Task",
+    hours: "Hours a week",
+    saved: "Hours saved a week",
+    tool: "Tool",
+    total: "Total",
+  },
 };
 
 export const SAVINGS = {

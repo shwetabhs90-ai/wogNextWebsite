@@ -61,20 +61,21 @@
   top: calc(var(--header-h) + var(--s-6));
 }
 
-.counter-card {
+.figure-card {
   display: grid;
   gap: var(--s-4);
   padding: var(--s-5);
 }
 
-.counter-corners {
+.figure-corners {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
   gap: var(--s-4);
 }
 
-.counter-value {
+.figure-value {
+  white-space: pre;
   color: var(--ink-2);
 }
 

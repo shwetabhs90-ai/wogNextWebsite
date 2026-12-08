@@ -1,31 +1,162 @@
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ButtonLink } from "../components/Button";
-import { Fig, LineFigure } from "../components/Figure";
 import { Section } from "../components/Section";
 import { HOW, PLAN_HREF, PLAN_LABEL } from "../content";
+import { WorkLine } from "../figures/WorkLine";
+import { RANKED, TASKS, TOTAL_NOW, TOTAL_SAVED, saved } from "../workline.model";
+
+const TOUR_MS = 6000;
+
+/** The step tabs drive the work line; a tour moves on every 6 s until someone picks a step. */
+function useSteps(count: number) {
+  const [step, setStep] = useState(0);
+  const [touched, setTouched] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.25 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (touched || !visible || still) return;
+    const id = window.setInterval(() => setStep((s) => (s + 1) % count), TOUR_MS);
+    return () => window.clearInterval(id);
+  }, [touched, visible, count]);
+
+  const pick = (i: number) => {
+    setTouched(true);
+    setStep(((i % count) + count) % count);
+  };
+  return { step, pick, ref };
+}
+
+function StepTable({ kind }: { kind: "map" | "ranked" }) {
+  const t = HOW.tables;
+  if (kind === "map") {
+    return (
+      <table className="step-table">
+        <thead>
+          <tr>
+            <th className="label">{t.task}</th>
+            <th className="label num">{t.hours}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {TASKS.map((task) => (
+            <tr key={task.name}>
+              <td>{task.name}</td>
+              <td className="number num">{task.now}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td className="label">{t.total}</td>
+            <td className="number num">{TOTAL_NOW}</td>
+          </tr>
+        </tfoot>
+      </table>
+    );
+  }
+  return (
+    <table className="step-table">
+      <thead>
+        <tr>
+          <th className="label">{t.task}</th>
+          <th className="label num">{t.saved}</th>
+          <th className="label">{t.tool}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {RANKED.map((task) => (
+          <tr key={task.name}>
+            <td>{task.name}</td>
+            <td className="number num">{saved(task)}</td>
+            <td className="step-tool">{task.tool}</td>
+          </tr>
+        ))}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td className="label">{t.total}</td>
+          <td className="number num">{TOTAL_SAVED}</td>
+          <td />
+        </tr>
+      </tfoot>
+    </table>
+  );
+}
 
 export function How() {
+  const { step, pick, ref } = useSteps(HOW.steps.length);
+  const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  const current = HOW.steps[step];
+
+  const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {
+    const keys: Record<string, number> = { ArrowRight: step + 1, ArrowLeft: step - 1, Home: 0, End: HOW.steps.length - 1 };
+    if (!(e.key in keys)) return;
+    e.preventDefault();
+    const next = ((keys[e.key] % HOW.steps.length) + HOW.steps.length) % HOW.steps.length;
+    pick(next);
+    tabs.current[next]?.focus();
+  };
+
   return (
     <Section id="how" name={HOW.name} labelledBy="how-title">
-      <div className="grid how-head">
+      <div className="how-head">
         <h2 id="how-title" className="h2">
           {HOW.title}
         </h2>
-        <div className="plate how-figure">
-          <Fig n={HOW.fig.n} name={HOW.fig.name} framing="plate">
-            <LineFigure figure={HOW.fig.figure} label={HOW.fig.label} />
-          </Fig>
-        </div>
+        <p className="lead">{HOW.lead}</p>
       </div>
 
-      <ol className="steps">
-        {HOW.steps.map((s) => (
-          <li key={s.n} className="step">
-            <span className="number step-n">{s.n}</span>
-            <h3 className="h3">{s.name}</h3>
-            <p>{s.text}</p>
-          </li>
-        ))}
-      </ol>
+      <div ref={ref} className="how-body">
+        <div className="step-tabs" role="tablist" aria-label="Steps">
+          {HOW.steps.map((s, i) => (
+            <button
+              key={s.n}
+              ref={(el) => {
+                tabs.current[i] = el;
+              }}
+              type="button"
+              role="tab"
+              id={`step-tab-${i}`}
+              aria-selected={i === step}
+              aria-controls="step-panel"
+              tabIndex={i === step ? 0 : -1}
+              className="step-tab"
+              onClick={() => pick(i)}
+              onKeyDown={onKey}
+            >
+              <span className="number">{s.n}</span>
+              <span>{s.name}</span>
+            </button>
+          ))}
+        </div>
+
+        <WorkLine step={step} fig={HOW.fig.n} title={HOW.fig.name} hint={HOW.fig.hint} />
+
+        <div className="step-panel" role="tabpanel" id="step-panel" aria-labelledby={`step-tab-${step}`}>
+          <div className="step-cols">
+            <div className="step-col">
+              <h3 className="label">{HOW.doLabel}</h3>
+              <p>{current.doText}</p>
+            </div>
+            <div className="step-col">
+              <h3 className="label">{HOW.getLabel}</h3>
+              <p className="step-get">{current.getText}</p>
+            </div>
+          </div>
+          {current.table && <StepTable kind={current.table} />}
+        </div>
+        <p className="how-note">{HOW.note}</p>
+      </div>
 
       <div className="how-action">
         <ButtonLink href={PLAN_HREF}>{PLAN_LABEL}</ButtonLink>

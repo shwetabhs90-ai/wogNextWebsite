@@ -145,15 +145,15 @@ export function HourCounter({ inputs, fig, title, hint }: Props) {
   }, [hours, inputs.rate]);
 
   return (
-    <figure className="plate counter-card" aria-label={`Fig. ${fig}, ${title}: ${hours} hours a year`}>
-      <div className="counter-corners" aria-hidden="true">
+    <figure className="plate figure-card" aria-label={`Fig. ${fig}, ${title}: ${hours} hours a year`}>
+      <div className="figure-corners" aria-hidden="true">
         <span className="label">Fig. {fig}</span>
         <span className="label">{title}</span>
       </div>
       <div ref={host} className="hc" dangerouslySetInnerHTML={art} />
-      <div className="counter-corners">
+      <div className="figure-corners">
         <span className="label">{hint}</span>
-        <span className="number counter-value" aria-live="polite">
+        <span className="number figure-value" aria-live="polite">
           {formatRupees(value)}
         </span>
       </div>
