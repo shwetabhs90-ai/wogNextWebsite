@@ -15,7 +15,7 @@
  *  1500ms   hands at rest, gap open. Stillness for 4 beats (the held breath)
  *  2000ms   Adam's index lifts toward the gap (hand pivots 1.6° about the wrist, 5px forward)
  *  2250ms   the machine answers: the film plays from its red-leaving-board frame at 1.5× speed
- *  4500ms   the red reaches the tip. SPARK: one fine red ring expands from the gap (0 → 64px, 6 beats)
+ *  4500ms   the red reaches the tip. SPARK: one 1.5px red ring expands from the gap's midpoint (0 → 40px, 6 beats)
  *  4500ms   the engraving near Adam's fingertip warms for 5 beats (line density +10% at the tip)
  *  4625ms   PAYOFF 1: "pay off" underlines itself in red, left → right (4 beats)
  *  4750ms   PAYOFF 2: under the gap, "+50 hours a week" counts up 0 → 50 (8 beats), caption below it
@@ -66,7 +66,7 @@ const ANSWER = { startAt: 2.3, rate: 1.5 };
  *  2.27 s after play, which lands on the 36-beat spark. */
 const RED_AT_TIP = 5.7;
 /* The spark at the gap */
-const SPARK = { ringTo: 64, ms: 6 * BEAT, fadeFrom: 0.9, loopRingTo: 40 };
+const SPARK = { ringTo: 40, ms: 6 * BEAT, fadeFrom: 0.9, loopRingTo: 24 };
 /* Payoff */
 const PROMISE = { drawMs: 4 * BEAT, settleToInkMs: 6 * BEAT };
 const HOURS = { value: TOTAL_SAVED, countMs: 8 * BEAT };
@@ -90,6 +90,32 @@ const STAGES = [
 type Stage = (typeof STAGES)[number];
 const FINAL = STAGES.length - 1;
 const at = (s: Stage) => STAGES.indexOf(s);
+
+/**
+ * The point halfway between the two fingertips as they are when the red arrives, in the band's own
+ * pixels: Adam's tip carried through his reach (the computed transform about its origin), and the
+ * robot's tip at its reach in the film (or at rest when only the poster shows).
+ */
+function gapMidpoint(band: HTMLElement, filmPlays: boolean) {
+  const adam = band.querySelector<HTMLElement>(".creation-adam .hand-reach");
+  const film = band.querySelector<HTMLElement>(".creation-film .hand-enter");
+  if (!adam || !film) return null;
+  const css = getComputedStyle(band);
+  const n = (name: string) => parseFloat(css.getPropertyValue(name));
+  const b = band.getBoundingClientRect();
+  // Adam's box without his reach: his parent isn't transformed once the hands have arrived.
+  const a = (adam.parentElement ?? adam).getBoundingClientRect();
+  const st = getComputedStyle(adam);
+  const [ox, oy] = st.transformOrigin.split(" ").map(parseFloat);
+  const m = new DOMMatrix(st.transform === "none" ? undefined : st.transform);
+  const tip = m.transformPoint(new DOMPoint(n("--hand-tip-x") * a.width - ox, n("--hand-tip-y") * a.height - oy));
+  const adamX = a.left + ox + tip.x;
+  const adamY = a.top + oy + tip.y;
+  const f = film.getBoundingClientRect();
+  const robotX = f.left + n(filmPlays ? "--robot-reach-x" : "--robot-tip-x") * f.width;
+  const robotY = f.top + n(filmPlays ? "--robot-reach-y" : "--robot-tip-y") * f.height;
+  return { x: (adamX + robotX) / 2 - b.left, y: (adamY + robotY) / 2 - b.top };
+}
 
 /** The page spring (stiffness 170, damping 26) as a CSS linear() curve, for one-shot moves. */
 function springEasing(k = 170, c = 26, ms = REACH.ms) {
@@ -126,14 +152,25 @@ export function Hero() {
 
   const fireRing = useCallback((to: number) => {
     const el = ring.current;
-    if (!el) return;
-    el.animate(
-      [
-        { transform: "scale(0)", opacity: SPARK.fadeFrom },
-        { transform: `scale(${to / SPARK.ringTo})`, opacity: 0 },
-      ],
-      { duration: SPARK.ms, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" },
-    );
+    const band = root.current?.querySelector<HTMLElement>(".creation-in");
+    if (!el || !band) return;
+    const at = gapMidpoint(band, FILM_EXISTS);
+    const svg = el.ownerSVGElement;
+    if (svg && at) {
+      svg.style.left = `${at.x}px`;
+      svg.style.top = `${at.y}px`;
+    }
+    // It grows with the page's out-curve; its ink stays strong while it grows, then lets go.
+    el.animate([{ transform: "scale(0)" }, { transform: `scale(${to / SPARK.ringTo})` }], {
+      duration: SPARK.ms,
+      easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+      fill: "forwards",
+    });
+    el.animate([{ opacity: SPARK.fadeFrom }, { opacity: 0 }], {
+      duration: SPARK.ms,
+      easing: "cubic-bezier(0.55, 0, 1, 0.45)",
+      fill: "forwards",
+    });
   }, []);
 
   // The one timeline: a timeout per stage, from TIMING.
@@ -346,7 +383,7 @@ export function Hero() {
               </div>
             </div>
           </div>
-          <svg className="spark" viewBox="-70 -70 140 140" aria-hidden="true">
+          <svg className="spark" viewBox="-48 -48 96 96" aria-hidden="true">
             <circle ref={ring} r={SPARK.ringTo} />
           </svg>
           {still && <span className="spark-point" aria-hidden="true" />}

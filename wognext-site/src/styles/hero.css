@@ -29,8 +29,8 @@
 .display-line {
   display: block;
   overflow: clip;
-  padding-bottom: 0.14em; /* room for descenders inside the mask */
-  margin-bottom: -0.14em;
+  padding-bottom: 0.36em; /* room inside the mask for the descenders and the pay off underline */
+  margin-bottom: -0.36em;
 }
 
 .display-line > span {
@@ -67,6 +67,8 @@
   --hand-ratio: 0.5165; /* his image's height over its width (344 / 666) */
   --robot-tip-x: 0.0319; /* the robot's index tip in hero-wide (2.5:1), at rest; the page doesn't follow its reach */
   --robot-tip-y: 0.488;
+  --robot-reach-x: 0.0263; /* and where it is when the red arrives */
+  --robot-reach-y: 0.486;
   --film-ratio: 0.4; /* hero-wide is 2.5:1 */
   /* The two scale factors: each hand's wrist-to-tip length as a share of its picture's width */
   --adam-hand: 0.552;
@@ -125,8 +127,6 @@
   display: block;
   width: 100%;
   height: auto;
-  /* where his forearm stops short of the page's edge, it fades out instead of ending in a cut */
-  mask-image: linear-gradient(to right, transparent, var(--ink) 22%);
 }
 
 /* The film is a print: ink and red on white, multiplied onto the paper so the white disappears.
@@ -164,13 +164,14 @@
   transform-origin: right;
 }
 
-/* The spark: one fine red ring from the gap */
+/* The spark: one 1.5 px red ring from the gap's midpoint (placed there by script when it fires).
+   The box is as many pixels as its viewBox has units, so the ring's radius is its size on screen. */
 .spark {
   position: absolute;
   top: var(--above);
   left: 50cqw;
-  width: calc(2 * var(--s-9));
-  height: calc(2 * var(--s-9));
+  width: calc(2 * var(--s-7));
+  height: calc(2 * var(--s-7));
   transform: translate(-50%, -50%);
   overflow: visible;
   pointer-events: none;
@@ -210,16 +211,18 @@
 
 .hours-value {
   color: var(--ink);
-  font-family: var(--font-mono);
-  font-size: var(--number-size);
-  font-weight: var(--label-weight);
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-sans);
+  font-size: var(--payoff-size);
+  font-weight: var(--payoff-weight);
+  letter-spacing: var(--h3-tracking);
+  line-height: var(--h2-line);
+  font-variant-numeric: tabular-nums; /* the 50 counts without the line shifting */
 }
 
 .hours-caption {
   color: var(--ink-3);
   font-family: var(--font-mono);
-  font-size: var(--label-size);
+  font-size: var(--caption-size);
 }
 
 /* "pay off" marks itself at the spark, in red, then settles to ink */
@@ -233,7 +236,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0.04em;
+  top: calc(100% + 0.06em); /* clear of the descenders: the y ends 0.2em under the baseline, this starts 0.31em under */
   height: var(--track);
   background: var(--ink);
   transform: scaleX(0);

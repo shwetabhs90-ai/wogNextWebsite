@@ -74,6 +74,10 @@
   --number-big-size: clamp(30px, 3vw, 44px);
   --number-big-tracking: -0.02em;
 
+  --payoff-size: 28px; /* the hero's "+50 hours a week": the payoff under the gap */
+  --payoff-weight: 560;
+  --caption-size: 11px; /* the mono line under a payoff */
+
   --wordmark-size: 18px;
   --wordmark-weight: 640;
 
