@@ -7,11 +7,11 @@ import { useNear } from "./workline-near";
 import "./workline.css";
 
 /*
- * FIG. 7, the caliper ("Close the gap"). The scroll closes it while the card arrives: the slider starts
- * as the card's top edge enters the viewport, and follows the scroll until 3 h of gap are left, as the
- * whole card comes into view (its bottom 24 px above the viewport's bottom; on a phone, at it). There
- * the last 3 h are pulled shut on their own, accelerating, like a magnet or a lock clicking, and the
- * touch lands:
+ * FIG. 7, the caliper ("Close the gap"). The scroll closes it as the visitor brings it into place: the
+ * slider starts as the card's top edge enters the viewport, and follows the scroll until 3 h of gap are
+ * left, as the card's centre reaches the centre of the visible area under the header (where the eye
+ * is, at any viewport height). There the last 3 h are pulled shut on their own, accelerating, like a
+ * magnet or a lock clicking, and the touch lands:
  *   the slider recoils (a 4 px dent, springing back 1.5 px open, at rest in 4 beats) and the contact
  *   faces bloom about 8 px past their edges and pull back into their steady red over 5 beats;
  *   the payoff, "+50 hours back" at h2 size with "+50" in red, rolls up from +0 on the hero's drums
@@ -31,7 +31,7 @@ type Art = typeof import("./caliper-art");
 const SNAP_HOURS = 3;
 /** The pull: accelerating into the jaw (there is no ease-in token; this is its curve). */
 const PULL = { beats: 1.5, easing: "cubic-bezier(0.55, 0, 0.9, 0.35)" };
-/** Arrived: the whole card in view, within 1.5 px (the page scrolls in whole pixels; the card's top may not sit on one). */
+/** Arrived: the card centred under the header, within 1.5 px (the page scrolls in whole pixels). */
 const ARRIVED_PX = 1.5;
 /** How far back the scroll has to go before the jaws reopen, so they never flicker at the line. */
 const REOPEN_BELOW = 0.97;
@@ -97,7 +97,8 @@ export function Caliper({ hours, onClose }: { hours: number; onClose?: () => voi
     if (!el || !box || !art || still()) return;
     const css = CSS.supports("animation-timeline: view()");
     const sliders = Array.from(el.querySelectorAll<SVGGElement>('[data-part="slider"]'));
-    const phone = window.matchMedia("(max-width: 640px)");
+    // The header covers the top of the viewport: the visible area is under it (as close.css's inset).
+    const headerH = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-h")) || 0;
     // One world unit along the beam, on screen (OPEN is the full travel, 2 units an hour).
     const unit = { x: art.OPEN.x / (art.OPEN.hours * 2), y: art.OPEN.y / (art.OPEN.hours * 2) };
     const along = (u: number) => `translate(${(unit.x * u).toFixed(2)}px, ${(unit.y * u).toFixed(2)}px)`;
@@ -153,8 +154,8 @@ export function Caliper({ hours, onClose }: { hours: number; onClose?: () => voi
       frame = 0;
       const r = box.getBoundingClientRect();
       const vh = window.innerHeight;
-      // From the card's top entering at the bottom to the whole card in view, 24 px clear (a phone: 0).
-      const reach = r.height + (phone.matches ? 0 : 24);
+      // From the card's top entering at the bottom to its centre at the centre of the visible area.
+      const reach = (vh - headerH()) / 2 + r.height / 2;
       const p = Math.min(1, Math.max(0, (vh - r.top) / reach));
       if (!css) {
         const left = (1 - p) * (art.OPEN.hours * 2 - rest) + rest; // world units open, before the pull

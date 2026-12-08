@@ -1,8 +1,8 @@
 /* ---------- Close the gap ----------
  * Centred: the eyebrow, the h2 and the lead, then FIG. 7, the caliper, in its card. The scroll closes it
- * while the card arrives (src/figures/Caliper.tsx): a view timeline on the card moves the slider from
- * fully open as the card's top enters to 3 h short of shut as the whole card is in view; the script
- * pulls the rest shut there.
+ * as the visitor brings it into place (src/figures/Caliper.tsx): a view timeline on the card moves the
+ * slider from fully open as the card's top enters to 3 h short of shut as the card's centre reaches the
+ * centre of the visible area under the header; the script pulls the rest shut there.
  */
 .close-head {
   justify-items: center;
@@ -49,6 +49,7 @@
   margin-inline: auto;
   view-timeline-name: --cl;
   view-timeline-axis: block;
+  view-timeline-inset: var(--header-h) 0; /* the visible area is under the header */
 }
 
 .cl {
@@ -121,8 +122,8 @@
 }
 
 /* The slider: fully open (--cl-x, --cl-y, set from the drawing) to 3 h short of shut (--cl-rest, the
-   share of the travel left), following the scroll from the card's top entering the viewport to the
-   whole card in view, 24 px clear of the bottom. */
+   share of the travel left), following the scroll from the card's top entering the viewport to its
+   centre at the centre of the visible area (cover 50%, with the header inset). */
 @keyframes cl-close {
   from {
     transform: translate(var(--cl-x), var(--cl-y));
@@ -137,19 +138,15 @@
   .motion .cl [data-part="slider"] {
     animation: cl-close var(--ease-scroll) both;
     animation-timeline: --cl;
-    animation-range: entry 0% contain var(--s-5);
+    animation-range: entry 0% cover 50%;
   }
 }
 
-/* Phones: the card runs the column's width; it is shut as its bottom comes into view; the payoff is
-   centred above the caliper, in the card's flow (its room always kept, so nothing moves at the touch). */
+/* Phones: the card runs the column's width, and the payoff is centred above the caliper, in the card's
+   flow (its room always kept, so nothing moves at the touch). The close follows the same rule. */
 @media (max-width: 640px) {
   .cl-card {
     width: 100%;
-  }
-
-  .motion .cl [data-part="slider"] {
-    animation-range: entry 0% contain 0%;
   }
 
   .cl-payoff {
