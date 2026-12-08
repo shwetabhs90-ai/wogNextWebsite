@@ -1,6 +1,7 @@
-// Motion for How it works (DIRECTION.md, Motion, items 4 and 6): the step panel's crossfade, its table
-// rows arriving one by one, and numbers counting up. Curves, times and distances come from the motion
-// tokens in tokens.css, read at run time (DIRECTION's values stand in if one is ever missing).
+// Motion for How it works and the Services stations (DIRECTION.md, Motion): the step panel's crossfade,
+// the totals counting, the tab underline's spring, and the beat everything is timed in. Curves and the
+// beat come from the motion tokens in tokens.css, read at run time (DIRECTION's values stand in until a
+// token is there).
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 
 /** A motion token's value in ms (or px), read at run time from tokens.css. */
@@ -11,13 +12,13 @@ function token(name: string, fallback: number) {
   return raw.endsWith("ms") || raw.endsWith("px") ? n : raw.endsWith("s") ? n * 1000 : n;
 }
 
-/** The timings this file uses, from the motion tokens (with DIRECTION's values if a token is missing). */
+/** The page's one tempo, --beat (DIRECTION.md, Motion), in ms: every time here is a whole number of beats. */
+export const beat = () => token("--beat", 125);
+
+/** The timings this file uses, in beats. */
 export const MOTION = {
-  panel: () => token("--dur", 180), // the step panel's crossfade: small UI time
-  row: () => token("--dur-settle", 600), // a table row settling
-  rowRise: () => token("--settle", 8), // px a row settles by
-  stagger: () => token("--stagger-list", 40), // between rows
-  count: () => token("--dur-reveal", 900), // a number counting up
+  panel: () => beat(), // the step panel's crossfade: one beat
+  count: () => 6 * beat(), // a total counting up: six beats
 };
 
 const FALLBACK: Record<string, string> = {
@@ -93,49 +94,20 @@ if (typeof window !== "undefined") {
   );
 }
 /** True when an element came into view by a jump or a fast scroll: it should just appear. */
-function arrivedFast(el: Element) {
+export function arrivedFast(el: Element) {
   const top = el.getBoundingClientRect().top;
   return speed > 1800 || top < window.innerHeight * 0.55;
 }
 
-/**
- * The step panel: its table rows settle in one by one the first time it comes into view (unless it
- * arrives by a jump or a fast scroll, when they are simply there), and a step switch crossfades the
- * panel with no row re-entry, so scrubbing the tabs stays quick. Rows wait out of sight (data-wait)
- * until that first view, so they never flash on and off.
- */
-export function usePanelMotion(panel: RefObject<HTMLElement | null>, step: number, seen: boolean) {
-  const revealed = useRef(false);
+/** A step switch crossfades the panel, one beat. Nothing else in the panel moves (DIRECTION.md, Motion). */
+export function usePanelMotion(panel: RefObject<HTMLElement | null>, step: number) {
   const lastStep = useRef(step);
   useLayoutEffect(() => {
     const el = panel.current;
-    if (!el || stillMotion()) return;
-    if (!seen) {
-      el.setAttribute("data-wait", "");
-      return;
-    }
-    el.removeAttribute("data-wait");
-    if (!revealed.current) {
-      revealed.current = true;
-      lastStep.current = step;
-      if (arrivedFast(el)) return;
-      const easing = curve("--ease-out");
-      el.querySelectorAll<HTMLElement>(".step-table tbody tr, .step-table tfoot tr").forEach((row, i) => {
-        row.animate(
-          [
-            { opacity: 0, transform: `translateY(${MOTION.rowRise()}px)` },
-            { opacity: 1, transform: "none" },
-          ],
-          { duration: MOTION.row(), delay: i * MOTION.stagger(), easing, fill: "backwards" },
-        );
-      });
-      return;
-    }
-    if (step !== lastStep.current) {
-      lastStep.current = step;
-      el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: MOTION.panel(), easing: curve("--ease-in-out") });
-    }
-  }, [panel, step, seen]);
+    if (!el || stillMotion() || step === lastStep.current) return;
+    lastStep.current = step;
+    el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: MOTION.panel(), easing: curve("--ease-in-out") });
+  }, [panel, step]);
 }
 
 /**

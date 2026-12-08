@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { LINE, LOOP, READOUT, STATIONS, ease, nextAction, trayAtStation, type Station } from "../workline.model";
+import { BEAT, LINE, LOOP, READOUT, STATIONS, ease, nextAction, trayAtStation, type Station } from "../workline.model";
 import { WORKLINE_SVG } from "./workline-art";
 import { mountLine } from "./workline-engine";
 import { HEIGHT, WIDTH, phoneFrame } from "./workline-geometry";
@@ -21,10 +21,10 @@ const PHONE = "(max-width: 640px)";
 
 /** A still per step for reduced motion: the first time its station acts, part-way through. */
 const STILL: Record<Station, number> = {
-  discover: nextAction("discover", -1) + 0.9,
-  prioritise: nextAction("prioritise", -1) + 0.8,
-  build: nextAction("build", -1) + 1.3,
-  sustain: nextAction("sustain", -1) + 1.4,
+  discover: nextAction("discover", -1) + 7 * BEAT,
+  prioritise: nextAction("prioritise", -1) + 6 * BEAT,
+  build: nextAction("build", -1) + 10 * BEAT,
+  sustain: nextAction("sustain", -1) + 11 * BEAT,
 };
 
 /**
@@ -86,7 +86,7 @@ export function WorkLine({ step, picked, fig, title, hint }: Props) {
       // Phones: follow the selected station's framing (step 02's moves with its active pusher).
       if (s.phone) {
         const target = phoneFrame(s.station, ((s.t % LOOP) + LOOP) % LOOP);
-        const k = 1 - Math.exp(-dt / 0.3);
+        const k = 1 - Math.exp(-dt / (2 * BEAT));
         s.view = s.view.map((v, i) => v + (target[i] - v) * k);
         svg.setAttribute("viewBox", s.view.map((v) => v.toFixed(1)).join(" "));
       }
@@ -173,7 +173,9 @@ export function WorkLine({ step, picked, fig, title, hint }: Props) {
     const here = s.t % LOOP;
     const to = nextAction(STATIONS[step % STATIONS.length], here);
     const span = to - here;
-    s.rush = { from: s.t, to: s.t + span, start: performance.now(), dur: Math.min(1.4, 0.35 + span * 0.04) };
+    // A quick run there: 3 to 11 beats, longer the further it is, in whole beats.
+    const run = Math.min(11, Math.max(3, Math.round((0.35 + span * 0.04) / BEAT)));
+    s.rush = { from: s.t, to: s.t + span, start: performance.now(), dur: run * BEAT };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [picked]);
 

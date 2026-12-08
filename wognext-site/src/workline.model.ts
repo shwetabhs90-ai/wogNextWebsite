@@ -65,6 +65,13 @@ export const STATIONS: Station[] = ["discover", "prioritise", "build", "sustain"
 // viewer) and up (z). The drawing's camera, sizes of parts and tones live in the geometry module;
 // every position a moving part passes through lives here.
 
+/**
+ * The page's one tempo (DIRECTION.md, Motion): every time in the machine's timeline is a whole number of
+ * these beats, in seconds. It is --beat in tokens.css; the model is pure, so it carries the number.
+ */
+export const BEAT = 0.125;
+const beats = (n: number) => n * BEAT;
+
 /** Paper stacks are drawn this many units tall per hour a week, so 10 h and 30 h read apart. */
 export const UNITS_PER_HOUR = 1.6;
 export const stackHeight = (hours: number) => hours * UNITS_PER_HOUR;
@@ -75,7 +82,7 @@ export const LINE = {
   laneV: -62, // a tray's centre once it is pushed into its rank lane
   outV: [64, -64] as const, // the output rack's two bays: in front of the belt and behind it
   speed: 104, // belt speed, units a second
-  ramp: 0.22, // seconds a tray takes to come up to belt speed or stop
+  ramp: beats(2), // seconds a tray takes to come up to belt speed or stop
   spawn: 100, // where a tray waits inside the in-feed hood
   scan: 188, // station 1, under the arch
   lane0: 258, // the centre of the lane for rank 6; rank 1 is the far right lane
@@ -90,15 +97,15 @@ export const laneU = (rank: number) => LINE.lane0 + (6 - rank) * LINE.laneStep;
 
 /** How long each station's action takes, in seconds. */
 export const DWELL = {
-  scan: 1.4, // the bar sweeps (0 to 0.9), the gauge reads, the tag drops (0.9 to 1.3)
-  push: 0.8, // a pusher strokes a tray into or out of its lane
-  press: 1.8, // the shuttle brings the cartridge (0 to 0.6), the ram seats it (0.6 to 1.1), back up (1.1 to 1.6)
-  lift: 2.4, // the output gantry picks the tray up, carries it onto its bay's stack and lets go
-  reset: 2.2, // the stack is taken away and the counter is reset
+  scan: beats(11), // the bar sweeps (7 beats), the gauge reads, the tag drops (from beat 7, over 3)
+  push: beats(6), // a pusher strokes a tray into or out of its lane
+  press: beats(14), // the shuttle brings the cartridge (4 beats), the ram seats it (beats 5 to 8), back up (to 13)
+  lift: beats(19), // the output gantry picks the tray up, carries it onto its bay's stack and lets go
+  reset: beats(18), // the counter is reset as the next week starts
 } as const;
 
 /** The gap between trays coming off the in-feed, and between releases from the rack. */
-export const SPACING = { arrive: 2.3, release: 2.2 } as const;
+export const SPACING = { arrive: beats(19), release: beats(18) } as const;
 
 // ---------------------------------------------------------------------------------------------
 // The timeline. Every moving part is a pure function of the loop time t, so a still pose for reduced
@@ -129,7 +136,7 @@ const TRAY_H = 5; // the tray's own height, floor to rim (the geometry draws it 
 /** The output rack's bay floors stand level with the belt top. */
 const OUT_BASE = 24;
 /** The gantry's moves over one tray, in seconds from its arrival: down, grip, up, across, down, let go, back. */
-export const LIFT = { reach: 0.35, grip: 0.5, up: 0.9, across: 1.4, down: 1.75, open: 1.9, home: 2.4 } as const;
+export const LIFT = { reach: beats(3), grip: beats(4), up: beats(7), across: beats(11), down: beats(14), open: beats(15), home: beats(19) } as const;
 const RUNNER_H = 3; // the two runners under a tray, which the lift's tines slip between
 
 function plan(): { trays: TrayPlan[]; length: number } {
@@ -146,8 +153,8 @@ function plan(): { trays: TrayPlan[]; length: number } {
     const lane = laneU(rank);
     const atLane = leave + travel(lane - LINE.scan);
     u.push({ t0: leave, t1: atLane, from: LINE.scan, to: lane });
-    v.push({ t0: atLane + 0.1, t1: atLane + 0.1 + DWELL.push, from: LINE.beltV, to: LINE.laneV });
-    lastIn = Math.max(lastIn, atLane + 0.1 + DWELL.push);
+    v.push({ t0: atLane + BEAT, t1: atLane + BEAT + DWELL.push, from: LINE.beltV, to: LINE.laneV });
+    lastIn = Math.max(lastIn, atLane + BEAT + DWELL.push);
     trays.push({
       task,
       arrival,
@@ -155,14 +162,14 @@ function plan(): { trays: TrayPlan[]; length: number } {
       u,
       v,
       z: [],
-      at: { scan: scanAt, tag: scanAt + 0.9, pushIn: atLane + 0.1, pushOut: 0, press: 0, seat: 0, eye: 0, lift: 0 },
+      at: { scan: scanAt, tag: scanAt + beats(7), pushIn: atLane + BEAT, pushOut: 0, press: 0, seat: 0, eye: 0, lift: 0 },
       bay: 0,
       stackZ: 0,
     });
   });
 
   // Release, rank 1 first, once every tray is in its lane.
-  const releaseStart = lastIn + 0.8;
+  const releaseStart = lastIn + beats(6);
   const byRank = [...trays].sort((a, b) => a.rank - b.rank);
   const stackTop = [OUT_BASE, OUT_BASE]; // each bay's floor, then the top of its stack
   let end = 0;
@@ -171,16 +178,16 @@ function plan(): { trays: TrayPlan[]; length: number } {
     tray.at.pushOut = out;
     tray.v.push({ t0: out, t1: out + DWELL.push, from: LINE.laneV, to: LINE.beltV });
     const lane = laneU(tray.rank);
-    const go = out + DWELL.push + 0.1;
+    const go = out + DWELL.push + BEAT;
     const atPress = go + travel(LINE.press - lane);
     tray.u.push({ t0: go, t1: atPress, from: lane, to: LINE.press });
     tray.at.press = atPress;
-    tray.at.seat = atPress + 1.0;
+    tray.at.seat = atPress + beats(8);
     const leave = atPress + DWELL.press;
     const atOut = leave + travel(LINE.out - LINE.press);
     tray.u.push({ t0: leave, t1: atOut, from: LINE.press, to: LINE.out });
     tray.at.eye = leave + travel(LINE.eye - LINE.press) - LINE.ramp / 2;
-    tray.at.lift = atOut + 0.1;
+    tray.at.lift = atOut + BEAT;
     // The gantry: grip, up clear of the bay's stack, across, down onto it, let go. Ranks alternate
     // between the front bay and the back bay, so each holds three.
     const lift = tray.at.lift;
@@ -194,7 +201,7 @@ function plan(): { trays: TrayPlan[]; length: number } {
     stackTop[bay] += TRAY_H + RUNNER_H + stackHeight(tray.task.after);
     end = lift + DWELL.lift;
   });
-  return { trays, length: end + 1.6 + DWELL.reset };
+  return { trays, length: end + beats(13) + DWELL.reset };
 }
 
 const PLAN = plan();
@@ -241,8 +248,8 @@ export function trayAt(tray: TrayPlan, t: number): TrayPose {
   const u = follow(tray.u, t, LINE.spawn);
   const v = follow(tray.v, t, LINE.beltV, true);
   const z = follow(tray.z, t, LINE.beltTop, true);
-  const tag = ease((t - tray.at.tag) / 0.4);
-  const seated = ease((t - (tray.at.seat - 0.3)) / 0.3);
+  const tag = ease((t - tray.at.tag) / beats(3));
+  const seated = ease((t - (tray.at.seat - beats(2))) / beats(2));
   const height = stackHeight(tray.task.now) + (stackHeight(tray.task.after) - stackHeight(tray.task.now)) * seated;
   // Out with the stack at the reset, and in again (inside the hood) as the next week starts.
   // Hidden in the in-feed until its turn. Once stacked it stays in the rack through the reset, and
@@ -254,7 +261,7 @@ export function trayAt(tray: TrayPlan, t: number): TrayPose {
 /** Station actions at time t, for the parts that move on their own. Each runs 0..1 while it acts. */
 export function stationsAt(t: number) {
   const scanning = TRAYS.find((tr) => t >= tr.at.scan && t < tr.at.scan + DWELL.scan);
-  const scanShare = scanning ? (t - scanning.at.scan) / 0.9 : 0;
+  const scanShare = scanning ? (t - scanning.at.scan) / beats(7) : 0;
   const pressing = TRAYS.find((tr) => t >= tr.at.press && t < tr.at.press + DWELL.press);
   const pressShare = pressing ? (t - pressing.at.press) / DWELL.press : 0;
   // The counter: hours saved so far this week, adding each tray's saving as it passes the light gate.
@@ -262,11 +269,11 @@ export function stationsAt(t: number) {
   let adopted = 0;
   for (const tr of TRAYS) {
     if (t >= tr.at.eye) {
-      counted += saved(tr.task) * ease((t - tr.at.eye) / 0.6);
-      adopted += ease((t - tr.at.eye) / 0.6);
+      counted += saved(tr.task) * ease((t - tr.at.eye) / beats(5));
+      adopted += ease((t - tr.at.eye) / beats(5));
     }
   }
-  const reset = ease((t - RESET_AT - 0.3) / 1.2);
+  const reset = ease((t - RESET_AT - beats(2)) / beats(10));
   return {
     scanning,
     scanShare: Math.min(1, scanShare),
@@ -292,9 +299,9 @@ export function trayAtStation(station: Station, t: number): TrayPlan {
 /** The next time a station acts after t (wrapping the loop), so picking a step can play it. */
 export function nextAction(station: Station, t: number): number {
   const key = { discover: "scan", prioritise: "pushIn", build: "press", sustain: "eye" }[station] as keyof TrayPlan["at"];
-  const lead = { discover: 0.4, prioritise: 0.3, build: 0.4, sustain: 0.6 }[station];
+  const lead = { discover: beats(3), prioritise: beats(2), build: beats(3), sustain: beats(5) }[station];
   const times = TRAYS.map((tr) => tr.at[key] - lead).sort((a, b) => a - b);
-  return times.find((x) => x > t + 0.2) ?? times[0] + LOOP;
+  return times.find((x) => x > t + beats(2)) ?? times[0] + LOOP;
 }
 
 /**
@@ -302,7 +309,7 @@ export function nextAction(station: Station, t: number): number {
  * rests in front of the belt, comes up to its tray, rides with it into the lane and goes back; a back
  * plate does the same from behind the lane to put the tray back on the belt.
  */
-export const PUSHER = { front: 41, back: -93, approach: 0.25, home: 0.5, half: 20 } as const;
+export const PUSHER = { front: 41, back: -93, approach: beats(2), home: beats(4), half: 20 } as const;
 
 export function pushersAt(t: number) {
   const front: number[] = [];
@@ -336,7 +343,7 @@ export function gantryAt(t: number) {
   const tray = [...TRAYS].filter((tr) => t >= tr.at.lift).sort((a, b) => b.at.lift - a.at.lift)[0];
   if (!tray) return home;
   const s = t - tray.at.lift;
-  if (s > LIFT.home + 0.6) return home;
+  if (s > LIFT.home + beats(5)) return home;
   const p = trayAt(tray, t);
   const jaw = LINE.beltTop + 3 + TRAY.height / 2 - 6; // the jaws' feet sit at the pallet's middle when they grip
   const hold = p.z - LINE.beltTop + jaw;
@@ -344,20 +351,20 @@ export function gantryAt(t: number) {
   if (s < LIFT.grip) return { y: LINE.beltV, z: jaw, open: 1 - ease((s - LIFT.reach) / (LIFT.grip - LIFT.reach)), carrying: null };
   if (s < LIFT.down) return { y: p.v, z: hold, open: 0, carrying: tray };
   if (s < LIFT.open) return { y: p.v, z: hold, open: ease((s - LIFT.down) / (LIFT.open - LIFT.down)), carrying: null };
-  const back = ease((s - LIFT.open) / (LIFT.home + 0.6 - LIFT.open));
+  const back = ease((s - LIFT.open) / (LIFT.home + beats(5) - LIFT.open));
   return { y: p.v + (home.y - p.v) * back, z: hold + (home.z - hold) * back, open: 1, carrying: null };
 }
 
 /** The Services close-ups idle: their belt creeps at this share of its running speed, and the scan
  * gauge's needle settles about its reading by this many degrees over this many seconds. */
-export const IDLE = { belt: 0.12, needle: 1.2, period: 4.8 } as const;
+export const IDLE = { belt: 0.12, needle: 1.2, period: beats(38) } as const;
 
 /** Last week's fitted trays stand in the output rack until just before this week's first one is placed. */
 // It clears as this week's first tray is lifted, before the gantry carries it over the bay.
-export const CLEAR_AT = Math.min(...TRAYS.map((tr) => tr.at.lift)) + LIFT.up - 0.05;
+export const CLEAR_AT = Math.min(...TRAYS.map((tr) => tr.at.lift)) + LIFT.up - BEAT;
 
 /** Where last week's copy of a tray is at loop time t: in its bay, fitted, clearing just before CLEAR_AT. */
 export function lastWeekAt(tray: TrayPlan, t: number): TrayPose {
-  const gone = t >= CLEAR_AT ? 1 : ease((t - (CLEAR_AT - 0.7)) / 0.7);
+  const gone = t >= CLEAR_AT ? 1 : ease((t - (CLEAR_AT - beats(6))) / beats(6));
   return { u: LINE.out, v: LINE.outV[tray.bay], z: tray.stackZ, tag: 1, seated: 1, height: stackHeight(tray.task.after), gone };
 }

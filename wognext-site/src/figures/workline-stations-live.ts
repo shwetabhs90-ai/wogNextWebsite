@@ -5,7 +5,7 @@
 //   output: the next fitted tray is lifted onto the output rack, and the counter adds its hours
 // The moments chain, so each action starts where the last one ended; after the week's last tray it
 // dips and starts the week again. Loaded with the crops, as they near view.
-import { DWELL, IDLE, LIFT, LINE, TRAYS, type Station as Step } from "../workline.model.ts";
+import { BEAT, DWELL, IDLE, LIFT, LINE, TRAYS, type Station as Step } from "../workline.model.ts";
 import { mountLine } from "./workline-engine.ts";
 import { SEAM, seamD } from "./workline-geometry.ts";
 import { STATION_LIT, STATION_SVG } from "./workline-stations-art.ts";
@@ -16,18 +16,18 @@ export type Station = keyof typeof STATION_SVG;
 function chainOf(station: Station): { at: number[]; rest: number } {
   if (station === "fit") {
     const order = [...TRAYS].sort((a, b) => a.at.press - b.at.press);
-    return { at: order.map((tr) => tr.at.press + 1.6), rest: 0 };
+    return { at: order.map((tr) => tr.at.press + 13 * BEAT), rest: 0 };
   }
   if (station === "scan") {
     const order = [...TRAYS].sort((a, b) => a.at.scan - b.at.scan);
-    const ends = order.map((tr) => tr.at.scan + DWELL.scan + 0.6);
+    const ends = order.map((tr) => tr.at.scan + DWELL.scan + 5 * BEAT);
     // It rests on the email tray, the one its static frame was drawn around.
     return { at: ends, rest: order.findIndex((tr) => tr.rank === 1) };
   }
   const order = [...TRAYS].sort((a, b) => a.at.lift - b.at.lift);
   // Each action stacks one more fitted tray. It rests part-way through the week, three stacked, so the
   // first hover adds to the rack; after the sixth it dips back to the week's first.
-  return { at: order.map((tr) => tr.at.lift + LIFT.home + 0.6), rest: 2 };
+  return { at: order.map((tr) => tr.at.lift + LIFT.home + 5 * BEAT), rest: 2 };
 }
 
 export { STATION_LIT, STATION_SVG };
@@ -94,7 +94,7 @@ export function startStation(root: HTMLElement, station: Station): Player {
       // The week's last tray is done: dip, and start the week again from its first moment.
       index = 0;
       t = chain.at[0];
-      root.animate([{ opacity: 1 }, { opacity: 0.2, offset: 0.4 }, { opacity: 1 }], { duration: 420 });
+      root.animate([{ opacity: 1 }, { opacity: 0.2, offset: 1 / 3 }, { opacity: 1 }], { duration: 3 * BEAT * 1000 });
       line.draw(t, lit, belt);
     }
     run = { from: t, to: chain.at[index + 1], start: performance.now() };

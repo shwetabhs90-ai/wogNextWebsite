@@ -2,7 +2,9 @@
 // timeline. The page (WorkLine.tsx) applies it every frame; the build poses the Services close-ups
 // with it, so both show the same machine.
 import { CART } from "./workline-geometry.ts";
-import { DWELL, LINE, TOOLS, TRAYS, ease, type TrayPlan } from "../workline.model.ts";
+import { BEAT, DWELL, LINE, TOOLS, TRAYS, ease, type TrayPlan } from "../workline.model.ts";
+
+const beats = (n: number) => n * BEAT;
 
 /** The press: where the ram's chuck rests and where its magazine sits (the build draws it to these). */
 export const PRESS_AT = { x: LINE.press + 17, y: LINE.beltV - 9, magZ: 86, pitch: 11, chuckRest: 107 } as const;
@@ -24,11 +26,11 @@ export function scene(t: number) {
   let reading = 0;
   for (const tray of TRAYS) {
     const s = t - tray.at.scan;
-    if (s < 0 || s > DWELL.scan + 0.6) continue;
+    if (s < 0 || s > DWELL.scan + beats(5)) continue;
     const span = SWEEP.to - SWEEP.from;
-    sweep = s < 0.9 ? SWEEP.from + span * ease(s / 0.9) : SWEEP.from + span * (1 - ease((s - 0.9) / 0.6));
-    const up = ease(s / 0.5);
-    const down = s > DWELL.scan ? 1 - ease((s - DWELL.scan) / 0.5) : 1;
+    sweep = s < beats(7) ? SWEEP.from + span * ease(s / beats(7)) : SWEEP.from + span * (1 - ease((s - beats(7)) / beats(5)));
+    const up = ease(s / beats(4));
+    const down = s > DWELL.scan ? 1 - ease((s - DWELL.scan) / beats(4)) : 1;
     reading = tray.task.now * up * down;
   }
   // The shuttle slides the next tool's cartridge over the ram as each tray arrives at the press.
@@ -40,13 +42,14 @@ export function scene(t: number) {
     const s = t - tray.at.press;
     if (s < 0) break;
     const from = pocketOffset(toolIndex(byPress[Math.max(0, i - 1)]));
-    shuttle = from + (pocketOffset(toolIndex(tray)) - from) * ease(s / 0.5);
+    shuttle = from + (pocketOffset(toolIndex(tray)) - from) * ease(s / beats(4));
     if (s < DWELL.press) {
-      if (s >= 0.6 && s < 1.0) {
-        ram = -(PRESS_AT.chuckRest - CHUCK_SEAT) * ease((s - 0.6) / 0.4);
+      // The ram: down on beats 5 to 8 (the cartridge seats on beat 8), held 2 beats, up by beat 13.
+      if (s >= beats(5) && s < beats(8)) {
+        ram = -(PRESS_AT.chuckRest - CHUCK_SEAT) * ease((s - beats(5)) / beats(3));
         carrying = tray;
-      } else if (s >= 1.0 && s < 1.2) ram = -(PRESS_AT.chuckRest - CHUCK_SEAT);
-      else if (s >= 1.2 && s < 1.6) ram = -(PRESS_AT.chuckRest - CHUCK_SEAT) * (1 - ease((s - 1.2) / 0.4));
+      } else if (s >= beats(8) && s < beats(10)) ram = -(PRESS_AT.chuckRest - CHUCK_SEAT);
+      else if (s >= beats(10) && s < beats(13)) ram = -(PRESS_AT.chuckRest - CHUCK_SEAT) * (1 - ease((s - beats(10)) / beats(3)));
     }
   }
   return { sweep, reading, shuttle, ram, carrying };

@@ -3,6 +3,7 @@
 // runs it on the full figure; stations.tsx runs it on the close-ups. Writes attributes only when
 // they change, and rebuilds a tray only when its paper presses down.
 import {
+  BEAT,
   LINE,
   LOOP,
   PUSHER,
@@ -153,8 +154,9 @@ export function mountLine(svg: SVGSVGElement): Line {
     move(shuttle, [at.shuttle, 0, 0]);
     carts.forEach((el, i) => {
       const owner = TRAYS.find((tr) => toolIndex(tr) === i)!;
-      const gone = t >= owner.at.press + 0.6 && t < RESET_AT + 1.2;
-      const back = t >= RESET_AT + 1.2 ? ease((t - RESET_AT - 1.2) / 0.6) : 1;
+      // A cartridge leaves its pocket as the ram takes it (beat 5) and is back as the next week starts.
+      const gone = t >= owner.at.press + 5 * BEAT && t < RESET_AT + 10 * BEAT;
+      const back = t >= RESET_AT + 10 * BEAT ? ease((t - RESET_AT - 10 * BEAT) / (5 * BEAT)) : 1;
       if (el) el.style.opacity = gone ? "0" : back < 1 ? String(back) : "";
     });
     move(ram, [0, 0, at.ram]);

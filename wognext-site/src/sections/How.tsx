@@ -157,10 +157,10 @@ export function How() {
   const underline = useRef<HTMLSpanElement>(null);
   const current = HOW.steps[step];
   const near = useNear(figureRef);
-  // The panel crossfades on a switch; its rows settle in one by one; its numbers count up on first view.
+  // The panel crossfades on a switch (one beat); its totals count up on first view (six beats).
   const panelRef = useRef<HTMLDivElement>(null);
   const panelSeen = useSeen(panelRef);
-  usePanelMotion(panelRef, step, panelSeen);
+  usePanelMotion(panelRef, step);
   // The selected tab's underline slides between tabs on the spring.
   useTabUnderline(tablist, underline, step);
   const station = STATIONS[step % STATIONS.length];

@@ -1,13 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { arrivedFast, beat, stillMotion } from "./workline-motion";
 import { useNear } from "./workline-near";
 import "./workline.css";
 
 // Stations of the work line, framed one at a time for the Services plates (FIG. 2 to 4): the same
 // drawing as FIG. 5, cropped by the build to a 5:4 frame, and run by the same engine. Each plays its
-// station's action on hover or keyboard focus (the press seats a cartridge, the scan arch sweeps a
-// tray and drops its tag, the gantry stacks a tray) and idles slowly otherwise. The drawings load as
-// the plates near view. Under reduced motion each rests at a readable pose.
+// station's action once as the section arrives, left to right one beat apart, so the three ways of
+// working are shown working: the press seats a cartridge (training), the arch scans a stack
+// (consulting), the rack takes a finished tray (transformation). Hover or keyboard focus runs it again;
+// otherwise each idles slowly. The drawings load as the plates near view. Under reduced motion, or
+// when the section arrives by a jump or a fast scroll, each rests at a readable pose.
 export type Station = "fit" | "scan" | "output";
+
+/** Left to right on the page: the order the stations run in as the section arrives. */
+const ORDER: Record<Station, number> = { fit: 0, scan: 1, output: 2 };
 
 const LABELS: Record<Station, string> = {
   fit: "A press seats each tray's tool cartridge, and its paper stack presses down to the hours it takes after training.",
@@ -41,6 +47,27 @@ export function StationFigure({ station }: { station: Station }) {
     return () => {
       player.current?.dispose();
       player.current = null;
+    };
+  }, [live, station]);
+
+  // The section arrives: once the figure is half in view, it runs once, a beat after the one on its left.
+  useEffect(() => {
+    const root = host.current;
+    if (!root || !live || stillMotion()) return;
+    let timer = 0;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.intersectionRatio < 0.5) return;
+        io.disconnect();
+        if (arrivedFast(root)) return;
+        timer = window.setTimeout(() => player.current?.play(), ORDER[station] * beat());
+      },
+      { threshold: [0.5] },
+    );
+    io.observe(root);
+    return () => {
+      io.disconnect();
+      window.clearTimeout(timer);
     };
   }, [live, station]);
 

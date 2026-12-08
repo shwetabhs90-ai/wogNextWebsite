@@ -17,12 +17,6 @@
   }
 }
 
-/* Until the step panel first comes into view, its table rows wait out of sight; they settle in one
-   by one from there (workline-motion.ts). Under reduced motion they never wait. */
-.how-body .step-panel[data-wait] .step-table :is(tbody, tfoot) tr {
-  opacity: 0;
-}
-
 /* The selected tab's 2 px underline is one bar that slides between the tabs on the spring
    (workline-motion.ts moves it by transform). The tabs' own underline stays clear. */
 .how-body .step-tabs {
