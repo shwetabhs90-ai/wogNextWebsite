@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-// The film session delivers hero-wide (2:1) and hero-tall (4:5) into src/assets/film/, each as
+// The film session delivers hero-wide (2:1) and hero-tall (3:4) into src/assets/film/, each as
 // .mp4 and .webm with a .jpg poster. One of the two is chosen by width; until they exist the plate
 // stays empty and dark.
 const files = import.meta.glob<string>("../assets/film/hero-*.{mp4,webm,jpg}", {
@@ -26,8 +26,11 @@ function useMedia(query: string) {
   return match;
 }
 
-/** The hero film: muted, looping, inline, poster first, paused off screen. One source by width. */
-export function Film({ label }: { label: string }) {
+/**
+ * The hero film: muted, looping, inline, poster first, paused off screen. One source by width.
+ * Decorative here: the stage around it carries the description of the whole picture.
+ */
+export function Film() {
   const ref = useRef<HTMLVideoElement>(null);
   const reduced = useMedia("(prefers-reduced-motion: reduce)");
   const tall = useMedia("(max-width: 640px)");
@@ -46,7 +49,7 @@ export function Film({ label }: { label: string }) {
   }, [hasVideo, tall]);
 
   return (
-    <div className="film" role="img" aria-label={label}>
+    <div className="film" aria-hidden="true">
       {hasVideo ? (
         <video key={tall ? "tall" : "wide"} ref={ref} className="film-media" muted loop playsInline preload="metadata" poster={src.poster}>
           {src.webm && <source src={src.webm} type="video/webm" />}

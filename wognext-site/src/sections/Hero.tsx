@@ -2,6 +2,9 @@ import { ButtonLink } from "../components/Button";
 import { Film } from "../components/Film";
 import { HERO, PLAN_HREF, PLAN_LABEL } from "../content";
 
+const adamWebp = "/media/adam-hand.webp";
+const adamPng = "/media/adam-hand.png";
+
 export function Hero() {
   return (
     <section className="container grid hero" aria-labelledby="hero-title">
@@ -26,8 +29,16 @@ export function Hero() {
           </ButtonLink>
         </div>
       </div>
-      <figure className="fig hero-film">
-        <Film label="An X-ray film of two hands reaching for each other: an ancient Greek marble hand and a robot hand" />
+      <figure className="hero-film">
+        {/* The plate is the reference box: Adam's hand is placed from its fingertip, a small gap short of
+            the plate's left edge and level with the robot's fingertip inside it. */}
+        <div className="hero-stage" role="img" aria-label={HERO.alt}>
+          <picture className="adam">
+            <source srcSet={adamWebp} type="image/webp" />
+            <img src={adamPng} alt="" width={666} height={344} decoding="async" />
+          </picture>
+          <Film />
+        </div>
         <figcaption className="hero-caption">
           <span className="label fig-caption">
             <span>Fig. {HERO.caption.n}</span>

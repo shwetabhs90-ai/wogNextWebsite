@@ -11,6 +11,12 @@
   gap: var(--s-4);
 }
 
+/* "FIG. n" never breaks; the name wraps beside it */
+.fig-caption > span:first-child {
+  flex: none;
+  white-space: nowrap;
+}
+
 .fig-plate {
   gap: 0;
 }
@@ -81,11 +87,47 @@
 }
 
 .hero-note {
+  margin-left: auto;
   color: var(--ink-3);
 }
 
 .hero-film {
   grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  column-gap: var(--gutter);
+  row-gap: var(--s-3);
+}
+
+/* Row 2: the plate in columns 5 to 12; Adam's hand on the paper to its left, running off the page. */
+.hero-stage {
+  --hand-gap: 1.5%; /* Adam's fingertip stops this far short of the plate, as a share of its width */
+  --robot-tip-x: 4%; /* where the film's robot fingertip sits in the frame (from the film session) */
+  --robot-tip-y: 50%;
+  --hand-tip-x: 98%; /* Adam's index tip in the image */
+  --hand-tip-y: 52%;
+  --hand-width: 70%; /* of the plate's width: enough that the forearm leaves the viewport */
+  position: relative;
+  grid-column: 5 / -1;
+}
+
+.adam {
+  position: absolute;
+  left: calc(-1 * var(--hand-gap));
+  top: var(--robot-tip-y);
+  width: var(--hand-width);
+  transform: translate(calc(-1 * var(--hand-tip-x)), calc(-1 * var(--hand-tip-y)));
+  pointer-events: none;
+}
+
+.adam img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.hero-film > .hero-caption {
+  grid-column: 5 / -1;
 }
 
 .film {
@@ -372,12 +414,28 @@
     padding-top: var(--s-6);
   }
 
+  /* Still side by side: the hand takes about 38 % and bleeds off the left, the plate the rest at 3:4. */
+  .hero-film {
+    display: block;
+  }
+
+  .hero-stage {
+    --hand-width: 88%;
+    width: 62%;
+    margin-left: auto;
+  }
+
   .film {
-    aspect-ratio: 4 / 5;
+    aspect-ratio: 3 / 4;
   }
 
   .hero-caption {
     flex-direction: column;
+    margin-top: var(--s-3);
+  }
+
+  .hero-note {
+    margin-left: 0;
   }
 
   .step-cols,

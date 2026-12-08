@@ -43,6 +43,11 @@ figure {
   margin: 0;
 }
 
+/* Adam's forearm runs off the left of the page; it must not make the page scroll sideways */
+main {
+  overflow-x: clip;
+}
+
 ul,
 ol {
   padding: 0;
