@@ -1,12 +1,14 @@
-/* How it works: the step tables span the panel, and their short cells (tool, setup, numbers) and,
-   from 1024 px, the task names stay on one line. */
+/* How it works: the step tables span the panel. From 640 px their short cells (tool, setup,
+   numbers) stay on one line, and from 1024 px the task names do too; on phones they wrap. */
 .how-body .step-table {
   max-width: none;
 }
 
-.how-body .step-table .step-tool,
-.how-body .step-table .num {
-  white-space: nowrap;
+@media (min-width: 640px) {
+  .how-body .step-table .step-tool,
+  .how-body .step-table .num {
+    white-space: nowrap;
+  }
 }
 
 @media (min-width: 1024px) {
