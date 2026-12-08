@@ -144,6 +144,18 @@ const SCENARIOS = {
     await snap("+1.7 s", noteClip);
     for (const t of tabs) await t.close();
   },
+  // B5: the ruled message grows a rule at a time, 5 to 10
+  async b5(page, snap) {
+    const lines = ["Our finance team loses most of Monday to the weekly MIS report.", "Six people build it by hand from three exports.", "We'd like them to build it with Copilot", "and check it, not type it.", "Two of them have tried ChatGPT on their own.", "Our data can't leave the tenant.", "We have Microsoft 365 E3 and Copilot for 20 seats.", "Ideally before the March close.", "The CFO will join the first session.", "Can you also look at the board pack?", "And the vendor reconciliations?", "Thanks."];
+    for (const n of [0, 4, 7, 9, 12]) {
+      await page.fill(".brief textarea", lines.slice(0, n).join("\n"));
+      await page.evaluate(() => document.querySelector(".brief-lines").scrollIntoView({ block: "center", behavior: "instant" }));
+      await page.mouse.move(0, 0);
+      await wait(page, 250);
+      const h = await page.evaluate(() => Math.round(document.querySelector(".brief textarea").getBoundingClientRect().height));
+      await snap(`${n} lines typed: ${h} px`, await box(page, ".brief-lines", 24));
+    }
+  },
 };
 
 // The frames are working files; only the sheet is kept (in <out-dir>)

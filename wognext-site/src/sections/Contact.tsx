@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { ButtonLink } from "../components/Button";
 import { Section, SectionHead } from "../components/Section";
 import { CONTACT, EMAIL } from "../content";
@@ -53,6 +53,7 @@ export function Contact({ draft }: Props) {
   const guardTimer = useRef(0);
   const nameRef = useRef<HTMLInputElement>(null);
   const linesRef = useRef<HTMLDivElement>(null);
+  const messageRef = useRef<HTMLTextAreaElement>(null);
   const emailRef = useRef<HTMLAnchorElement>(null);
   const copyTimer = useRef(0);
 
@@ -86,6 +87,18 @@ export function Contact({ draft }: Props) {
     };
   }, [draft]);
   const seen = fromCalc && draft !== null && traced === draft.at;
+
+  // The ruled message grows a whole rule at a time, from 5 to 10, so its text stays on the lines; past 10 it
+  // scrolls with them. Measured at one row, so deleting shrinks it again.
+  useLayoutEffect(() => {
+    const el = messageRef.current;
+    if (!el) return;
+    const step = parseFloat(getComputedStyle(el).lineHeight);
+    const pad = parseFloat(getComputedStyle(el).paddingTop);
+    el.style.setProperty("--rows", "1");
+    const need = Math.ceil((el.scrollHeight - pad) / step);
+    el.style.setProperty("--rows", String(Math.min(10, Math.max(5, need))));
+  }, [form.message]);
 
   const update = (key: "name" | "company" | "message") => (e: { target: { value: string } }) => {
     setForm((f) => ({ ...f, [key]: e.target.value }));
@@ -261,6 +274,7 @@ export function Contact({ draft }: Props) {
                 4 beats) once they are in view; keyed by the hand-over, so each one traces again */}
             <div ref={linesRef} key={draft?.at ?? 0} className="brief-write brief-lines" data-traced={seen || undefined}>
               <textarea
+                ref={messageRef}
                 id={ids.message}
                 className="brief-input brief-message"
                 rows={5}

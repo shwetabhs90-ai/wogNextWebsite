@@ -166,10 +166,11 @@
 }
 
 /* The message: ruled writing lines, 32 px apart, five of them, the last one the field's own line. The text
-   sits 5 px above each rule; the rules scroll with the text. */
+   sits 5 px above each rule; the rules scroll with the text. Writing past the fifth line adds a rule at a
+   time, up to ten (--rows, set by Contact.tsx). */
 .brief-message {
   --rule-step: var(--s-6);
-  height: calc(5 * var(--rule-step));
+  height: calc(var(--rows, 5) * var(--rule-step));
   min-height: calc(3 * var(--rule-step));
   padding-top: var(--s-1);
   line-height: var(--rule-step);
