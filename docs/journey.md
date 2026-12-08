@@ -158,6 +158,30 @@ The rest is ranked in `docs/EDIT-1.md`.
 ### Media hooks
 - Adam's hand before and after, side by side at 100 % (the two pictures above).
 
+### The link preview shows the meeting (2026-12-09)
+
+**The itch:** the owner: "create og:image and og:video for the platform". A shared link showed no picture.
+
+**How we made it:** both come from the page itself, not a redraw. A small style sheet turns the hero into a poster (no
+nav, no button, no small print, the payoff a step larger so it reads at a feed's 600 × 315). The picture holds the
+film on the frame where the red reaches the fingertip, at 2400 × 1260, halved to 1200 × 630. The video is the hero's
+own opening, 7 seconds from the engraving to the met state, captured at 2× on the GPU.
+
+**What we tried:** a plain screen capture of Chrome dropped frames, up to 800 ms right at contact, while the page itself
+ran smoothly. So the page runs 16 times slower while it's captured: its clock, timers, CSS animations and film. Each
+captured frame is then put back at its true time. One catch: Chrome's animation-rate switch also slows the frame
+times the canvas reads, so the page's clock had to follow that same timeline, or the hands were slowed twice.
+
+**What it found:** on the live site the film can't seek. Cloudflare answered a range request with the whole file, so
+the machine's answer started from the film's beginning and contact landed about a second late. The local build seeks
+fine, and the capture is from it.
+
+**Proof:** `scripts/og-image.mjs` and `scripts/og-video.mjs`; the 2× master is `art/og/og-image@2x.png`. The video has
+210 frames and none repeats the one before. Contact lands at 4.50 s, as in the storyboard.
+
+### Media hooks
+- The poster beside its feed-size copy; the video's frame strip.
+
 ## Open gaps
 - Proof that only WogNext can supply: trainer names, a city, a phone number, named clients, a sample agenda, prices.
 - A booking link, so "Get a plan for your team" can go straight to a calendar.
@@ -165,6 +189,10 @@ The rest is ranked in `docs/EDIT-1.md`.
 - The example team in How it works uses illustrative numbers. Real ones from a client would be stronger.
 - Adam's engraving still uses straight lines on the live page; the form-following version is briefed (EDIT-1, item 1).
 - The hero film is not rendered yet. It's re-rigged, the stills are with the owner, and the render waits for their OK.
+- The live film may not seek: Cloudflare served it whole to a range request, so contact landed late (to check after
+  each deploy).
 
 ## Shipped · 2026-W50
+- A shared link to the site shows the hands meeting: a poster picture and a 7-second clip of the hero
+  ([The link preview shows the meeting](#the-link-preview-shows-the-meeting-2026-12-09)).
 - (nothing shipped yet; the new site runs locally at http://localhost:5481)
