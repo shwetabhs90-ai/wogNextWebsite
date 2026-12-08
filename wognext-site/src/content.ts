@@ -232,7 +232,7 @@ export const FOOTER = {
   copyright: "© 2026 WogNext",
   line: "AI training and consulting for teams",
   colophon:
-    "Set in Instrument Sans and IBM Plex Mono. Drawings made with the anatomy skill. The X‑ray film made with radiograph‑kit. Adam’s hand from Michelangelo’s Creation of Adam, about 1512, public domain.",
+    "Set in Instrument Sans and IBM Plex Mono. Adam’s hand from Michelangelo’s Creation of Adam, about 1512, public domain.",
   siteLabel: "On this page",
   contactLabel: "Contact",
   where: "Online or on site",
