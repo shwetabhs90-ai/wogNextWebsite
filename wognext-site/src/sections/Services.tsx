@@ -1,8 +1,11 @@
 import { Fig } from "../components/Figure";
 import { Section, SectionHead } from "../components/Section";
 import { SERVICES } from "../content";
-import { StationFigure } from "../figures/stations";
+import { ServiceFigure, type ServiceKind } from "../figures/ServiceFigure";
 import { useArrival } from "../useArrival";
+
+/** Each way of working has its own figure: training types, consulting weighs, transformation turns. */
+const FIGURE: Record<"fit" | "scan" | "output", ServiceKind> = { fit: "typewriter", scan: "balance", output: "gears" };
 
 export function Services() {
   const { topics } = SERVICES;
@@ -17,7 +20,7 @@ export function Services() {
           <article key={p.name} className="plate service">
             <Fig n={p.fig.n} name={p.fig.name} framing="plate">
               <div className="fig-art">
-                <StationFigure station={p.fig.station} />
+                <ServiceFigure kind={FIGURE[p.fig.station]} />
               </div>
             </Fig>
             <div className="service-body">

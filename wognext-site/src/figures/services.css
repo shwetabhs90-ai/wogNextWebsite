@@ -1,0 +1,76 @@
+/*
+ * FIG. 2 to 4, the Services figures: the typewriter, the balance and the gear train. They share the
+ * kit's drawing classes with the work line (workline.css, `:is(.wl, .sv)`). Each has one lit part
+ * in --signal: the AI module's lens (once it switches on), the balance's pointer tip, the pilot
+ * gear's hub.
+ */
+.sv {
+  position: relative;
+  aspect-ratio: 5 / 4;
+}
+
+.sv .iso-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.sv:focus-visible {
+  outline: var(--focus-ring) solid var(--ink);
+  outline-offset: var(--focus-offset);
+}
+
+/* What shows through a hole: the bench plate below. */
+.sv .sv-through {
+  fill: var(--plate);
+  stroke: none;
+}
+
+/* Leads and cables (the kit's tubes). */
+.sv .tb-body {
+  fill: var(--plate);
+  stroke: none;
+}
+
+.sv .tb-shade {
+  fill: var(--figure-shade-2);
+  stroke: none;
+}
+
+.sv .tb-shine {
+  fill: var(--plate);
+  stroke: none;
+}
+
+/* The lit part. The typewriter's lens lights only while its module is on. */
+.sv .sv-lit-part > :is(.iso-top, .iso-fill) {
+  fill: var(--signal);
+  transition: fill var(--dur) var(--ease);
+}
+
+.sv .sv-lit-part > .iso-shade {
+  fill: var(--signal-hover);
+  transition: fill var(--dur) var(--ease);
+}
+
+.sv .sv-lit-part > .iso-edge {
+  stroke: var(--signal-hover);
+}
+
+.sv[data-figure="typewriter"]:not([data-on]) .sv-lit-part > :is(.iso-top, .iso-fill) {
+  fill: var(--plate);
+}
+
+.sv[data-figure="typewriter"]:not([data-on]) .sv-lit-part > .iso-shade {
+  fill: var(--figure-shade-1);
+}
+
+.sv[data-figure="typewriter"]:not([data-on]) .sv-lit-part > .iso-edge {
+  stroke: var(--hairline-edge);
+}
+
+/* What the typewriter has typed: words as short inked strokes in the sheet's plane. */
+.sv .sv-type {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-linecap: butt;
+}

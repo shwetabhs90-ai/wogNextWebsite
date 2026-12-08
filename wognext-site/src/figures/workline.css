@@ -8,75 +8,75 @@
   position: relative;
 }
 
-.wl .iso-svg {
+:is(.wl, .sv) .iso-svg {
   display: block;
   width: 100%;
   height: auto;
   overflow: visible;
 }
 
-.wl .iso-svg path,
-.wl .iso-svg circle {
+:is(.wl, .sv) .iso-svg path,
+:is(.wl, .sv) .iso-svg circle {
   vector-effect: non-scaling-stroke;
 }
 
-.wl .iso-fill {
+:is(.wl, .sv) .iso-fill {
   fill: var(--plate);
   stroke: none;
 }
 
-.wl .iso-shade,
-.wl .iso-top {
+:is(.wl, .sv) .iso-shade,
+:is(.wl, .sv) .iso-top {
   stroke: none;
 }
 
-.wl .iso-top {
+:is(.wl, .sv) .iso-top {
   fill: var(--plate);
 }
 
-.wl .iso-shade[data-shade="0"] {
+:is(.wl, .sv) .iso-shade[data-shade="0"] {
   fill: var(--figure-shade-0);
 }
 
-.wl .iso-shade[data-shade="1"] {
+:is(.wl, .sv) .iso-shade[data-shade="1"] {
   fill: var(--figure-shade-1);
 }
 
-.wl .iso-shade[data-shade="2"] {
+:is(.wl, .sv) .iso-shade[data-shade="2"] {
   fill: var(--figure-shade-2);
 }
 
-.wl .iso-shade[data-shade="3"] {
+:is(.wl, .sv) .iso-shade[data-shade="3"] {
   fill: var(--figure-shade-3);
 }
 
-.wl .iso-solid[data-seamless] > .iso-shade,
-.wl .iso-solid[data-seamless] > .iso-top {
+:is(.wl, .sv) .iso-solid[data-seamless] > .iso-shade,
+:is(.wl, .sv) .iso-solid[data-seamless] > .iso-top {
   stroke-width: 0.4;
   stroke-linejoin: round;
 }
 
-.wl .iso-solid[data-seamless] > .iso-shade[data-shade="0"] {
+:is(.wl, .sv) .iso-solid[data-seamless] > .iso-shade[data-shade="0"] {
   stroke: var(--figure-shade-0);
 }
 
-.wl .iso-solid[data-seamless] > .iso-shade[data-shade="1"] {
+:is(.wl, .sv) .iso-solid[data-seamless] > .iso-shade[data-shade="1"] {
   stroke: var(--figure-shade-1);
 }
 
-.wl .iso-solid[data-seamless] > .iso-shade[data-shade="2"] {
+:is(.wl, .sv) .iso-solid[data-seamless] > .iso-shade[data-shade="2"] {
   stroke: var(--figure-shade-2);
 }
 
-.wl .iso-solid[data-seamless] > .iso-shade[data-shade="3"] {
+:is(.wl, .sv) .iso-solid[data-seamless] > .iso-shade[data-shade="3"] {
   stroke: var(--figure-shade-3);
 }
 
-.wl .iso-solid[data-seamless] > .iso-top {
+:is(.wl, .sv) .iso-solid[data-seamless] > .iso-top {
   stroke: var(--plate);
 }
 
-.wl .iso-halo {
+:is(.wl, .sv) .iso-halo {
   fill: var(--figure-halo);
   stroke: none;
   filter: blur(9px);
@@ -88,7 +88,7 @@
   transform: translateY(1px);
 }
 
-.wl .iso-line {
+:is(.wl, .sv) .iso-line {
   fill: none;
   stroke: var(--hairline-mid);
   stroke-width: calc(var(--hairline-stroke) * 1px);
@@ -96,42 +96,42 @@
   stroke-linejoin: round;
 }
 
-.wl .iso-line[data-tone="hi"] {
+:is(.wl, .sv) .iso-line[data-tone="hi"] {
   stroke: var(--hairline-hi);
 }
 
-.wl .iso-line[data-tone="mid"] {
+:is(.wl, .sv) .iso-line[data-tone="mid"] {
   stroke: var(--hairline-edge);
 }
 
-.wl .iso-line[data-tone="lo"] {
+:is(.wl, .sv) .iso-line[data-tone="lo"] {
   stroke: var(--hairline-mid);
 }
 
-.wl .iso-line[data-tone="faint"] {
+:is(.wl, .sv) .iso-line[data-tone="faint"] {
   stroke: var(--hairline-lo);
 }
 
-.wl .iso-dots circle {
+:is(.wl, .sv) .iso-dots circle {
   fill: var(--hairline-edge);
   stroke: none;
   opacity: 0.4;
 }
 
-.wl .iso-dots[data-tone="hi"] circle {
+:is(.wl, .sv) .iso-dots[data-tone="hi"] circle {
   fill: var(--hairline-hi);
   opacity: 1;
 }
 
-.wl .iso-dots[data-tone="mid"] circle {
+:is(.wl, .sv) .iso-dots[data-tone="mid"] circle {
   opacity: 0.7;
 }
 
-.wl .iso-dots[data-tone="lo"] circle {
+:is(.wl, .sv) .iso-dots[data-tone="lo"] circle {
   opacity: 0.3;
 }
 
-.wl .iso-face-text {
+:is(.wl, .sv) .iso-face-text {
   fill: var(--hairline-edge);
   font-family: var(--font-mono);
   font-weight: var(--label-weight);

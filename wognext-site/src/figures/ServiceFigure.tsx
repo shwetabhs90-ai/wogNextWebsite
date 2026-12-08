@@ -1,0 +1,90 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { beat, stillMotion } from "./workline-motion";
+import { useNear } from "./workline-near";
+import "./workline.css";
+import "./services.css";
+
+// The Services figures (FIG. 2 to 4), one per way of working: the typewriter (training), the balance
+// (consulting) and the gear train (transformation). Each acts out its service once as its card is
+// half in view, left to right one beat apart, and again on hover or keyboard focus; otherwise it
+// idles slowly. The drawings load as the cards near view. Under reduced motion each rests at its
+// drawn pose.
+export type ServiceKind = "typewriter" | "balance" | "gears";
+
+/** Left to right on the page: the order they play in as the section arrives. */
+const ORDER: Record<ServiceKind, number> = { typewriter: 0, balance: 1, gears: 2 };
+
+const LABELS: Record<ServiceKind, string> = {
+  typewriter:
+    "A desk typewriter with a small AI module clipped to its side. A line types itself key by key; when the module's lens lights, the typing doubles and the lines complete themselves.",
+  balance:
+    "A beam balance: a ream of paper, the hours of work, in one pan, and licence cards, the cost, in the other. Released, the beam swings and settles tipped toward the paper: the work outweighs the cost.",
+  gears:
+    "A gear train from a small pilot gear to the largest. The pilot starts, and each larger gear drops into mesh in turn until the whole train turns.",
+};
+
+type Live = typeof import("./services-live");
+
+export function ServiceFigure({ kind }: { kind: ServiceKind }) {
+  const host = useRef<HTMLDivElement>(null);
+  const near = useNear(host);
+  const [live, setLive] = useState<Live | null>(null);
+  const player = useRef<{ play: () => void; dispose: () => void } | null>(null);
+
+  useEffect(() => {
+    if (!near || live) return;
+    let alive = true;
+    import("./services-live").then((m) => alive && setLive(m));
+    return () => {
+      alive = false;
+    };
+  }, [near, live]);
+
+  const html = useMemo(() => (live ? { __html: live.SERVICE_SVG[kind] } : undefined), [live, kind]);
+
+  useEffect(() => {
+    const root = host.current;
+    if (!root || !live) return;
+    player.current = live.startFigure(root, kind);
+    return () => {
+      player.current?.dispose();
+      player.current = null;
+    };
+  }, [live, kind]);
+
+  // The card arrives: once the figure is half in view it plays, a beat after the one on its left.
+  useEffect(() => {
+    const root = host.current;
+    if (!root || !live || stillMotion()) return;
+    let timer = 0;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.intersectionRatio < 0.5) return;
+        io.disconnect();
+        timer = window.setTimeout(() => player.current?.play(), ORDER[kind] * beat());
+      },
+      { threshold: [0.5] },
+    );
+    io.observe(root);
+    return () => {
+      io.disconnect();
+      window.clearTimeout(timer);
+    };
+  }, [live, kind]);
+
+  const play = () => player.current?.play();
+
+  return (
+    <div
+      ref={host}
+      className="sv"
+      data-figure={kind}
+      role="img"
+      tabIndex={0}
+      aria-label={LABELS[kind]}
+      onPointerEnter={play}
+      onFocus={play}
+      dangerouslySetInnerHTML={html}
+    />
+  );
+}
