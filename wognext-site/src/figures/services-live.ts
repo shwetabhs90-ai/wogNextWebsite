@@ -148,7 +148,24 @@ function gears(root: HTMLElement): Player {
   // A run: when it began, the pilot's angle then, and each gear's drop and landing times (ms).
   type Run = { start: number; from: number; land: number[]; table: number[]; phase: "stop" | "lift" | "go" };
   let run: null | Run = null;
+  // A gear up its arbor sits above the smaller gear in front of it, so while raised it is drawn
+  // after everything at the gears' level; raised gears keep the drawn order among themselves (they
+  // are level with each other). On landing each goes back to its place.
+  const stack = Array.from(svg.querySelectorAll<SVGElement>('[data-part^="gear"], [data-part^="hub"], [data-part^="top"]'))
+    .map((el) => ({ el, gear: Number(el.dataset.part!.replace(/\D/g, "")), home: el.parentNode!.insertBefore(document.createComment(""), el) }))
+    .filter((entry) => entry.gear > 0);
+  let raisedKey = "";
+  const restack = () => {
+    const key = g.map((gear) => (gear.lift > 0.01 ? 1 : 0)).join("");
+    if (key === raisedKey) return;
+    raisedKey = key;
+    for (const { el, gear, home } of stack) {
+      if (g[gear].lift > 0.01) svg.appendChild(el);
+      else home.after(el);
+    }
+  };
   const draw = () => {
+    restack();
     g.forEach((gear, i) => {
       const angle = gear.locked ? SG.PHASE[i].a + SG.PHASE[i].b * pilot + gear.kick.x : gear.frozen;
       gear.angle = angle;

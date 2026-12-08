@@ -117,21 +117,25 @@ export function beamSvg(P: Projection, tilt: number) {
 
 // ---------------------------------------------------------------------------------------------
 // FIG. 4, the gear train: five spur gears on arbors over a cast bed, from a small pilot gear to the
-// largest. Module 2.5: a gear's pitch radius is 1.25 times its tooth count.
+// largest, stepping from the plate's front-left corner to its back-right. Module 2.4: a gear's pitch
+// radius is 1.2 times its tooth count.
 export const GEAR = {
   plate: { x: 0, y: 0, w: 0, d: 0, r: 9 } as Plan, // fitted round the train below
   plateH: 8,
   footH: 5,
   teeth: [7, 11, 16, 24, 34],
-  module: 2.5,
+  module: 2.4,
   /** Each mesh's direction from the smaller gear to the next, in degrees from +x. */
-  turns: [-30, 50, -40, 70],
+  turns: [-35, -30, -5, 0],
   z: 16, // the gears' underside, on their pedestals
   h: 3.6,
-  lift: 10, // how far a gear sits up its arbor before it engages
+  lift: 14, // how far a gear sits up its arbor before it engages
   addendum: 2.4,
   dedendum: 3,
 };
+
+/** The controller's place from the pilot's centre: the plate's corner behind the pilot. */
+export const CONTROLLER = { x0: -12, x1: 20, y0: -72, y1: -46 };
 
 export const GEARS = (() => {
   const out: { c: Pt; r: number; n: number; hub: number; holes: number }[] = [];
@@ -146,14 +150,14 @@ export const GEARS = (() => {
     const r = radius(n);
     out.push({ c, r, n, hub: i === 0 ? 4.6 : Math.min(10, 4 + r * 0.13), holes: r >= 20 ? Math.min(6, Math.round(r / 8)) : 0 });
   });
-  // Centre the train, with the controller in front of the pilot, on the plate.
+  // Centre the train on the plate, with the controller in the corner behind the pilot (CONTROLLER).
   const tip = GEAR.addendum + 1;
-  const xs = [...out.flatMap((g) => [g.c[0] - g.r - tip, g.c[0] + g.r + tip]), -16, 22];
-  const ys = [...out.flatMap((g) => [g.c[1] - g.r - tip, g.c[1] + g.r + tip]), 60];
+  const xs = [...out.flatMap((g) => [g.c[0] - g.r - tip, g.c[0] + g.r + tip]), CONTROLLER.x0];
+  const ys = [...out.flatMap((g) => [g.c[1] - g.r - tip, g.c[1] + g.r + tip]), CONTROLLER.y0];
   const dx = -(Math.min(...xs) + Math.max(...xs)) / 2;
   const dy = -(Math.min(...ys) + Math.max(...ys)) / 2;
   out.forEach((g) => (g.c = [g.c[0] + dx, g.c[1] + dy]));
-  GEAR.plate = { x: Math.min(...xs) + dx - 12, y: Math.min(...ys) + dy - 10, w: Math.max(...xs) - Math.min(...xs) + 24, d: Math.max(...ys) - Math.min(...ys) + 26, r: 9 };
+  GEAR.plate = { x: Math.min(...xs) + dx - 12, y: Math.min(...ys) + dy - 10, w: Math.max(...xs) - Math.min(...xs) + 24, d: Math.max(...ys) - Math.min(...ys) + 18, r: 9 };
   return out;
 })();
 
@@ -258,7 +262,7 @@ export function gearSvg(P: Projection, i: number, angle: number, lift = 0) {
 }
 
 /** The arbor each gear turns on: a post from its pedestal to a retaining nut. */
-export const ARBOR = { r: 2, head: 6, hubH: 2.8, nut: 33, nutH: 1.6, top: 35.4 };
+export const ARBOR = { r: 2, head: 6, hubH: 2.8, nut: 37.4, nutH: 1.6, top: 39.8 };
 
 /** The part of gear i's arbor that shows under it when it is lifted (none at rest). */
 export function lowPostSvg(P: Projection, i: number, lift: number) {

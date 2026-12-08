@@ -24,7 +24,7 @@ const POSES = {
   typewriter: [{}, { carriage: 34, letter: 0 }, { carriage: -35.6, letter: 29 }, { pressed: ["0.0", "0.4", "0.7", "1.3", "2.5", "3.2"] }],
   balance: [{}, { tilt: -7 * (Math.PI / 180) }, { tilt: 7 * (Math.PI / 180) }],
   // Before the train starts every gear but the pilot is up its arbor; mid-way, the first two are down.
-  gears: [{}, { lifts: [0, 10, 10, 10, 10] }, { pilot: 1.3, lifts: [0, 0, 0, 10, 10] }, { pilot: 2.9 }],
+  gears: [{}, { lifts: [0, 14, 14, 14, 14] }, { pilot: 1.3, lifts: [0, 0, 0, 14, 14] }, { pilot: 1.9, lifts: [0, 0, 7, 14, 14] }, { pilot: 2.9 }],
 };
 
 const built = {};
