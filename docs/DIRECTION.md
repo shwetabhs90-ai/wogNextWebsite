@@ -263,17 +263,27 @@ turns to `−`)
 - Do you work with non-technical staff? Most of the people we train don't write code. Sessions are built for them.
 - Can you help after the training ends? We offer follow-up coaching, champion programmes and adoption tracking.
 
-**Contact** (a plate in columns 1 to 8; the email address and a copy button in 9 to 12)
+**Contact** (owner, 2026-12-08: "we have spent no time on footer and the contact us page". Columns 1 to 5: the
+h2, lead, WHAT HAPPENS NEXT and the address with Copy. Columns 7 to 12: the form on a plate, top level with the h2.
+One column on mobile: the form straight after the heading.)
 - h2: Tell us about your team
 - Lead: Say what you want to change, and we'll reply with a suggested plan.
-- Fields: Your name. Company. I'm interested in (AI training, AI consulting, AI transformation programme, Not sure
-  yet). What would you like to improve?
-- Three ways to send, side by side: "Send with Gmail" (main; opens `https://mail.google.com/mail/?view=cm` with
-  to, subject and body filled), "Send with Outlook" (`https://outlook.office.com/mail/deeplink/compose` with the
-  same), "Use my email app" (`mailto:`). All three build the same message from `EMAIL`. Under them, in `--ink-3`:
-  Each button opens a ready email. Nothing is sent until you press send there.
+- WHAT HAPPENS NEXT, three numbered rows split by rules: 01 You send this from your own email, so you keep a copy.
+  02 We read it and reply with a suggested plan for your team. 03 If the plan fits, we set up a call to shape it
+  around your people and tools.
+- OR WRITE TO US: the address, then "Copy address" (copied, or "Press ⌘C to copy" when the clipboard refuses).
+- Form: Your name, Company, I'm interested in (four equal square-marked tiles in a 2 × 2 grid: AI training, AI
+  consulting, AI transformation, Not sure yet; every tile one line and the same height), What would you like to
+  improve? (placeholder: For example: our finance team loses most of Monday to the weekly MIS report.), with a
+  "From the savings calculator" tag when the calculator fills it.
+- Three ways to send, side by side, full width under 480 px: "Send with Gmail" (main), "Send with Outlook", "Use my
+  email app". Under them: Each button opens a ready email. Nothing is sent until you press send there. After a
+  button is used, that line names the app that opened.
 
-**Footer**: `© 2026 WogNext` left, the email right, mono, between rules.
+**Footer** (between rules): the wordmark and "AI training and consulting for teams"; ON THIS PAGE with the section
+links; CONTACT with the address. Then a colophon, a short line in `--ink-3` body size: Set in Instrument Sans and
+IBM Plex Mono. Drawings made with the anatomy skill. The X-ray film made with radiograph-kit. Adam's hand from
+Michelangelo's Creation of Adam, about 1512, public domain. The last row: `© 2026 WogNext` and "Back to top".
 
 ## 5. The drawings
 
@@ -292,6 +302,10 @@ turns to `−`)
 - `@unlocalhosted/react-plumber` as a dev dependency with its overlay, its rules set from these tokens.
   `npx plumber check` is clean before a build is shown.
 - `wognext-static-site/` stays untouched until the owner approves the new site.
+- Several sessions share one checkout, so every commit names its paths (`git commit -- <paths>`). A plain
+  `git commit` takes whatever anyone has staged. That has already swept one session's work into another's commit
+  twice.
+- Every section, the footer included, gets a design pass from the art director, not only a working check.
 - Cloudflare Pages notes go in the new README: root directory `wognext-site`, `npm run build`, output `dist`.
 
 ## 7. The bar
