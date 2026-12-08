@@ -65,17 +65,20 @@
   --hand-tip-x: 0.9981; /* Adam's index tip, as a share of his image's width and height */
   --hand-tip-y: 0.4428;
   --hand-ratio: 0.2889; /* his image's height over its width (446 / 1544) */
-  --robot-tip-x: 0.0319; /* the robot's index tip in hero-wide (2.5:1), at rest; the page doesn't follow its reach */
-  --robot-tip-y: 0.488;
-  --robot-reach-x: 0.0263; /* and where it is when the red arrives */
-  --robot-reach-y: 0.486;
+  --robot-tip-x: 0.0315; /* the robot's index tip in hero-wide (2.5:1), at rest; the page doesn't follow its reach */
+  --robot-tip-y: 0.4884;
+  --robot-reach-x: 0.0267; /* and where it is when the red arrives */
+  --robot-reach-y: 0.483;
   --film-ratio: 0.4; /* hero-wide is 2.5:1 */
   /* The two scale factors: each hand's wrist-to-tip length as a share of its picture's width */
   --adam-hand: 0.2524; /* wrist (x 0.746) to tip: found by fitting the old hand's silhouette (IoU 0.9) */
   --robot-hand: 0.416;
   /* Both hands are this long, wrist to tip, so neither reads smaller */
   --hand-len: 22.75cqw;
-  --adam-w: calc(var(--hand-len) / var(--adam-hand));
+  /* Adam at 0.8: the re-rigged robot hand turns away and reads about 0.65 of his length, so his
+     arm is drawn smaller to match (his upper arm still runs off the left edge) */
+  --adam-scale: 0.8;
+  --adam-w: calc(var(--hand-len) * var(--adam-scale) / var(--adam-hand));
   --film-w: calc(var(--hand-len) / var(--robot-hand));
   --adam-h: calc(var(--adam-w) * var(--hand-ratio));
   --film-h: calc(var(--film-w) * var(--film-ratio));
