@@ -118,14 +118,14 @@ function gapMidpoint(band: HTMLElement, filmPlays: boolean) {
   return { x: (adamX + robotX) / 2 - b.left, y: (adamY + robotY) / 2 - b.top };
 }
 
-/* Adam's hand, engraved live from a baked tone texture (scripts/engrave-bake.py); the tip matches
+/* Adam's arm, upper arm to fingertip, engraved live from a baked tone texture (scripts/engrave-bake.py); the tip matches
    --hand-tip-x and --hand-tip-y in hero.css */
 const ADAM = {
-  tone: "/media/adam-hand-tone.png",
-  still: "/media/adam-hand-engrave.png",
-  width: 666,
-  height: 344,
-  tip: { x: 0.98, y: 0.52 },
+  tone: "/media/adam-arm-tone.png",
+  still: "/media/adam-arm-engrave.png",
+  width: 1544,
+  height: 446,
+  tip: { x: 0.9981, y: 0.4417 },
 };
 /* The engraving near his fingertip warms at the spark */
 const WARM = { ms: 5 * BEAT };

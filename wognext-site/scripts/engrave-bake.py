@@ -2,7 +2,7 @@
 
 usage: python3 -I scripts/engrave-bake.py <cut-out.png> <out-prefix> <display-width-css>
 Writes:
-  <out-prefix>-tone.png     at 2x: R = darkness (blurred luminance, normalised to the hand's own range),
+  <out-prefix>-tone.png     at 1x: R = darkness (blurred luminance, normalised to the hand's own range),
                             G = coverage (alpha), B = the silhouette's contour. The shader draws from this.
   <out-prefix>-engrave.png  at 2x: the engraving at rest (lit from the top-left), for reduced motion and
                             browsers without WebGL. Lines are 3 CSS px apart when shown <display-width-css> wide.
@@ -18,6 +18,7 @@ PAPER = np.array([0xF3, 0xF2, 0xEE], np.float32) / 255
 INK = np.array([0x12, 0x14, 0x17], np.float32) / 255
 
 im = Image.open(src).convert("RGBA")
+W0, H0 = im.size
 im = im.resize((im.width * S, im.height * S), Image.LANCZOS)
 a = np.asarray(im, np.float32) / 255
 rgb, alpha = a[..., :3], a[..., 3]
@@ -33,7 +34,9 @@ edge = np.asarray(Image.fromarray((alpha * 255).astype(np.uint8)).filter(ImageFi
 edge = np.asarray(Image.fromarray((np.clip(edge * 3, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.8)), np.float32) / 255
 
 tone = np.stack([dark, alpha, edge], -1)
-Image.fromarray((np.clip(tone, 0, 1) * 255 + 0.5).astype(np.uint8), "RGB").save(pre + "-tone.png")
+# The tone is smooth, so it is saved at the cut-out's own size (the shader filters it); only the
+# contour needs more, and it survives the downscale.
+Image.fromarray((np.clip(tone, 0, 1) * 255 + 0.5).astype(np.uint8), "RGB").resize((W0, H0), Image.LANCZOS).save(pre + "-tone.png")
 
 # The rest state, the same maths as the shader: lines 3 CSS px apart at the display width.
 H, W = dark.shape

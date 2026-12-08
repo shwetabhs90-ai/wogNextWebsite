@@ -41,9 +41,17 @@
   display: inline-block;
 }
 
+/* Each column is a drum's window: a little taller than the line (negative margins keep the layout),
+   and its neighbours fade out over the top and bottom like the drum's curve, never a hard cut.
+   Measured: a glyph fills 0.15 to 0.85 of its line and its neighbours start 0.15 beyond it, so the
+   window is 0.1 line taller each way and fades over its outer fifth (about a quarter line): at rest a
+   digit is fully inked and its neighbours are outside. */
 .rolling-digit {
-  height: 1lh;
+  height: 1.2lh; /* border-box: the line, and 0.1 line of fade each way */
+  padding-block: 0.1lh;
+  margin-block: -0.1lh;
   overflow: clip;
+  mask-image: linear-gradient(transparent, var(--ink) 20%, var(--ink) 80%, transparent);
 }
 
 .rolling-strip {

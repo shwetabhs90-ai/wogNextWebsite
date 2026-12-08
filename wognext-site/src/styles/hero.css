@@ -62,16 +62,16 @@
   /* Lengths are shares of the band's own width (cqw), so the meeting point is the true centre. */
   --gap: clamp(12px, 1.5cqw, 24px); /* between the two fingertips */
   /* Measured in the sources: the fingertips, and each hand's length from wrist to tip */
-  --hand-tip-x: 0.98; /* Adam's index tip, as a share of his image's width and height */
-  --hand-tip-y: 0.52;
-  --hand-ratio: 0.5165; /* his image's height over its width (344 / 666) */
+  --hand-tip-x: 0.9981; /* Adam's index tip, as a share of his image's width and height */
+  --hand-tip-y: 0.4417;
+  --hand-ratio: 0.2889; /* his image's height over its width (446 / 1544) */
   --robot-tip-x: 0.0319; /* the robot's index tip in hero-wide (2.5:1), at rest; the page doesn't follow its reach */
   --robot-tip-y: 0.488;
   --robot-reach-x: 0.0263; /* and where it is when the red arrives */
   --robot-reach-y: 0.486;
   --film-ratio: 0.4; /* hero-wide is 2.5:1 */
   /* The two scale factors: each hand's wrist-to-tip length as a share of its picture's width */
-  --adam-hand: 0.552;
+  --adam-hand: 0.2524; /* wrist (x 0.746) to tip: found by fitting the old hand's silhouette (IoU 0.9) */
   --robot-hand: 0.416;
   /* Both hands are this long, wrist to tip, so neither reads smaller */
   --hand-len: 22.75cqw;
@@ -81,8 +81,8 @@
   --film-h: calc(var(--film-w) * var(--film-ratio));
   /* Visible ink above and below each tip, as a share of its picture's height, where it meets the
      words; the band holds the larger of each, so no ink reaches the text around it */
-  --adam-above: 0.52; /* to the top of his image: his knuckles reach it */
-  --adam-below: 0.19;
+  --adam-above: 0.424; /* to the top of his wrist */
+  --adam-below: 0.159; /* under the hand; the upper arm falls away off the left edge, beside the text */
   --film-above: 0.123;
   --film-below: 0.335;
   --above: max(calc(var(--adam-h) * var(--adam-above)), calc(var(--film-h) * var(--film-above)));
@@ -112,7 +112,7 @@
 
 /* Adam reaches from his wrist: part of the final pose, so the still frame has it too */
 .hand-reach {
-  transform-origin: 43% 30%;
+  transform-origin: 74.6% 17%; /* his wrist */
 }
 
 .hero[data-reached] .hand-reach {
@@ -441,12 +441,12 @@
   }
 
   .creation {
-    margin-block: var(--s-6) var(--s-4);
+    margin-block: var(--s-7) var(--s-4); /* the underline hangs below the h1: 40 px of paper still */
   }
 
   .creation-in {
     --hand-len: 34.2cqw; /* Adam's picture at 62 % of the width */
-    --adam-below: 0.48; /* his whole forearm is below the tip here */
+    --adam-below: 0.193; /* everything of him on screen here: from the forearm to the tip */
   }
 
   .hero-actions {
