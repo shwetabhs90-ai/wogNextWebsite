@@ -120,3 +120,23 @@
 .motion .how-body .step-progress {
   transition: opacity var(--dur) var(--ease-out);
 }
+
+/* W4: a tab answers the pointer: an unpicked tab steps up a tone on hover (fine pointers only, so a tap
+   never leaves it stuck) and any tab presses down a pixel. */
+@media (hover: hover) and (pointer: fine) {
+  .how-body .step-tab:not([aria-selected="true"]):hover {
+    color: var(--ink-2);
+  }
+}
+
+.how-body .step-tab:active {
+  transform: translateY(var(--hairline));
+}
+
+/* On a phone the row scrolls sideways: while more tabs lie past its right edge, the edge fades into the
+   paper (How.tsx sets data-more). */
+@media (max-width: 640px) {
+  .how-body .step-tabs[data-more] {
+    mask-image: linear-gradient(to right, var(--ink) calc(100% - var(--s-5)), transparent);
+  }
+}

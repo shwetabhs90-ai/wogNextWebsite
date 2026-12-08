@@ -241,6 +241,32 @@ export function How() {
   usePanelMotion(panelRef, step);
   // The selected tab's underline slides between tabs on the spring.
   useTabUnderline(tablist, underline, step);
+  // W4: on a phone the tabs scroll sideways. The active one is brought into the row's view (the row
+  // scrolls, never the page), and the row's right edge fades while more tabs lie past it.
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    const row = tablist.current;
+    const tab = tabs.current[step];
+    if (!row || !tab) return;
+    const left = tab.offsetLeft;
+    const right = left + tab.offsetWidth;
+    if (left < row.scrollLeft || right > row.scrollLeft + row.clientWidth) {
+      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      row.scrollTo({ left: right > row.scrollLeft + row.clientWidth ? right - row.clientWidth : left, behavior: still ? "auto" : "smooth" });
+    }
+  }, [step]);
+  useEffect(() => {
+    const row = tablist.current;
+    if (!row) return;
+    const check = () => setMore(row.scrollLeft + row.clientWidth < row.scrollWidth - 1);
+    check();
+    row.addEventListener("scroll", check, { passive: true });
+    window.addEventListener("resize", check);
+    return () => {
+      row.removeEventListener("scroll", check);
+      window.removeEventListener("resize", check);
+    };
+  }, []);
   const station = STATIONS[step % STATIONS.length];
   // The task whose tray is in the lit station (the table marks its row), and one a row asked for.
   const [active, setActive] = useState("");
@@ -266,7 +292,7 @@ export function How() {
       <SectionHead eyebrow={HOW.name} title={HOW.title} titleId="how-title" lead={HOW.lead} />
 
       <div className="how-body">
-        <div ref={tablist} className="step-tabs" role="tablist" aria-label="Steps">
+        <div ref={tablist} className="step-tabs" role="tablist" aria-label="Steps" data-more={more || undefined}>
           {HOW.steps.map((s, i) => (
             <button
               key={s.n}
