@@ -45,7 +45,7 @@ const VERT = `attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }
  * The film's levels, measured on its frames: the scratch lines sit at about 4 % ink and the densest
  * metal at about 75 %. Shared by the shader and the still poster's SVG filter (filmLevelsTable).
  */
-export const FILM_LEVELS = { black: 0.05, dense: 0.75, ink: 0.8, gamma: 0.7 };
+export const FILM_LEVELS = { black: 0.05, dense: 0.75, ink: 0.8, gamma: 0.7, sharpen: 0.9 };
 
 /** The same curve as a feComponentTransfer table (colour in, colour out), for the still poster. */
 export function filmLevelsTable(n = 33) {
@@ -98,6 +98,26 @@ vec3 levels(vec3 c) {
   return 1.0 - ${FILM_LEVELS.ink.toFixed(3)} * pow(x, vec3(${FILM_LEVELS.gamma.toFixed(3)}));
 }
 
+// The film as drawn: its grey sharpened (an unsharp mask a CSS px wide, so the plates keep crisp edges
+// and their soft halos don't turn to mud under the levels), then levelled; its red tendon taken out
+// first and laid back on as the signal red, a little wider, so it reads to the fingertip at any size.
+float redOf(vec3 c) { return clamp((c.r - max(c.g, c.b)) * 4.0, 0.0, 1.0); }
+vec3 film(vec2 uv, vec2 px) {
+  vec3 c = texture2D(uFilm, clamp(uv, 0.0, 1.0)).rgb;
+  vec3 n = texture2D(uFilm, clamp(uv + vec2(px.x, 0.0), 0.0, 1.0)).rgb;
+  vec3 s = texture2D(uFilm, clamp(uv - vec2(px.x, 0.0), 0.0, 1.0)).rgb;
+  vec3 e = texture2D(uFilm, clamp(uv + vec2(0.0, px.y), 0.0, 1.0)).rgb;
+  vec3 w = texture2D(uFilm, clamp(uv - vec2(0.0, px.y), 0.0, 1.0)).rgb;
+  float red = max(redOf(c), 0.7 * max(max(redOf(n), redOf(s)), max(redOf(e), redOf(w))));
+  // grey: the darkest channel, so the red reads as paper here and comes back below
+  float g = max(max(c.r, c.g), c.b);
+  float blur = 0.25 * (max(max(n.r, n.g), n.b) + max(max(s.r, s.g), s.b) + max(max(e.r, e.g), e.b) + max(max(w.r, w.g), w.b));
+  g = clamp(g + ${FILM_LEVELS.sharpen.toFixed(2)} * (g - blur), 0.0, 1.0);
+  g = mix(g, 1.0, red); // under the tendon, paper: it is printed in red alone, never on a dark core
+  vec3 grey = levels(vec3(g));
+  return mix(grey, grey * uSignal / uPaper, red);
+}
+
 // The machine as a multiply factor on the paper (1 = no change). It is generated like a diffusion
 // model's previews (uGen over 20 beats): fine ink grain clustered on the hand's blurred silhouette
 // denoises coarse to fine, from a blurred cloud through the hand's blurred structure into the frame,
@@ -108,7 +128,7 @@ vec3 machine(vec2 css) {
   rel.x += uLean * pow(clamp(1.0 - rel.x / uFilmRect.z / 0.6, 0.0, 1.0), 2.0);
   vec2 uv = rel / uFilmRect.zw;
   float inBox = step(0.0, uv.x) * step(0.0, uv.y) * step(uv.x, 1.0) * step(uv.y, 1.0) * uFilmOk * step(0.0001, uGen);
-  vec3 V = levels(texture2D(uFilm, clamp(uv, 0.0, 1.0)).rgb);
+  vec3 V = film(uv, 1.0 / uFilmRect.zw);
   vec2 mk = uMaskOk > 0.5 ? texture2D(uMask, clamp(uv, 0.0, 1.0)).rg : vec2(1.0);
   float inkV = 1.0 - min(V.r, min(V.g, V.b));
   vec3 m;
