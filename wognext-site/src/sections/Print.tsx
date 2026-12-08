@@ -45,14 +45,15 @@ export function PrintHero() {
           {line2.slice(at + HERO.promise.length)}
         </span>
       </p>
-      {/* The hero's own figure, placed by hero.css from the measured fingertips */}
+      {/* The hero's own figure, placed by hero.css from the measured fingertips. The pictures are lazy: on
+          screen this block is hidden, so a visit never fetches them; Chrome fetches lazy pictures to print. */}
       <div className="creation print-creation">
         <div className="creation-in">
           <div className="creation-adam">
-            <img className="engraved-still" src="/media/adam-arm-engrave.webp" alt="" />
+            <img className="engraved-still" src="/media/adam-arm-engrave.webp" alt="" loading="lazy" decoding="async" />
           </div>
           <div className="creation-film">
-            <div className="film">{poster && <img className="film-media" src={poster} alt="" />}</div>
+            <div className="film">{poster && <img className="film-media" src={poster} alt="" loading="lazy" decoding="async" />}</div>
           </div>
           <span className="spark-point" />
         </div>
