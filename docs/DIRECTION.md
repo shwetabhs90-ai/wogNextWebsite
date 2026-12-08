@@ -1,4 +1,4 @@
-# WogNext site: art direction (v2)
+# WogNext site: art direction (v3)
 
 Owner's brief (2026-12-08): "it's like usual AI slop, let's make this clean and high conversion. Use anatomy and
 hairline, see if radiograph-kit can make the hero. Futuristic, AI-native consultant group."
@@ -113,18 +113,18 @@ and 1366 × 768 the h1, lead and buttons sit above the fold.
 **Tools row** (one line between two rules): label `WE TRAIN ON`, then Microsoft 365 Copilot, ChatGPT, Claude,
 Gemini, Power Automate in `--ink-2`, 17 px. Plain text, no logos.
 
-**Services** (three plates side by side, one column on mobile; each plate has its hairline figure on top at 5:4,
-then the name, one line, the list; under the plates, the training topics as a full-width block)
+**Services** (three plates side by side, one column on mobile; each plate has a station of the work line on top
+(see How it works), then the name, one line, the list; under the plates, the training topics as a full-width block)
 - h2: Three ways to work with us
 - Lead: Start with one workshop, or bring us in to change how a whole department works.
 - List items carry no full stop. The one-line description under each name does.
-- Training (`FIG. 2`, `Keyboard`): Live, hands-on sessions people use the same day. List: Microsoft Copilot in
+- Training (`FIG. 2  FITTING STATION`): Live, hands-on sessions people use the same day. List: Microsoft Copilot in
   Word, Excel, PowerPoint, Outlook and Teams / ChatGPT, Claude and Gemini for daily work / Prompt writing that gets
   reliable results / Tracks for managers, HR, finance, sales and operations
-- Consulting (`FIG. 3`, `Loupe`): Advice on where AI is worth paying for, and where it isn't. List: AI readiness
+- Consulting (`FIG. 3  SCAN ARCH`): Advice on where AI is worth paying for, and where it isn't. List: AI readiness
   assessment / Use cases ranked by cost and impact / Tool and licence review / Policy, privacy and responsible-use
   guidelines
-- Transformation (`FIG. 4`, `Settle`): From the first pilot team to the whole company. List: Workflow redesign and
+- Transformation (`FIG. 4  OUTPUT RACK`): From the first pilot team to the whole company. List: Workflow redesign and
   automation / Pilot teams and internal AI champions / Adoption tracking / Support after launch
 - Figure areas have 24 px inside padding: no drawing comes closer than that to a plate edge at any width.
 - Topics block. Mono label `WHAT WE TRAIN ON`, then a three-column list (one column on mobile), each item a row
@@ -133,15 +133,77 @@ then the name, one line, the list; under the plates, the training topics as a fu
   automation, Power Automate basics, AI for HR and recruiting, AI for sales and marketing, AI for supply chain and
   operations, AI for leaders, Responsible AI and data safety.
 
-**How it works** (columns 1 to 5: the h2, then the four steps stacked as a numbered list (mono number, name, one
-line, rows split by rules), then the button. Columns 6 to 12: the `Relay` figure, `FIG. 5`, its top level with the
-h2. On mobile: h2, figure, steps, button.)
+**How it works**: the centrepiece of the page. The owner's words (2026-12-08): the drawings were "semantically right
+but too simplistic", this section "too underdeveloped to even communicate anything", and "the site is an extension
+of what we do". So it shows the work itself: an example team's week goes through a machine, and each step says what
+we do and what the client gets.
+- Layout: full container width. Label, h2 and lead, then a bar of four step tabs, then the figure, then the panel for
+  the selected step, then the button.
 - h2: How an engagement runs
-- 01 Discover. We look at your teams, tools and slowest processes.
-- 02 Prioritise. You get a ranked list of where AI saves the most time and money.
-- 03 Train and build. We run workshops, pilots and automations for the teams that gain most.
-- 04 Sustain. We track who uses it, coach your champions and fix what isn't working.
-- Main button under the steps: "Get a plan for your team".
+- Lead: Follow an example team's week through it. Pick a step to see what we do there and what you get.
+- Step tabs: `01 Discover`, `02 Prioritise`, `03 Train and build`, `04 Sustain`. They drive the machine. Arrow keys
+  move between them. The selected tab has a 2 px `--ink` rule under it. While nobody has touched them, the tour moves
+  to the next step every 6 s; a click or key stops the tour.
+- Panel for the selected step, two columns: WHAT WE DO and WHAT YOU GET (mono labels), and for steps 01 and 02 the
+  example table under them.
+  - 01 Discover. What we do: We talk to each team, look at the tools they already have, and list the work they
+    repeat every week with the hours it takes. What you get: A map of your team's week, task by task.
+    Table: Task, Hours a week.
+  - 02 Prioritise. What we do: For each task we work out how much AI can take over, which tool fits, and how hard it
+    is to set up. What you get: A ranked list, biggest saving first. Table: Task, Hours saved a week, Tool.
+  - 03 Train and build. What we do: Hands-on sessions for each role, on the tasks at the top of the list, using your
+    own documents. Where a task is the same every week, we build an automation for it. What you get: People who use
+    the tools on their real work, and automations for the repeat jobs.
+  - 04 Sustain. What we do: We track who uses the tools and how much time comes back, coach your champions, and fix
+    what isn't working. What you get: A running count of adoption and hours returned.
+- Under the panel, in `--ink-3`: An example team of 25. The numbers are illustrative.
+- Main button: "Get a plan for your team".
+- Mobile: the tabs scroll sideways; the figure shows only the selected station, in its own framing from the same
+  build; the panel's tables stay tables.
+
+The example team (`workline.model.ts`, the single source for every number in the figure, the panel and the readout):
+
+| Task | Hours a week now | After | Tool |
+|---|---|---|---|
+| Weekly sales report | 8 | 2 | Copilot in Excel |
+| Meeting notes and actions | 12 | 4 | Copilot in Teams |
+| Customer email replies | 15 | 7 | Copilot in Outlook |
+| Invoice data entry | 10 | 3 | Power Automate |
+| First drafts of proposals | 9 | 4 | ChatGPT or Claude |
+| Policy and contract lookups | 6 | 2 | Copilot in Word |
+
+Total 60 hours a week now, 22 after, 38 back.
+
+**FIG. 5  THE WORK LINE** (anatomy skill, Hero size, 120 to 160 parts, light theme, azimuth about 35° to show the
+long side, elevation 30°, full width, about 2:1 on desktop). A machine on a bench that does WogNext's job. Each
+station is a real mechanism, and every number it shows comes from the model above.
+- Bench: a long cast base on six feet, a groove inset from its edge, corner screws, a label plate at the left end
+  with `WOGNEXT` engraved (the figure's one word), and a ruler strip along the front edge with ticks.
+- Belt: a conveyor with end drums on bearing blocks, a tensioner, belt seams, and a small drive motor with a
+  knurled knob at the left end.
+- Six work trays, one per task, each carrying a real object for that task: a stapled report stack (sheets with rule
+  lines), a banded bundle of envelopes, a spreadsheet board with its grid, a spiral notepad, a clipboard with an
+  invoice, a folder with a tab. Each tray has a slot for a tag. The height of each object is its hours a week, so
+  the work is visible as thickness.
+- Station 1, Discover: an arch gantry over the belt with a scan bar (it echoes the hero's X-ray). As a tray passes,
+  the bar sweeps over it, a dial gauge on the arch reads that task's hours a week, and a tag plate drops into the
+  tray's slot. Lit part: the scan bar.
+- Station 2, Prioritise: a ranking rack, a ladder of shelves beside the belt. A lift arm sets each tray on the shelf
+  for its rank (biggest saving at the top), then releases them back to the belt top first. Lit part: the lift arm.
+- Station 3, Train and build: a magazine of five AI cartridges (told apart by their notch profiles, not by text) and
+  a press that seats the matching cartridge into each tray. As it seats, the object on the tray drops to its "after"
+  height. Lit part: the cartridge being seated.
+- Station 4, Sustain: the hour counter (the same geometry module as FIG. 6, imported, not redrawn) counting the hours
+  that come back as each fitted tray passes, and a small adoption gauge whose needle rises tray by tray. Lit part:
+  the counter drums.
+- One lit part at a time: the station of the selected step. The other stations rest at their normal tones (no
+  dimming tricks).
+- Motion: the belt runs calmly; a tray spends about 2.5 s at a station; the whole loop is about 16 s. Picking a step
+  plays that station's action on the next tray. Reduced motion: a still pose per step.
+- Card per the skill: `Fig. 5` top left, `The work line` top right, hint bottom left (Pick a step, or let it run),
+  readout bottom right for the tray in the lit station (`Weekly sales report  8 h → 2 h`).
+- Services reuse it: `FIG. 2` is station 3 framed on its own, `FIG. 3` is station 1, `FIG. 4` is the end of the
+  line where fitted trays stack on an output rack. Same build, own framing, small idle motion only.
 
 **Savings** (controls and readout in columns 1 to 5, the counter figure in 6 to 12)
 - h2: Work out what AI could save you
@@ -156,8 +218,8 @@ h2. On mobile: h2, figure, steps, button.)
   counter on a small base, six number drums behind a window, a reset knob and a small rate dial. The drums roll to
   the yearly hours from the sliders, with a spring settle, from the same model as the readout
   (`46 × people × hours`). The drums are the one `--signal` part. Card per the skill: `Fig. 6` top left, `Hour
-  counter` top right, the hint bottom left, the live ₹ value bottom right. Its tones must sit with the hairline
-  figures: same paper, same ink, line weight close to `--hairline-stroke`.
+  counter` top right, the hint bottom left, the live ₹ value bottom right. Its geometry is a module the work line's
+  station 4 imports.
 
 **FAQ** (h2 left in columns 1 to 4, sticky; questions right in 5 to 12; `details` rows split by rules, a `+` that
 turns to `−`)
@@ -183,13 +245,12 @@ turns to `−`)
 
 ## 5. The drawings
 
-- **Hairline** (`@lucasmarkes/hairline`, MIT): `Keyboard`, `Loupe`, `Settle`, `Relay`, light theme.
-  `--hairline-plate: var(--plate)`, `--hairline-hi: #121417`, `--hairline-edge: #474C54`,
-  `--hairline-mid: #A3A7AD`, `--hairline-lo: #DAD9D4`, `--hairline-stroke: 0.9`. `intensity` 0.5, `play` on. Each
-  has a plain `label`.
-- **Anatomy** (`~/.claude/skills/anatomy`): the hour counter only, built with `--light`. Start from
-  `examples/dial-indicator` and `examples/desk-computer` (text in a face plane, clipped to a window). It passes the
-  skill's line check (`line ends: 0`), the audit if it has round parts, and its 4× look.
+- **Hairline** is retired from the page (2026-12-08): its library figures stood for a word (keyboard means
+  training) instead of showing the work, and the owner called them too simplistic. Remove the package.
+- **Anatomy** (`~/.claude/skills/anatomy`): every drawing on the page. One family: light theme, one camera
+  (azimuth about 35°, elevation 30°), one world scale, the skill's tone hierarchy, one `--signal` lit part per
+  figure. Every figure passes the skill's line check (`line ends: 0`), the audit where it has round parts or tubes,
+  and its 4× look at both 1440 and 390 wide.
 - **Radiograph film**: made in its own session. Delivered as `hero.mp4` (H.264), `hero.webm` (VP9) and
   `hero-poster.jpg`, 1080 × 1350, under 3 MB each.
 - Figure captions everywhere use one form: mono, `FIG. n` then the name, `--ink-3`.
